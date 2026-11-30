@@ -306,6 +306,7 @@ onBeforeUnmount(() => {
       v-model:open="settingsOpen"
       v-model:tab="settingsTab"
       :audio-on="audioOn"
+      :standalone="entry?.kind === 'settings' && !romName"
       @toggle-audio="toggleAudio"
       @edit-touch-layout="editTouchLayout"
     >

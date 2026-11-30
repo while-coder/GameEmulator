@@ -11,7 +11,7 @@ interface Option {
   label: string
 }
 
-const props = defineProps<{ options: Option[]; searchable?: boolean }>()
+const props = defineProps<{ options: Option[]; searchable?: boolean; popupClass?: string }>()
 defineOptions({ inheritAttrs: false })
 const attrs = useAttrs()
 const model = defineModel<T>()
@@ -136,7 +136,7 @@ useRemoteNav({
 
   <Teleport v-if="open" to="body">
     <div class="rs-backdrop" @click="closePopup" />
-    <div ref="popupRef" class="rs-popup" :style="popupStyle" @keydown="onPopupKey">
+    <div ref="popupRef" class="rs-popup" :class="popupClass" :style="popupStyle" @keydown="onPopupKey">
       <input v-if="searchable" ref="searchRef" v-model="query" class="rs-search" type="search" placeholder="搜索游戏" aria-label="搜索游戏选项" />
       <div class="rs-options" role="listbox">
       <button

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { getVersion } from '@tauri-apps/api/app'
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import { exit } from '@tauri-apps/plugin-process'
 import { createWebViewTransport, exitAndroidApp } from '@game-emulator/android-native/transport'
 import { isAndroid } from '@game-emulator/nes'
-import { GameLobby, openPlayerPage, type EmulatorId, type PlayerEntry } from '@game-emulator/shell'
+import { checkPublishedUpdate, GameLobby, openPlayerPage, type EmulatorId, type PlayerEntry } from '@game-emulator/shell'
 import BackConfirmDialog from '../../../packages/player-ui/BackConfirmDialog.vue'
 import AppUpdater from './features/updater/AppUpdater.vue'
 
@@ -15,6 +16,8 @@ const lobby = ref<InstanceType<typeof GameLobby> | null>(null)
 const active = ref(true)
 const appUpdater = ref<InstanceType<typeof AppUpdater> | null>(null)
 const updateModal = ref(false)
+const autoCheckFinished = ref(false)
+const currentVersion = ref<string>()
 const exitConfirm = ref(false)
 const exitError = ref('')
 const androidTransport = createWebViewTransport()
@@ -77,6 +80,7 @@ onMounted(async () => {
   window.addEventListener('keydown', onKey)
   ;(window as Window & { __handleAndroidBack?: () => string }).__handleAndroidBack = handleBack
   if (native) {
+    void getVersion().then(version => { currentVersion.value = version }).catch(error => console.warn('[updater] 无法读取应用版本', error))
     const off = await listen('emulator-closed', () => {
       active.value = true
       void lobby.value?.resume()
@@ -85,6 +89,10 @@ onMounted(async () => {
     else unlisten = off
   }
 })
+async function checkForUpdate(version: string) {
+  if (__TAURI_DESKTOP__ || __TAURI_ANDROID__) return appUpdater.value?.checkForUpdate()
+  return checkPublishedUpdate(version, 'ios')
+}
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
   disposed = true
@@ -94,9 +102,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <GameLobby ref="lobby" :launch="launch" :native-saves="nativeSaves" :active="active && !updateModal && !exitConfirm" @unhandled-back="handleBack">
+  <GameLobby ref="lobby" :launch="launch" :native-saves="nativeSaves" :active="active && !updateModal && !exitConfirm"
+    :version="currentVersion" :show-release-notes-on-start="native && autoCheckFinished && !updateModal"
+    :check-for-update="native ? checkForUpdate : undefined" @unhandled-back="handleBack">
     <template #footer>
-      <AppUpdater ref="appUpdater" @modal-change="updateModal = $event" />
+      <AppUpdater ref="appUpdater" @modal-change="updateModal = $event" @auto-check-finished="autoCheckFinished = true" />
       <p v-if="exitError" role="alert">{{ exitError }}</p>
     </template>
   </GameLobby>

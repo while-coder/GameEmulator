@@ -17,7 +17,6 @@ const dialog = ref<HTMLDialogElement>()
 const visible = computed(() => !['idle', 'checking'].includes(status.value))
 const busy = computed(() => ['checking', 'downloading'].includes(status.value))
 const percent = computed(() => total.value ? Math.min(100, Math.round(downloaded.value / total.value * 100)) : undefined)
-let timer: ReturnType<typeof setTimeout> | undefined
 let waitingForPermission = false
 let disposed = false
 let downloadPath = ''
@@ -32,7 +31,6 @@ watch(visible, async (value) => {
 
 async function check(silent = false) {
   if (busy.value) return
-  clearTimeout(timer)
   status.value = 'checking'
   message.value = ''
   update.value = null
@@ -70,7 +68,6 @@ async function resume() {
 
 async function install() {
   if (!update.value || busy.value) return
-  clearTimeout(timer)
   status.value = 'downloading'
   message.value = ''
   let unlisten: (() => void) | undefined
@@ -110,22 +107,23 @@ function handleBack() {
 function formatSize(bytes: number) { return `${(bytes / 1024 / 1024).toFixed(1)} MB` }
 
 onMounted(() => {
-  timer = setTimeout(() => void check(true).finally(() => emit('autoCheckFinished')), 0)
   window.addEventListener('focus', resume)
   document.addEventListener('visibilitychange', resume)
+  void check(true).finally(() => emit('autoCheckFinished'))
 })
 onBeforeUnmount(() => {
   disposed = true
-  clearTimeout(timer)
   window.removeEventListener('focus', resume)
   document.removeEventListener('visibilitychange', resume)
   dialog.value?.close()
 })
-defineExpose({ handleBack })
+defineExpose({
+  handleBack,
+  checkForUpdate: () => busy.value ? '应用正在检查或下载更新。' : check(),
+})
 </script>
 
 <template>
-  <button class="update-check" type="button" :disabled="busy" @click="check()">{{ status === 'checking' ? '正在检查更新…' : '检查更新' }}</button>
   <Teleport to="body">
     <dialog ref="dialog" class="android-update" aria-labelledby="android-update-title" @cancel.prevent="dismiss" @keydown.stop>
       <template v-if="status === 'permission'">
@@ -162,7 +160,6 @@ defineExpose({ handleBack })
 </template>
 
 <style scoped>
-.update-check { margin: 12px 0 0; display: block; }
 button { min-height: 44px; padding: 10px 16px; border: 1px solid #606060; border-radius: 8px; background: #303030; color: #e8e8e8; font: inherit; cursor: pointer; }
 button:disabled { opacity: .6; cursor: wait; }
 button:focus-visible { outline: 3px solid #82b1ff; outline-offset: 3px; }

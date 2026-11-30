@@ -377,16 +377,17 @@ export function useRemoteNav(opts: RemoteNavOptions): RemoteNavApi {
       const inside = cands.filter(el => grid.contains(el) && (horizontal || el.hasAttribute('data-nav-primary')))
       next = pickNeighbor(from, inside, dir)
       if (!next && !horizontal) next = pickNeighbor(from, cands.filter(el => !grid.contains(el)), dir)
-      if (!next && horizontal) {
-        const exit = grid.getAttribute(`data-nav-exit-${dir}`)
-        if (exit) {
-          const targets = cands.filter(el => el.matches(exit))
-          next = pickNeighbor(from, targets, dir) ?? targets[0] ?? null
-        }
-      }
     } else {
       const candidates = row && container.contains(row) ? cands.filter(el => row.contains(el)) : cands
       next = pickNeighbor(from, candidates, dir)
+    }
+    if (!next && horizontal) {
+      const attribute = `data-nav-exit-${dir}`
+      const exit = (grid ?? current.closest(`[${attribute}]`))?.getAttribute(attribute)
+      if (exit) {
+        const targets = cands.filter(el => el.matches(exit))
+        next = pickNeighbor(from, targets, dir) ?? targets[0] ?? null
+      }
     }
     if (next) {
       focusNavigationElement(next)

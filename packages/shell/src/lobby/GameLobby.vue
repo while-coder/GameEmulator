@@ -14,11 +14,22 @@ import type { GameSystem } from '../../../shared/playHistory'
 import { onlinePlatforms, platforms, useLobbyLibrary, type LobbyDownloadProgress, type LobbyGame } from './useLobbyLibrary'
 import { densityOptions, loadPreferences, readLobbyReturn, saveLobbyReturn, savePreferences, type LobbyState, type LobbyTab } from './lobbyPreferences'
 import LobbyGameCard from './LobbyGameCard.vue'
+import CurrentReleaseDialog from '../CurrentReleaseDialog.vue'
+import { appName } from '../branding'
+import { version as buildVersion } from '../../../../package.json'
 import lobbyIcon from '../../../../apps/app/public/favicon.png?url'
 import '../../../player-ui/library.css'
+import '../../../player-ui/settingsPage.css'
 
 const PAGE_SIZE = 36
-const props = withDefaults(defineProps<{ active?: boolean; nativeSaves?: boolean; launch: (system: GameSystem, entry?: PlayerEntry) => Promise<void> | void }>(), { active: true })
+const props = withDefaults(defineProps<{
+  active?: boolean
+  nativeSaves?: boolean
+  launch: (system: GameSystem, entry?: PlayerEntry) => Promise<void> | void
+  version?: string
+  showReleaseNotesOnStart?: boolean
+  checkForUpdate?: (version: string) => Promise<string | void>
+}>(), { active: true, version: buildVersion })
 const emit = defineEmits<{ unhandledBack: [] }>()
 const root = ref<HTMLElement | null>(null)
 const scrollArea = ref<HTMLElement | null>(null)
@@ -41,6 +52,11 @@ const searchOpen = ref(saved?.searchOpen ?? false)
 const searchQuery = ref(saved?.searchQuery ?? '')
 const searchPage = ref(saved?.searchPage ?? 1)
 const settingsOpen = ref(saved?.settingsOpen ?? false)
+const aboutOpen = ref(false)
+const releaseDialog = ref<InstanceType<typeof CurrentReleaseDialog> | null>(null)
+const releaseModal = ref(false)
+const checkingUpdate = ref(false)
+const updateStatus = ref('')
 let browseScroll = saved?.browseScroll ?? 0
 let browseBeforeSettings = saved?.browseBeforeSettings ?? 0
 const pendingReturn = ref(saved)
@@ -127,7 +143,8 @@ async function restoreLobby() {
 }
 
 function focusDefault() {
-  if (settingsOpen.value) focusById('close-settings')
+  if (aboutOpen.value) focusById('close-about')
+  else if (settingsOpen.value) focusById('close-settings')
   else if (searchOpen.value) focusById('search-keyboard')
   else focusById(`tab:${selectedTab.value}`)
 }
@@ -187,6 +204,30 @@ function closeSettings() {
     if (scrollArea.value) scrollArea.value.scrollTop = browseBeforeSettings
     focusById('settings')
   })
+}
+
+function openAbout() {
+  updateStatus.value = ''
+  aboutOpen.value = true
+  void nextTick(focusDefault)
+}
+
+function closeAbout() {
+  aboutOpen.value = false
+  void nextTick(() => focusById('about', true))
+}
+
+async function checkUpdate() {
+  if (!props.checkForUpdate || checkingUpdate.value) return
+  checkingUpdate.value = true
+  updateStatus.value = ''
+  try {
+    updateStatus.value = await props.checkForUpdate(props.version) ?? ''
+  } catch (error) {
+    updateStatus.value = `检查更新失败：${error instanceof Error ? error.message : String(error)}`
+  } finally {
+    checkingUpdate.value = false
+  }
 }
 
 function closeSaves() {
@@ -261,13 +302,15 @@ async function resume() {
 }
 
 function handleBack(): boolean {
+  if (releaseDialog.value?.handleBack()) return true
   if (operation.value) { cancelOperation(); return true }
   if (saveGame.value) { savePanel.value?.back(); return true }
   const menu = document.querySelector<HTMLDialogElement>('dialog.game-card-menu[open]')
   if (menu) { menu.close(); return true }
   const filter = document.querySelector<HTMLElement>('.rs-backdrop')
   if (filter) { filter.click(); return true }
-  if (settingsOpen.value) closeSettings()
+  if (aboutOpen.value) closeAbout()
+  else if (settingsOpen.value) closeSettings()
   else if (searchOpen.value) closeSearch()
   else return false
   return true
@@ -279,7 +322,7 @@ function retry() {
 
 useRemoteNav({
   container: root,
-  active: computed(() => props.active && !busy.value && !saveGame.value),
+  active: computed(() => props.active && !busy.value && !saveGame.value && !releaseModal.value),
   autoFocus: true,
   onBack: () => { if (!handleBack()) emit('unhandledBack') },
 })
@@ -294,36 +337,86 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
 </script>
 
 <template>
-  <main ref="root" class="game-lobby" :data-density="preferences.density">
-    <header class="lobby-header" data-nav-row>
-      <button v-if="settingsOpen" type="button" data-lobby-focus="close-settings" @click="closeSettings">‹ 返回</button>
+  <main ref="root" class="game-lobby settings-page-layout" :data-density="preferences.density">
+    <header :class="settingsOpen ? 'settings-page-header' : 'lobby-header'" data-nav-row>
+      <button v-if="aboutOpen" type="button" class="settings-back" data-lobby-focus="close-about" @click="closeAbout">‹ 返回</button>
+      <button v-else-if="settingsOpen" type="button" class="settings-back" data-lobby-focus="close-settings" @click="closeSettings">‹ 返回</button>
       <button v-else-if="searchOpen" type="button" @click="closeSearch">‹ 返回</button>
       <img v-else class="lobby-logo" :src="lobbyIcon" alt="" width="44" height="44" />
-      <h1>{{ settingsOpen ? '设置' : searchOpen ? '搜索游戏' : '游戏大厅' }}</h1>
+      <h1>{{ aboutOpen ? '关于' : settingsOpen ? '设置' : searchOpen ? '搜索游戏' : '游戏大厅' }}</h1>
       <div v-if="!settingsOpen && !searchOpen" class="lobby-header-actions">
         <button type="button" data-lobby-focus="search" @click="openSearch"><span class="search-icon" aria-hidden="true"></span>搜索</button>
         <button type="button" data-lobby-focus="settings" @click="openSettings">设置</button>
       </div>
     </header>
 
-    <div v-if="settingsOpen" ref="settingsArea" class="lobby-settings">
-      <section aria-labelledby="lobby-settings-title">
-        <h2 id="lobby-settings-title">大厅设置</h2>
-        <div class="settings-row"><span>默认标签页</span><RemoteSelect v-model="preferences.tab" :options="[...tabs]" aria-label="默认标签页" /></div>
-        <div class="settings-row"><span>游戏排序</span><RemoteSelect v-model="preferences.sort" :options="[...sortOptions]" aria-label="游戏排序" /></div>
-        <div class="settings-row"><span>卡片密度</span><RemoteSelect v-model="preferences.density" :options="[...densityOptions]" aria-label="卡片密度" /></div>
-      </section>
-      <section aria-labelledby="platform-settings-title">
-        <h2 id="platform-settings-title">平台设置</h2>
-        <div v-for="item in platforms" :key="item.value" class="settings-row" data-nav-row>
-          <span>{{ item.label }}</span>
-          <button type="button" :data-lobby-focus="`settings:${item.value}`" :aria-label="`${item.label}设置`"
-            @click="goToPlayer(item.value, `settings:${item.value}`)">打开设置</button>
+    <div v-if="settingsOpen" v-show="!aboutOpen" ref="settingsArea" class="lobby-settings">
+      <div class="settings-layout">
+        <section class="settings-group settings-preferences" aria-labelledby="lobby-settings-title">
+          <h2 id="lobby-settings-title">大厅偏好</h2>
+          <div class="settings-surface">
+            <div class="settings-row">
+              <span>默认标签页</span>
+              <RemoteSelect v-model="preferences.tab" :options="[...tabs]" aria-label="默认标签页" popup-class="lobby-settings-options" />
+            </div>
+            <div class="settings-row">
+              <span>游戏排序</span>
+              <RemoteSelect v-model="preferences.sort" :options="[...sortOptions]" aria-label="游戏排序" popup-class="lobby-settings-options" />
+            </div>
+            <div class="settings-row">
+              <span>卡片密度</span>
+              <RemoteSelect v-model="preferences.density" :options="[...densityOptions]" aria-label="卡片密度" popup-class="lobby-settings-options" />
+            </div>
+          </div>
+        </section>
+        <section class="settings-group settings-platforms" aria-labelledby="platform-settings-title">
+          <h2 id="platform-settings-title">平台设置</h2>
+          <div class="settings-surface">
+            <button v-for="item in platforms" :key="item.value" type="button" class="settings-row settings-link platform-link"
+              :data-platform="item.value" :data-lobby-focus="`settings:${item.value}`" :aria-label="`${item.label}设置`"
+              @click="goToPlayer(item.value, `settings:${item.value}`)">
+              <span class="platform-marker" aria-hidden="true"></span>
+              <span class="settings-link-label">{{ item.label }}</span>
+              <span v-if="item.badge !== item.label" class="settings-detail">{{ item.badge }}</span>
+              <span class="settings-chevron" aria-hidden="true"></span>
+            </button>
+          </div>
+        </section>
+        <section class="settings-group settings-app" aria-labelledby="settings-app-title">
+          <h2 id="settings-app-title">应用</h2>
+          <div class="settings-surface">
+            <button type="button" class="settings-row settings-link about-entry" data-lobby-focus="about" @click="openAbout">
+              <img :src="lobbyIcon" alt="" width="30" height="30" />
+              <span class="settings-link-label">关于</span>
+              <span class="settings-detail">v{{ version }}</span>
+              <span class="settings-chevron" aria-hidden="true"></span>
+            </button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div v-if="aboutOpen" class="lobby-about">
+      <section class="about-panel settings-surface" aria-labelledby="about-app-name">
+        <div class="about-brand">
+          <img :src="lobbyIcon" alt="" width="72" height="72" />
+          <div>
+            <h2 id="about-app-name">{{ appName }}</h2>
+            <p>版本 {{ version }}</p>
+          </div>
         </div>
+        <div class="about-actions" data-nav-row>
+          <button v-if="checkForUpdate" type="button" class="about-check" :aria-disabled="checkingUpdate" @click="checkUpdate">
+            {{ checkingUpdate ? '正在检查更新…' : '检查更新' }}
+          </button>
+          <button type="button" @click="releaseDialog?.open()">查看本次更新</button>
+        </div>
+        <p v-if="!checkForUpdate" class="about-status">请通过安装来源更新应用。</p>
+        <p v-else-if="updateStatus" class="about-status" role="status">{{ updateStatus }}</p>
       </section>
     </div>
 
-    <template v-else>
+    <template v-else-if="!settingsOpen">
       <nav v-if="!searchOpen" class="lobby-platforms" role="tablist" aria-label="游戏库" data-nav-row>
         <button v-for="tab in tabs" :id="`lobby-tab-${tab.value}`" :key="tab.value" type="button" role="tab"
           :aria-selected="selectedTab === tab.value" aria-controls="lobby-tab-content"
@@ -371,6 +464,8 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
     <PlayerSaveList v-if="saveGame" ref="savePanel" :game-name="saveGame.name" :load="loadSaves" @close="closeSaves" />
     <LibraryLoading v-if="operation" :name="operation.name" :action="operation.action"
       :progress="downloadProgress" :cancelling="cancelling" @cancel="cancelOperation" />
+    <CurrentReleaseDialog ref="releaseDialog" :version="version" :enabled="!!showReleaseNotesOnStart && !aboutOpen"
+      @modal-change="releaseModal = $event" />
     <slot name="footer" />
   </main>
 </template>
@@ -386,7 +481,6 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
   --lobby-surface: #201e27;
   --lobby-surface-hover: #2b2531;
   --player-focus-shadow: inset 0 0 0 2px #fff0d7, inset 0 0 10px #ffd18a46;
-  --lobby-gutter: clamp(14px, 3vw, 48px);
   --lobby-card-min: clamp(130px, 14.5vw, 243px);
   --lobby-search-card-min: clamp(110px, 13vw, 200px);
   --lobby-card-gap: clamp(9px, 1.15vw, 18px);
@@ -396,14 +490,12 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
   height: 100dvh;
   gap: clamp(10px, 1.6vh, 17px);
   margin: 0;
-  padding: max(14px, env(safe-area-inset-top)) max(var(--lobby-gutter), env(safe-area-inset-right))
-    max(9px, env(safe-area-inset-bottom)) max(var(--lobby-gutter), env(safe-area-inset-left));
   overflow: hidden;
   background: radial-gradient(ellipse 70% 52% at 13% 0%, #292231 0%, #141319 100%);
   color: #f4eff8;
   font: 15px/1.35 system-ui, sans-serif;
 }
-.game-lobby > :is(.lobby-header, .lobby-platforms, .lobby-content, .lobby-footer, .lobby-settings) {
+.game-lobby > :is(.lobby-header, .lobby-platforms, .lobby-content, .lobby-footer, .lobby-settings, .lobby-about) {
   width: 100%;
   max-width: 1600px;
   box-sizing: border-box;
@@ -436,7 +528,7 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
 .lobby-header { min-height: 45px; gap: 11px; padding-inline: 5px; }
 .lobby-logo { width: clamp(33px, 4.2vw, 46px); height: auto; flex: none; }
 .lobby-header h1 { flex: 1; margin: 0; font-size: clamp(21px, 3vw, 38px); font-weight: 720; line-height: 1.16; }
-.game-lobby :where(.lobby-header button, .lobby-pagination button, .lobby-status button, .settings-row button, .browse-games) {
+.game-lobby :where(.lobby-header button, .lobby-pagination button, .lobby-status button, .browse-games, .about-actions button) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -450,7 +542,7 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
   font: inherit;
   cursor: pointer;
 }
-.game-lobby :is(.lobby-header button, .lobby-pagination button, .lobby-status button, .settings-row button):hover:not(:disabled) {
+.game-lobby :is(.lobby-header button, .lobby-pagination button, .lobby-status button, .about-actions button:where(:not(.about-check))):hover:not(:disabled) {
   border-color: var(--lobby-border-hover);
   background: var(--lobby-surface-hover);
 }
@@ -513,7 +605,7 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
   color: #f5d394;
   font-size: .9em;
 }
-.lobby-scroll, .lobby-settings { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.lobby-scroll, .lobby-settings, .lobby-about { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .lobby-content, .lobby-tab-content { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
 .search-layout {
   display: grid;
@@ -557,12 +649,146 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
 }
 .game-lobby .browse-games { min-height: 40px; margin-top: 16px; background: var(--lobby-accent); color: #2e2012; font-weight: 650; }
 .browse-games:hover { filter: brightness(1.08); }
-.lobby-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 22px; padding: 4px; }
-.lobby-settings section { min-width: 0; padding: 14px; border: 1px solid var(--lobby-border); border-radius: 12px; background: var(--lobby-surface); }
-.settings-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 47px; border-bottom: 1px solid var(--lobby-border); }
-.settings-row:last-child { border-bottom: 0; }
+.game-lobby > .lobby-settings { max-width: var(--settings-page-width); }
+.game-lobby > .lobby-about { max-width: 580px; }
+.lobby-settings, .lobby-about { padding: 4px 5px 20px; scrollbar-width: thin; }
+.settings-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "preferences platforms"
+    "app platforms";
+  align-items: start;
+  gap: clamp(18px, 2.8vw, 32px);
+}
+.settings-preferences { grid-area: preferences; }
+.settings-platforms { grid-area: platforms; }
+.settings-app { grid-area: app; }
+.settings-group { min-width: 0; }
+.settings-group h2 {
+  margin: 0 0 9px 5px;
+  color: var(--lobby-muted);
+  font-size: .94em;
+  font-weight: 650;
+}
+.settings-surface {
+  border: 1px solid #403849;
+  border-radius: 14px;
+  background: #221f29;
+  box-shadow: 0 8px 22px #0d0b112b;
+}
+.settings-row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 58px;
+  gap: 12px;
+  padding: 8px clamp(12px, 1.6vw, 20px);
+}
+.settings-row + .settings-row { border-top: 1px solid #383240; }
+.settings-preferences :deep(.remote-select) {
+  flex: 0 1 152px;
+  min-height: 39px;
+  border-color: #4b4156;
+  border-radius: 8px;
+  background: #19171f;
+  color: inherit;
+  font: inherit;
+}
+.settings-preferences :deep(.remote-select:hover),
+.settings-preferences :deep(.remote-select[aria-expanded="true"]) {
+  border-color: #8f795d;
+  background: #2c2633;
+}
+.settings-link {
+  justify-content: flex-start;
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.settings-link:first-child { border-radius: 13px 13px 0 0; }
+.settings-link:last-child { border-radius: 0 0 13px 13px; }
+.settings-link:only-child { border-radius: 13px; }
+.settings-link:hover, .settings-link:focus-visible { background: #2e2837; }
+.settings-link-label { flex: 1; min-width: 0; font-weight: 650; }
+.settings-detail { color: var(--lobby-muted); font-size: .82em; white-space: nowrap; }
+.settings-chevron {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid #b8afc3;
+  border-top: 2px solid #b8afc3;
+  transform: translateX(-2px) rotate(45deg);
+}
+.platform-link[data-platform="nes"] { --platform-color: #ef91a0; }
+.platform-link[data-platform="arcade"] { --platform-color: #f5c77f; }
+.platform-link[data-platform="gba"] { --platform-color: #91d7bb; }
+.platform-link[data-platform="sfc"] { --platform-color: #bbacf5; }
+.platform-link[data-platform="psp"] { --platform-color: #8dc8ed; }
+.platform-marker {
+  flex: none;
+  width: 4px;
+  height: 19px;
+  border-radius: 4px;
+  background: var(--platform-color);
+}
+.about-panel { overflow: hidden; }
+.about-brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: clamp(18px, 4vw, 32px);
+  background: radial-gradient(ellipse at 8% 0%, #3a2d49, transparent 80%);
+}
+.about-brand img { flex: none; width: clamp(56px, 10vw, 72px); height: auto; }
+.about-brand h2 { margin: 0; font-size: clamp(21px, 4vw, 27px); overflow-wrap: anywhere; }
+.about-brand p { margin: 5px 0 0; color: var(--lobby-muted); font-variant-numeric: tabular-nums; }
+.about-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 16px clamp(18px, 4vw, 32px);
+  border-top: 1px solid #383240;
+}
+.game-lobby .about-actions button { min-height: 42px; padding-inline: 15px; }
+.game-lobby .about-actions .about-check {
+  border-color: #e3b56c;
+  background: var(--lobby-accent);
+  color: #2e2012;
+  font-weight: 650;
+}
+.game-lobby .about-actions .about-check:hover:not([aria-disabled="true"]) {
+  border-color: #f5c77f;
+  background: #ffd79a;
+}
+.about-check:focus { --player-focus-shadow: inset 0 0 0 2px #50371d; }
+.about-actions button[aria-disabled="true"] { opacity: .65; cursor: wait; }
+.about-status { margin: 0; padding: 0 clamp(18px, 4vw, 32px) 16px; color: var(--lobby-muted); overflow-wrap: anywhere; }
+:global(.lobby-settings-options.rs-popup) {
+  --player-focus-shadow: inset 0 0 0 2px #fff0d7;
+  border-color: #5a4d66;
+  border-radius: 10px;
+  background: #27212e;
+}
+:global(.lobby-settings-options .rs-option) { min-height: 36px; }
+:global(.lobby-settings-options .rs-option[data-selected="true"]) { color: #f5c77f; }
+:global(.lobby-settings-options .rs-option[data-selected="true"]:not(:focus)) { box-shadow: none !important; }
+:global(.lobby-settings-options .rs-option:is(:hover, :focus)) { background: #3d3248; }
+@media (max-width: 650px) {
+  .settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "preferences" "platforms" "app";
+  }
+  .settings-row { min-height: 53px; }
+}
 @media (max-width: 600px) {
-  .game-lobby { --lobby-gutter: 10px; font-size: 13px; gap: 8px; }
+  .game-lobby { font-size: 13px; gap: 8px; }
   .lobby-header { gap: 7px; }
   .lobby-header-actions { gap: 5px; }
   .game-lobby .lobby-header button { padding-inline: 9px; }
@@ -571,7 +797,6 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
   .lobby-footer { flex-wrap: wrap; }
   .lobby-footer > :first-child { flex: 0 1 auto; }
   .lobby-help { display: none; }
-  .lobby-settings { grid-template-columns: minmax(0, 1fr); gap: 14px; }
 }
 @media (max-width: 550px) {
   .search-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
@@ -582,7 +807,7 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
   .game-lobby[data-density="extra-large"] { --lobby-card-preview-ratio: 4 / 3; }
 }
 @media (max-height: 450px) {
-  .game-lobby { gap: 6px; padding-block: max(5px, env(safe-area-inset-top)) max(5px, env(safe-area-inset-bottom)); }
+  .game-lobby { gap: 6px; }
   .lobby-header { min-height: 34px; }
   .lobby-header h1 { font-size: clamp(19px, 3vw, 25px); }
   .lobby-logo { width: 33px; }

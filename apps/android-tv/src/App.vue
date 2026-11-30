@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { GameLobby, openPlayerPage } from '@game-emulator/shell'
+import { checkPublishedUpdate, GameLobby, openPlayerPage } from '@game-emulator/shell'
 import { exitAndroidApp, httpNativeTransport } from '@game-emulator/android-native/transport'
 import BackConfirmDialog from '../../../packages/player-ui/BackConfirmDialog.vue'
 
@@ -30,7 +30,8 @@ onBeforeUnmount(() => { delete host.__handleAndroidBack })
 </script>
 
 <template>
-  <GameLobby ref="lobby" native-saves :active="active" :launch="openPlayerPage" @unhandled-back="handleBack">
+  <GameLobby ref="lobby" native-saves :active="active" :launch="openPlayerPage"
+    :check-for-update="version => checkPublishedUpdate(version, 'android-tv')" @unhandled-back="handleBack">
     <template #footer><p v-if="error" role="alert">{{ error }}</p></template>
   </GameLobby>
   <BackConfirmDialog v-model:show="exitConfirm" action="exit" @confirm="confirmExit" />

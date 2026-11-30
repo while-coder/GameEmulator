@@ -1,125 +1,252 @@
-/* Both cores use the same settings geometry and responsive breakpoints. */
+/* Platform settings share the lobby palette and the same responsive layout. */
+.player-modal {
+  --settings-accent: #f5c77f;
+  --settings-panel: #221f29;
+  --settings-border: #403849;
+  --settings-muted: #b8afc3;
+  --player-focus-shadow: inset 0 0 0 2px #fff0d7, inset 0 0 10px #ffd18a38;
+  --sui-bg: #19171e;
+  --sui-bg-soft: #282431;
+  --sui-bg-hover: #342b3d;
+  --sui-fg: #f4eff8;
+  --sui-fg-secondary: #e0d7e7;
+  --sui-fg-muted: var(--settings-muted);
+  --sui-border: var(--settings-border);
+  --sui-border-strong: #63566f;
+  --sui-primary: var(--settings-accent);
+  --sui-primary-hover: #ffd79a;
+  --sui-on-primary: #2e2012;
+}
+.player-modal .s-modal-box {
+  max-height: calc(100dvh - 32px);
+  border-radius: 16px;
+  box-shadow: 0 20px 64px #0b080e99;
+}
+.player-modal .s-modal-box.fill-height { height: min(660px, calc(100dvh - 32px)); }
+.player-modal .s-modal-header {
+  flex-shrink: 0;
+  padding: 11px 20px;
+  background: linear-gradient(105deg, #30263a, #211d28 64%);
+}
+.player-modal .s-modal-header h2 { font-size: clamp(18px, 2.3vw, 24px); font-weight: 700; }
+.player-modal .s-modal-body { flex: 1; padding: 0; }
 .player-modal .player-settings {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  height: 100%;
   overflow: hidden;
 }
 .player-modal .player-settings-tabs {
   display: flex;
   flex-shrink: 0;
-  flex-wrap: wrap;
   gap: 4px;
-  padding: 8px 12px;
-  border: 0;
-  border-bottom: 1px solid #3a3a3a;
-  overflow: visible;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--settings-border);
 }
 .player-modal .player-settings-tabs .s-button {
-  flex: 0 0 auto;
-  min-height: 44px;
-  padding: 6px 12px;
-  border: 0;
-  border-radius: 6px;
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
   background: transparent;
-  color: #aaa;
+  color: var(--settings-muted);
   font-size: 14px;
+  font-weight: 650;
 }
-.player-modal .player-settings-tabs .active { background: #3a3a3a; color: #fff; }
-.player-modal .player-settings-actions {
-  display: flex;
-  flex-wrap: wrap;
+.player-modal .player-settings-tabs .s-button:hover { background: var(--sui-bg-hover); color: var(--sui-fg); }
+.player-modal .player-settings-tabs [aria-selected="true"],
+.player-modal .player-settings .player-switch [aria-pressed="true"] {
+  border-color: #e3b56c;
+  background: var(--settings-accent);
+  color: var(--sui-on-primary);
+}
+.player-modal .player-settings-tabs [aria-selected="true"]:hover,
+.player-modal .player-settings .player-switch [aria-pressed="true"]:hover { background: var(--sui-primary-hover); color: var(--sui-on-primary); }
+.player-modal .player-settings-tabs [aria-selected="true"]:not(:focus) { box-shadow: none !important; }
+.player-modal :is([role="tab"][aria-selected="true"], .player-switch [aria-pressed="true"]):focus {
+  --player-focus-shadow: inset 0 0 0 2px #54391f, inset 0 0 0 3px #fff0d7;
+}
+.player-modal :is(.player-settings-actions, .player-settings-notices) {
   flex-shrink: 0;
-  align-items: center;
-  gap: 8px;
   min-width: 0;
   margin: 0;
-  padding: 8px 16px;
+  padding: 8px 16px 0;
   border: 0;
 }
 .player-modal .player-settings-actions:empty { display: none; }
+.player-modal .player-settings-notices > p { margin: 0 0 8px; }
 .player-modal .player-settings-body {
   flex: 1;
   min-width: 0;
   min-height: 0;
   margin: 0;
-  padding: 16px;
+  padding: clamp(12px, 2vw, 22px);
   border: 0;
   overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #65576f transparent;
 }
-.player-modal .player-settings-body :is(.keys, .keys-page, .form, .display-page) { width: 100%; max-width: 640px; margin: 0 auto; }
-.player-modal .player-settings-body :is(.row, .display-page > label) {
+.player-modal .player-settings-body > * { width: 100%; max-width: 640px; margin-inline: auto; }
+.player-modal .settings-card {
+  box-sizing: border-box;
+  border: 1px solid var(--settings-border);
+  border-radius: 12px;
+  background: var(--settings-panel);
+}
+.player-modal .keys-page > .settings-card + .settings-card { margin-top: 14px; }
+.player-modal .settings-card :is(.row, .touch-layout-setting) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  min-height: 0;
-  padding: 8px 0;
-  border: 0;
+  min-height: 55px;
+  gap: 12px;
+  padding: 8px clamp(12px, 2vw, 18px);
 }
-.player-modal .player-settings-body :is(.row, .display-page > label) .remote-select { min-width: 160px; max-width: 65%; }
-.player-modal .player-settings .player-switch { display: flex; gap: 8px; margin: 0 0 12px; }
-.player-modal .player-settings .player-switch .s-button { flex: 1; min-height: 44px; }
-.player-modal .player-settings .player-switch :is(.active, .selected) { background: #2f6f9f !important; border-color: #2f6f9f !important; color: #fff; }
-.player-modal .player-settings :is(.key-head, .key-heading, .key-row, .arcade-key-row) {
+.player-modal .settings-card .row + .row { border-top: 1px solid #383240; }
+.player-modal .settings-card .row .remote-select {
+  flex: 0 1 auto;
+  width: clamp(136px, 42%, 238px);
+  min-height: 36px;
+  border-color: #564963;
+  border-radius: 8px;
+  background: #19171f;
+  color: var(--sui-fg);
+}
+.player-modal .settings-card .remote-select:hover,
+.player-modal .settings-card .remote-select[aria-expanded="true"] { border-color: #8f795d; background: #2c2633; }
+.player-modal .settings-card .s-switch { flex: none; min-width: 46px; justify-content: center; border-radius: 8px; }
+.player-modal .settings-card :is(input[type="range"], .s-slider) { width: clamp(136px, 42%, 238px); }
+.player-modal .settings-card .s-button { min-height: 36px; border-radius: 8px; }
+.player-modal .settings-card .s-hint { color: var(--settings-muted); font-size: 12px; line-height: 1.5; }
+.player-modal .touch-layout-card > .s-hint { display: block; margin: 0; padding: 0 clamp(12px, 2vw, 18px) 12px; }
+.player-modal .key-bindings { padding: clamp(10px, 2vw, 16px); }
+.player-modal .player-switch { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.player-modal .player-switch .s-button { flex: 1; }
+.player-modal .player-switch [aria-pressed="true"]:not(:focus) { box-shadow: none !important; }
+.player-modal .key-bindings > .s-hint { margin: 0 0 10px; }
+.player-modal .pad-assign { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.player-modal .pad-name { max-width: 65%; color: var(--settings-muted); font-size: .88em; overflow-wrap: anywhere; text-align: right; }
+.player-modal .key-bindings :is(.key-heading, .key-row, .arcade-key-row) {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 110px 110px;
+  grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 122px));
   align-items: center;
   gap: 8px;
-  margin: 0;
-  padding: 6px 0;
+  padding: 5px 0;
   font-size: 13px;
 }
-.player-modal .player-settings :is(.key-head, .key-heading) { color: #888; font-size: 12px; }
-.player-modal .player-settings .arcade-key-row > :last-child { text-align: center; }
-.player-modal .player-settings :is(.key-row, .arcade-key-row) .s-button { min-height: 44px; }
-.player-modal .player-settings-hint { display: none; flex-shrink: 0; margin: 0; padding: 10px 16px; border-top: 1px solid #343434; }
+.player-modal .key-bindings .key-heading { padding-block: 8px; color: var(--settings-muted); font-size: 12px; }
+.player-modal .key-bindings :is(.key-row, .arcade-key-row) { border-top: 1px solid #383240; }
+.player-modal .key-bindings .key-heading { border-top: 0; }
+.player-modal .key-bindings :is(.key-heading, .key-row, .arcade-key-row) > :not(:first-child) { text-align: center; }
+.player-modal .key-bindings :is(.key-row, .arcade-key-row) > :not(button) { overflow-wrap: anywhere; }
+.player-modal .key-bindings .s-button { min-width: 0; padding-inline: 4px; }
+.player-modal .key-bindings :is(.capturing, [data-capturing="true"]) { border-color: var(--settings-accent); color: var(--settings-accent); }
+.player-modal .settings-reset { margin-top: 12px; }
+.player-modal .settings-card > .settings-reset { padding: 0 clamp(12px, 2vw, 18px) 12px; }
+.player-modal .key-bindings > .settings-reset { padding: 0; }
+.player-modal .keyboard-help { padding: 12px clamp(12px, 2vw, 18px); }
+.player-modal .keyboard-help h3 { margin: 0 0 10px; font-size: 14px; }
+.player-modal .keyboard-help dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: baseline; gap: 7px 12px; margin: 0; font-size: 13px; line-height: 1.55; }
+.player-modal .keyboard-help kbd { display: inline-block; padding: 2px 6px; border: 1px solid #52465e; border-radius: 5px; background: #19171f; white-space: nowrap; }
+.player-modal .keyboard-help dd { margin: 0; color: var(--settings-muted); }
+.player-modal .core-licenses { padding: 12px clamp(12px, 2vw, 18px); border-top: 1px solid #383240; }
+.player-modal .core-licenses summary { padding: 4px; border-radius: 5px; cursor: pointer; }
+.player-modal .core-licenses pre { max-height: 240px; overflow: auto; padding: 10px; border-radius: 8px; background: #19171f; color: var(--settings-muted); font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; }
+.player-modal .player-settings-hint { display: none; flex-shrink: 0; margin: 0; padding: 8px 12px; border-top: 1px solid var(--settings-border); }
+.player-settings-options.rs-popup {
+  --player-focus-shadow: inset 0 0 0 2px #fff0d7;
+  border-color: #5a4d66;
+  border-radius: 10px;
+  background: #27212e;
+}
+.player-settings-options .rs-option[data-selected="true"] { color: #f5c77f; }
+.player-settings-options .rs-option[data-selected="true"]:not(:focus) { box-shadow: none !important; }
+.player-settings-options .rs-option:is(:hover, :focus) { background: #3d3248; }
+
+@media (max-width: 720px) {
+  .player-modal.s-modal-overlay { align-items: stretch; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  .player-modal .s-modal-box.fill-height { max-height: 100%; height: 100%; border: 0; border-radius: 0; }
+}
+@media (min-width: 700px), (orientation: landscape) and (max-height: 540px) {
+  .player-modal .player-settings {
+    display: grid;
+    grid-template-columns: clamp(94px, 17vw, 156px) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "tabs notices" "tabs body" "tabs hint";
+  }
+  .player-modal .player-settings-tabs {
+    grid-area: tabs;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 9px;
+    overflow: auto;
+    border-bottom: 0;
+    border-right: 1px solid var(--settings-border);
+    background: #201c28;
+  }
+  .player-modal .player-settings-tabs .s-button { flex: 0 0 auto; justify-content: flex-start; text-align: left; }
+  .player-modal :is(.player-settings-actions, .player-settings-notices) { grid-area: notices; }
+  .player-modal .player-settings-body { grid-area: body; }
+  .player-modal .player-settings-hint { grid-area: hint; }
+}
 @media (max-width: 480px) {
-  .player-modal .player-settings-tabs { gap: 2px; padding: 4px; }
-  .player-modal .player-settings-tabs .s-button { flex: 1; padding: 6px; font-size: 13px; }
-  .player-modal .player-settings :is(.key-head, .key-heading, .key-row, .arcade-key-row) { grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 100px)); gap: 4px; }
+  .player-modal .key-bindings :is(.key-heading, .key-row, .arcade-key-row) { grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 29%)); gap: 4px; }
+  .player-modal .player-settings-tabs .s-button { font-size: 13px; }
+  .player-modal .settings-card .row .remote-select { width: 58%; }
+  .player-modal .settings-card .remote-select .rs-value { white-space: normal; }
 }
 @media (pointer: coarse) {
-  .player-modal .player-settings-tabs { gap: 4px; padding: 4px 8px; }
-  .player-modal .player-settings-tabs .s-button { min-height: var(--player-control-height); padding: 4px 8px; }
-  .player-modal .player-settings-actions { gap: var(--player-control-gap); padding: var(--player-tools-padding) 12px; }
-  .player-modal .player-settings-body { padding: 8px 12px; }
-  .player-modal .player-settings-body :is(.row, .display-page > label) { min-height: calc(var(--player-control-height) + 8px); gap: 8px; padding-block: 4px; }
-  .player-modal .player-settings-body :is(.row, .display-page > label) .remote-select { min-width: 0; width: 60%; max-width: 240px; }
-  .player-modal .player-settings :is(.key-head, .key-heading, .key-row, .arcade-key-row) { padding-block: 3px; }
+  .player-modal .keyboard-help { display: none; }
   .player-modal .player-settings-hint { display: block; }
 }
 @media (orientation: landscape) and (max-height: 540px) {
-  .player-modal .player-settings { display: grid; grid-template-columns: 84px minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; }
-  .player-modal .player-settings-tabs { grid-column: 1; grid-row: 1 / -1; flex-direction: column; flex-wrap: nowrap; padding: 6px; overflow-y: auto; border-bottom: 0; border-right: 1px solid #3a3a3a; }
-  .player-modal .player-settings-tabs .s-button { flex: 0 0 auto; width: 100%; padding: 6px; }
-  .player-modal .player-settings-notices { grid-column: 2; grid-row: 1; }
-  .player-modal .player-settings-actions { grid-column: 2; grid-row: 2; min-height: 52px; padding: 4px 56px 4px 12px; border-bottom: 1px solid #3a3a3a; }
-  .player-modal .player-settings-actions:empty { display: flex; }
-  .player-modal .player-settings-body { grid-column: 2; grid-row: 3; padding: 8px 12px; }
-  .player-modal .player-settings-hint { grid-column: 2; grid-row: 4; padding: 6px 12px; }
+  .player-modal.s-modal-overlay { align-items: stretch; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  .player-modal .s-modal-box.fill-height { width: 100% !important; max-height: 100%; height: 100%; border: 0; border-radius: 0; }
+  .player-modal .s-modal-header { padding: 2px 12px; }
+  .player-modal .s-modal-header h2 { font-size: 18px; }
+  .player-modal .player-settings-body { padding: 12px; }
+  .player-modal .player-settings-tabs { padding-block: 8px; }
 }
 
-.player-modal .player-settings :is(.keyboard-help, .keyboard-shortcuts) { margin: 0 0 20px; padding-bottom: 16px; border-bottom: 1px solid #343434; }
-.player-modal .player-settings :is(.keyboard-help, .keyboard-shortcuts) h3 { margin: 0 0 12px; font-size: 14px; }
-.player-modal .player-settings :is(.keyboard-help, .keyboard-shortcuts) dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: baseline; gap: 12px; margin: 0; font-size: 13px; line-height: 1.6; }
-.player-modal .player-settings :is(.keyboard-help, .keyboard-shortcuts) kbd { display: inline-block; white-space: nowrap; }
-.player-modal .player-settings :is(.keyboard-help, .keyboard-shortcuts) dd { margin: 0; color: #bbb; }
-@media (pointer: coarse) {
-  .player-modal .player-settings :is(.keyboard-help, .keyboard-shortcuts) { display: none; }
+.platform-settings-page {
+  position: fixed;
+  inset: 0;
+  z-index: var(--sui-z-modal);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(10px, 1.6vh, 17px);
+  background: radial-gradient(ellipse 70% 52% at 13% 0%, #292231 0%, #141319 100%);
+  color: var(--sui-fg);
 }
-
-
-/* Settings use the same modal frame on every emulator. */
-.player-modal .s-modal-body { flex: 1; }
-.player-modal .s-modal-header { flex-shrink: 0; }
-@media (orientation: landscape) and (max-height: 540px) {
-  .player-modal.s-modal-overlay { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-  .player-modal .s-modal-box.fill-height { position: relative; width: 100% !important; height: 100%; max-height: 100%; border: none; border-radius: 0; }
-  .player-modal .s-modal-header { position: absolute; top: 4px; right: 6px; z-index: 1; padding: 0; border: none; }
-  .player-modal .s-modal-titles { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .player-modal .s-icon-close { width: 44px; height: 44px; }
+.platform-settings-page > .player-settings {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--settings-page-width);
+}
+.platform-settings-page .player-settings { padding: 4px 5px 0; }
+.platform-settings-page .player-settings-tabs {
+  padding: 6px;
+  border: 1px solid var(--settings-border);
+  border-radius: 12px;
+  background: #19171e;
+}
+.platform-settings-page .player-settings-body { padding: 10px 0 8px; }
+.platform-settings-page .player-settings-body > * { max-width: none; }
+@media (min-width: 700px), (orientation: landscape) and (max-height: 540px) {
+  .platform-settings-page .player-settings { column-gap: clamp(12px, 2.8vw, 30px); }
+  .platform-settings-page .player-settings-tabs { align-self: start; max-height: 100%; }
+  .platform-settings-page .player-settings-body { padding-top: 0; }
+}
+@media (max-width: 600px) {
+  .platform-settings-page { gap: 8px; }
+}
+@media (max-height: 450px) {
+  .platform-settings-page { gap: 6px; }
 }

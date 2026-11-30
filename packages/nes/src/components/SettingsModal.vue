@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import '../../../player-ui/settings.css'
 import SSlider from '@qingfeng346/ui-kit/components/SSlider.vue'
 import SHint from '@qingfeng346/ui-kit/components/SHint.vue'
 import SModal from '@qingfeng346/ui-kit/components/SModal.vue'
+import PlayerSettingsFrame from '../../../player-ui/PlayerSettingsFrame.vue'
 import SSwitch from '@qingfeng346/ui-kit/components/SSwitch.vue'
 import SButton from '@qingfeng346/ui-kit/components/button/SButton.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -31,7 +31,7 @@ const open = defineModel<boolean>('open', { default: false })
 
 type Tab = 'keys' | 'display' | 'audio' | 'misc'
 const tab = defineModel<Tab>('tab', { default: 'keys' })
-withDefaults(defineProps<{ audioOn?: boolean }>(), { audioOn: true })
+withDefaults(defineProps<{ audioOn?: boolean; standalone?: boolean }>(), { audioOn: true })
 const emit = defineEmits<{
   toggleAudio: []
   editTouchLayout: []
@@ -191,8 +191,9 @@ function close() {
 // Android TV 遥控器:设置面板内焦点导航(tab/玩家切换/改键/各控件/关闭)。
 // 改键捕获态(capturing / capturingPad)时让位 —— 此时键盘/手柄全交给捕获逻辑。
 const panelRef = ref<HTMLElement | null>(null)
+const frame = ref<InstanceType<typeof PlayerSettingsFrame> | null>(null)
 useRemoteNav({
-  container: panelRef,
+  container: computed(() => frame.value?.pageRoot ?? panelRef.value),
   active: computed(
     () => navEnabled.value && open.value && capturing.value === null && capturingPad.value === null,
   ),
@@ -229,19 +230,18 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <SModal
-    v-model:show="open"
-    title="设置"
-    width="1040px"
-    fill-height
-    class="player-modal settings-modal"
-    :close-on-esc="false"
-    :body-scrollable="false"
+  <PlayerSettingsFrame
+    ref="frame"
+    :modal="SModal"
+    :show="open"
+    :page="standalone"
+    title="红白机设置"
+    class="settings-modal"
     @close="close"
     @keydown="onOverlayKey"
   >
     <div ref="panelRef" class="settings-content player-settings">
-      <nav class="tabs player-settings-tabs" role="tablist" aria-label="设置分类">
+      <nav class="tabs player-settings-tabs" data-nav-exit-right=".player-settings-body :is(button, input, summary)" role="tablist" aria-label="设置分类">
         <SButton
           v-for="t in TABS"
           :key="t.key"
@@ -257,10 +257,10 @@ onBeforeUnmount(() => {
       </nav>
 
       <fieldset v-if="$slots.actions" class="settings-actions player-settings-actions"><slot name="actions" :tab="tab" /></fieldset>
-      <section :id="`settings-panel-${tab}`" class="body player-settings-body" role="tabpanel" :aria-labelledby="`settings-tab-${tab}`">
+      <section :id="`settings-panel-${tab}`" class="body player-settings-body" data-nav-row data-nav-exit-left=".player-settings-tabs [aria-selected='true']" role="tabpanel" :aria-labelledby="`settings-tab-${tab}`">
         <!-- 按键 -->
-        <div v-if="tab === 'keys'" class="keys">
-          <section class="keyboard-shortcuts" aria-labelledby="keyboard-shortcuts-title">
+        <div v-if="tab === 'keys'" class="keys keys-page">
+          <section class="keyboard-help keyboard-shortcuts settings-card" aria-labelledby="keyboard-shortcuts-title">
             <h3 id="keyboard-shortcuts-title">快捷键</h3>
             <dl>
               <dt><kbd>Esc</kbd></dt>
@@ -273,69 +273,72 @@ onBeforeUnmount(() => {
               <dd>在全屏与窗口模式之间切换。</dd>
             </dl>
           </section>
-          <div class="touch-layout-setting">
-            <span>触屏按键布局</span>
-            <SButton @click="emit('editTouchLayout')">编辑布局</SButton>
+          <div class="settings-card touch-layout-card">
+            <div class="touch-layout-setting">
+              <span>触屏按键布局</span>
+              <SButton @click="emit('editTouchLayout')">编辑布局</SButton>
+            </div>
+            <SHint class="tip">摇杆可调整大小，A/B 和连发键可独立移动、缩放或隐藏；横屏与竖屏分别保存。</SHint>
           </div>
-          <SHint class="tip">摇杆可调整大小，A/B 和连发键可独立移动、缩放或隐藏；横屏与竖屏分别保存。</SHint>
-          <!-- 玩家切换 -->
-          <div class="player-switch">
-            <SButton
-              v-for="(label, pi) in PLAYER_LABELS"
-              :key="pi"
-              :class="['player-btn', { active: player === pi }]"
-              @click="player = pi"
-            >
-              {{ label }}
-            </SButton>
-          </div>
+          <div class="settings-card key-bindings">
+            <div class="player-switch">
+              <SButton
+                v-for="(label, pi) in PLAYER_LABELS"
+                :key="pi"
+                :aria-pressed="player === pi"
+                @click="player = pi"
+              >
+                {{ label }}
+              </SButton>
+            </div>
 
-          <SHint class="tip">{{ player === 0 ? '支持画面摇杆、手柄和键盘同时操作。' : '支持手柄和键盘同时操作。' }}</SHint>
-          <div class="pad-assign" role="status">
-            <span>自动分配手柄</span>
-            <span class="pad-name">{{ currentPad ? `#${currentPad.index + 1} ${currentPad.id}` : '未连接，请连接手柄并按任意键激活' }}</span>
+            <SHint class="tip">{{ player === 0 ? '支持画面摇杆、手柄和键盘同时操作。' : '支持手柄和键盘同时操作。' }}</SHint>
+            <div class="pad-assign" role="status">
+              <span>自动分配手柄</span>
+              <span class="pad-name">{{ currentPad ? `#${currentPad.index + 1} ${currentPad.id}` : '未连接，请连接手柄并按任意键激活' }}</span>
+            </div>
+            <SHint class="tip">
+              手柄按连接或激活顺序分配给玩家一、玩家二。每位玩家的键盘与手柄配置独立保存。
+              点击下方按键后输入新绑定（Esc 取消）；连发 A/B 为按住自动连按。
+            </SHint>
+            <div class="key-heading">
+              <span class="key-name">操作</span>
+              <span class="col-head">键盘</span>
+              <span class="col-head">手柄</span>
+            </div>
+            <div v-for="item in PAD_BUTTON_LIST" :key="item.btn" class="key-row">
+              <span class="key-name">{{ item.label }}</span>
+              <SButton
+                :class="['key-bind', { capturing: capturing === item.btn }]"
+                @click="startCapture(item.btn)"
+              >
+                {{ capturing === item.btn ? '按下任意键…' : codeLabel(currentPlayer.keymap[item.btn]) }}
+              </SButton>
+              <SButton
+                :class="['key-bind', { capturing: capturingPad === item.btn }]"
+                :disabled="!currentPad"
+                @click="startCapturePad(item.btn)"
+              >
+                {{
+                  capturingPad === item.btn
+                    ? '按下手柄键…'
+                    : padLabel(currentPadmap[item.btn])
+                }}
+              </SButton>
+            </div>
+            <div class="settings-reset"><SButton @click="resetKeymap(player)">恢复当前玩家默认按键</SButton></div>
           </div>
-          <SHint class="tip">
-            手柄按连接或激活顺序分配给玩家一、玩家二。每位玩家的键盘与手柄配置独立保存。
-            点击下方按键后输入新绑定（Esc 取消）；连发 A/B 为按住自动连按。
-          </SHint>
-          <div class="key-head">
-            <span class="key-name">操作</span>
-            <span class="col-head">键盘</span>
-            <span class="col-head">手柄</span>
-          </div>
-          <div v-for="item in PAD_BUTTON_LIST" :key="item.btn" class="key-row">
-            <span class="key-name">{{ item.label }}</span>
-            <SButton
-              :class="['key-bind', { capturing: capturing === item.btn }]"
-              @click="startCapture(item.btn)"
-            >
-              {{ capturing === item.btn ? '按下任意键…' : codeLabel(currentPlayer.keymap[item.btn]) }}
-            </SButton>
-            <SButton
-              :class="['key-bind', { capturing: capturingPad === item.btn }]"
-              :disabled="!currentPad"
-              @click="startCapturePad(item.btn)"
-            >
-              {{
-                capturingPad === item.btn
-                  ? '按下手柄键…'
-                  : padLabel(currentPadmap[item.btn])
-              }}
-            </SButton>
-          </div>
-          <SButton class="reset" @click="resetKeymap(player)">恢复当前玩家默认按键</SButton>
         </div>
 
         <!-- 显示 -->
-        <div v-else-if="tab === 'display'" class="form">
+        <div v-else-if="tab === 'display'" class="form settings-card">
           <label class="row">
             <span>画面平滑</span>
             <SSwitch v-model:value="settings.display.smoothing" />
           </label>
           <label class="row">
             <span>宽高比</span>
-            <RemoteSelect v-model="settings.display.aspect" :options="ASPECTS" />
+            <RemoteSelect popup-class="player-settings-options" v-model="settings.display.aspect" :options="ASPECTS" />
           </label>
           <label class="row">
             <span>整数倍缩放</span>
@@ -352,7 +355,7 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- 音频 -->
-        <div v-else-if="tab === 'audio'" class="form">
+        <div v-else-if="tab === 'audio'" class="form settings-card">
           <label class="row"><span>静音</span><SSwitch :value="!audioOn" @update:value="emit('toggleAudio')" /></label>
           <label class="row">
             <span>音量 {{ volumePct }}%</span>
@@ -361,308 +364,39 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- 杂项 -->
-        <div v-else class="form">
+        <div v-else class="form settings-card">
           <label class="row">
             <span>触屏手柄</span>
-            <RemoteSelect v-model="settings.misc.touchPad" :options="TOUCH_MODES" />
+            <RemoteSelect popup-class="player-settings-options" v-model="settings.misc.touchPad" :options="TOUCH_MODES" />
           </label>
           <label class="row">
             <span>运行速度</span>
-            <RemoteSelect v-model="settings.misc.speed" :options="speedOptions" />
+            <RemoteSelect popup-class="player-settings-options" v-model="settings.misc.speed" :options="speedOptions" />
           </label>
           <label class="row">
             <span>连发频率</span>
-            <RemoteSelect v-model="settings.misc.turboHz" :options="turboOptions" />
+            <RemoteSelect popup-class="player-settings-options" v-model="settings.misc.turboHz" :options="turboOptions" />
           </label>
           <label class="row">
             <span>显示按下的按键<br /><SHint class="hint-text">调试用,状态栏实时显示键盘/手柄/遥控按键</SHint></span>
             <SSwitch v-model:value="settings.misc.showInputDebug" />
           </label>
-          <SButton class="reset" @click="resetSettings">恢复全部默认设置</SButton>
+          <div class="settings-reset"><SButton @click="resetSettings">恢复全部默认设置</SButton></div>
         </div>
       </section>
       <SHint v-if="tab === 'keys'" class="shortcut-hint player-settings-hint">
         点击「菜单」暂停游戏，可继续游戏或进入设置；点击「快存」快速存档。
       </SHint>
     </div>
-  </SModal>
+  </PlayerSettingsFrame>
 </template>
 
 <style scoped>
-.keyboard-shortcuts {
-  margin-bottom: 20px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid #343434;
-}
-.keyboard-shortcuts h3 { margin: 0 0 12px; font-size: 14px; }
-.keyboard-shortcuts dl {
-  display: grid;
-  grid-template-columns: 80px minmax(0, 1fr);
-  align-items: baseline;
-  gap: 12px;
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.6;
-}
-.keyboard-shortcuts dd { margin: 0; color: #bbb; }
-.keyboard-shortcuts kbd {
-  padding: 2px 6px;
-  border: 1px solid #4a4a4a;
-  border-radius: 4px;
-  background: #333;
-  color: #eee;
-  font-family: ui-monospace, monospace;
-}
-.shortcut-hint {
-  display: none;
-  flex-shrink: 0;
-  margin: 0;
-  padding: 10px 16px;
-  border-top: 1px solid #343434;
-}
-
-@media (pointer: coarse) {
-  .keyboard-shortcuts { display: none; }
-  .shortcut-hint { display: block; }
-}
-
-.settings-content {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-.tabs {
-  display: flex;
-  gap: 4px;
-  padding: 8px 12px 0;
-}
-.tab {
-  border: none;
-  background: transparent;
-  color: #aaa;
-  padding: 6px 12px;
-  border-radius: 6px 6px 0 0;
-  cursor: pointer;
-  font-size: 14px;
-}
-.tab.active {
-  background: #3a3a3a;
-  color: #fff;
-}
-.body {
-  padding: 16px;
-  overflow-y: auto;
-}
-.touch-layout-setting { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-.player-switch {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-.player-btn {
-  flex: 1;
-  border: 1px solid #4a4a4a;
-  background: #333;
-  color: #ccc;
-  padding: 6px 0;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 13px;
-}
-.player-btn.active {
-  background: #2f6f9f;
-  border-color: #2f6f9f;
-  color: #fff;
-}
-.pad-assign {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 0;
-}
-.pad-name {
-  max-width: 65%;
-  overflow-wrap: anywhere;
-  text-align: right;
-  color: #ccc;
-  font-size: 13px;
-}
-.tip {
-  margin: 0 0 12px;
-  color: #888;
-  font-size: 12px;
-}
-.hint-text {
-  color: #888;
-  font-size: 11px;
-}
-.row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 0;
-}
-/* 按键页:名称 | 键盘 | 手柄 三列网格,表头与各行对齐。 */
-.key-head,
-.key-row {
-  display: grid;
-  grid-template-columns: 1fr 110px 110px;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 0;
-}
-.col-head {
-  color: #888;
-  font-size: 12px;
-  text-align: center;
-}
-.key-name {
-  color: #ddd;
-}
-.key-bind {
-  min-height: 44px;
-  border: 1px solid #4a4a4a;
-  background: #333;
-  color: #eee;
-  padding: 6px 10px;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 13px;
-  text-align: center;
-}
-.key-bind:focus-visible { outline: 2px solid #4ea1ff; outline-offset: 2px; }
-.key-bind.capturing {
-  border-color: #c0392b;
-  color: #ffb3aa;
-}
-.row select,
-.row .remote-select,
-.row input[type='range'] {
-  min-width: 160px;
-}
 .row input[type='color'] {
   width: 48px;
-  height: 28px;
+  height: 32px;
   border: none;
   background: transparent;
   cursor: pointer;
-}
-.reset {
-  margin-top: 12px;
-  border: 1px solid #4a4a4a;
-  background: #333;
-  color: #eee;
-  padding: 6px 12px;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 13px;
-}
-.reset:hover {
-  background: #444;
-}
-</style>
-
-<style scoped>
-.settings-content { flex: 1; overflow: hidden; }
-.settings-actions { display: flex; flex-wrap: wrap; flex-shrink: 0; gap: 8px; min-width: 0; margin: 0; padding: 8px 16px; border: none; }
-.settings-actions:empty { display: none; }
-.tabs { flex-shrink: 0; flex-wrap: wrap; padding: 8px 12px; border-bottom: 1px solid #3a3a3a; }
-.tab { min-height: 44px; border-radius: 6px; }
-.tab:focus-visible { outline: 2px solid #4ea1ff; outline-offset: -2px; }
-.body { flex: 1; min-height: 0; }
-.keys, .form { max-width: 640px; margin: 0 auto; }
-@media (max-width: 480px) {
-  .tabs { gap: 2px; padding: 4px; }
-  .tab { flex: 1; padding: 6px; font-size: 13px; }
-  .key-head, .key-row { grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 100px)); gap: 4px; }
-  .key-bind { padding: 6px 4px; }
-  .pad-assign .remote-select { min-width: 0; max-width: 65%; }
-}
-@media (orientation: landscape) and (max-height: 540px) {
-  .settings-content {
-    display: grid;
-    grid-template-columns: 84px minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-  .tabs {
-    grid-column: 1;
-    grid-row: 1 / -1;
-    flex-direction: column;
-    flex-wrap: nowrap;
-    gap: 4px;
-    padding: 6px;
-    overflow-y: auto;
-    border-bottom: none;
-    border-right: 1px solid #3a3a3a;
-  }
-  .tab { flex: 0 0 auto; width: 100%; padding: 6px; }
-  .settings-actions {
-    grid-column: 2;
-    grid-row: 1;
-    align-items: center;
-    min-height: 52px;
-    padding: 4px 56px 4px 12px;
-    border-bottom: 1px solid #3a3a3a;
-  }
-  .settings-actions:empty { display: flex; }
-  .body { grid-column: 2; grid-row: 2; padding: 8px 12px; }
-}
-</style>
-
-<style>
-.settings-modal .s-modal-body { flex: 1; }
-.settings-modal .s-modal-header { flex-shrink: 0; }
-@media (orientation: landscape) and (max-height: 540px) {
-  .settings-modal.s-modal-overlay {
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  }
-  .settings-modal .s-modal-box.fill-height {
-    position: relative;
-    width: 100% !important;
-    height: 100%;
-    max-height: 100%;
-    border: none;
-    border-radius: 0;
-  }
-  .settings-modal .s-modal-header {
-    position: absolute;
-    top: 4px;
-    right: 6px;
-    z-index: 1;
-    padding: 0;
-    border: none;
-  }
-  .settings-modal .s-modal-titles {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  .settings-modal .s-icon-close { width: 44px; height: 44px; }
-}
-</style>
-
-<style scoped>
-@media (pointer: coarse) {
-  .tabs { gap: 4px; padding: 4px 8px; }
-  .tab { min-height: var(--player-control-height); padding: 4px 8px; }
-  .settings-actions {
-    min-height: calc(var(--player-control-height) + 12px);
-    gap: var(--player-control-gap);
-    padding-block: var(--player-tools-padding);
-  }
-  .body { padding: 8px 12px; }
-  .row, .pad-assign { min-height: calc(var(--player-control-height) + 8px); padding-block: 4px; gap: 8px; }
-  .row .remote-select, .row input[type='range'] { min-width: 0; width: 60%; max-width: 240px; }
-  .key-head, .key-row { padding-block: 3px; }
-  .player-switch { margin-bottom: 8px; }
-  .tip { margin-bottom: 8px; line-height: 1.4; }
-  .reset { margin-top: 8px; }
-}
-@media (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
-  .tabs { padding: 4px 6px; }
-  .settings-actions { padding-right: 56px; }
 }
 </style>

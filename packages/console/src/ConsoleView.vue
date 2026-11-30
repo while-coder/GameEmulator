@@ -344,6 +344,8 @@ onBeforeUnmount(() => {
     <SModal v-model:show="pauseOpen" class="player-pause-modal" :title="current?.name || '游戏已暂停'" subtitle="游戏已暂停" width="400px" :closable="false" :mask-closable="!busy" :close-on-esc="false"><div ref="pausePanel" class="console-pause-overlay"><PauseMenu :busy="busy" :message="error || message" @resume="paused = false" @save="save()" @load="savesOpen = true" @settings="showSettings()" @exit="leave" /></div></SModal>
     <div v-if="current && (error || message) && !settingsOpen && !pauseOpen" class="console-notice" :role="error ? 'alert' : 'status'"><span>{{ error || message }}</span><SButton v-if="error" aria-label="关闭提示" @click="error = ''">×</SButton></div>
     <LibraryLoading v-if="operation" :name="operation.name" :action="operation.action" :progress="progress" :cancelling="cancelling" @cancel="cancelOperation" />
-    <ConsoleSettings ref="settingsPanel" v-model:show="settingsOpen" v-model:tab="settingsTab" :system="system" :settings="settings" :current="current" :busy="busy" :error="error" :message="message" @import="fileInput?.click()" @edit-layout="beginLayout" @reset-keys="player => settings.keymaps[player] = defaultKeymap(player, system)" @restart="restart" />
+    <ConsoleSettings ref="settingsPanel" v-model:show="settingsOpen" v-model:tab="settingsTab" :system="system" :settings="settings"
+      :standalone="entry?.kind === 'settings' && !current" :current="current" :busy="busy" :error="error" :message="message"
+      @import="fileInput?.click()" @edit-layout="beginLayout" @reset-keys="player => settings.keymaps[player] = defaultKeymap(player, system)" @restart="restart" />
   </main>
 </template>

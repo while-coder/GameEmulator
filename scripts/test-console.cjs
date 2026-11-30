@@ -152,8 +152,12 @@ async function lobbyGameSaves(system, index = 0) {
 async function lobbyPlatformSettings(system) {
   await until("document.querySelector('.game-lobby')", 'game lobby')
   if (await evaluate("document.querySelector('.game-lobby h1')?.textContent !== '设置'")) await click('设置')
+  const backBounds = "document.querySelector('.settings-page-header .settings-back').getBoundingClientRect().toJSON()"
+  const lobbyBackBounds = await evaluate(backBounds)
   await evaluate(`document.querySelector('[data-lobby-focus="settings:${system}"]').click()`)
-  await until("document.querySelector('.console-settings-modal .player-settings')", 'platform settings')
+  await until("document.querySelector('.console-settings-modal.platform-settings-page .player-settings')", 'standalone platform settings page')
+  assert.deepEqual(await evaluate(backBounds), lobbyBackBounds, 'platform settings back button aligns with lobby settings')
+  assert.equal(await evaluate("!!document.querySelector('.console-settings-modal [role=dialog]')"), false, 'standalone platform settings do not open as a dialog')
   assert.equal(await evaluate("!!document.querySelector('.library-browser, .console-game, .player-toolbar')"), false, 'no legacy library beneath settings')
 }
 async function main(){
@@ -207,8 +211,9 @@ async function main(){
   await click('显示');await evaluate("document.querySelector('.console-settings-modal .remote-select').click()");await until("document.querySelector('.rs-popup')",'display select popup')
   await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27})
   await until("!document.querySelector('.rs-popup')",'Esc closes select first');assert.ok(await evaluate("!!document.querySelector('.console-settings-modal')"),'settings remains after select back')
-  await evaluate("document.querySelector('.console-settings-modal .s-icon-close').click()")
+  await click('‹ 返回')
   await until("location.pathname === '/index.html' && document.querySelector('.game-lobby')", 'close settings returns directly to lobby')
+  await until(`document.activeElement?.dataset.lobbyFocus === 'settings:${system}'`, 'platform settings restores the lobby entry focus')
   for (const [width, height] of [[390, 844], [844, 390]]) {
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: true })
     await delay(100)
@@ -259,6 +264,10 @@ async function main(){
   }
   await evaluate("document.querySelector('.console-pause').click()")
   await until("document.querySelector('.console-pause-overlay')",'pause')
+  await click('设置')
+  await until("document.querySelector('.console-settings-modal [role=dialog]')", 'in-game settings dialog')
+  await evaluate("document.querySelector('.console-settings-modal .s-icon-close').click()")
+  await until("document.querySelector('.console-pause-overlay') && !document.querySelector('.console-settings-modal')", 'closing in-game settings returns to pause')
   await click('保存进度');await until("document.body.innerText.includes('进度已保存')",'save')
   await click('读取进度')
   await until("document.querySelector('.player-save-list img')?.naturalWidth > 0", 'saved screenshot ' + system)
@@ -369,7 +378,7 @@ async function main(){
    await lobbyPlatformSettings(system);await click('其他')
    await evaluate("const input=document.querySelector('input[type=file]'),data=new DataTransfer(),fixture=window.__consoleFixtures.sfc[0];const bytes=Uint8Array.from(atob(fixture.data),c=>c.charCodeAt(0));bytes[0x7fc0]^=1;data.items.add(new File([bytes],'imported.sfc'));input.files=data.files;input.dispatchEvent(new Event('change',{bubbles:true}))")
    await until("document.querySelector('.console-settings-modal [role=status]')?.textContent.includes('已导入')",'local import')
-   await evaluate("document.querySelector('.console-settings-modal .s-icon-close').click()")
+   await click('‹ 返回')
    await selectLobbyTab('mine')
    await until("document.querySelector('.lobby-grid').innerText.includes('imported')", 'imported ROM visible in My Games')
    await evaluate("document.querySelector('.lobby-grid .game-launch').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,button:2}))");await until("document.querySelector('.game-card-menu[open]')",'game actions');await click('收藏游戏');await until("document.querySelector('.favorite-mark')",'favorite')
