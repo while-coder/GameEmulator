@@ -15,6 +15,7 @@ import { onlinePlatforms, platforms, useLobbyLibrary, type LobbyDownloadProgress
 import { densityOptions, loadPreferences, readLobbyReturn, saveLobbyReturn, savePreferences, type LobbyState, type LobbyTab } from './lobbyPreferences'
 import LobbyGameCard from './LobbyGameCard.vue'
 import CurrentReleaseDialog from '../CurrentReleaseDialog.vue'
+import type { UpdateNotice } from './updateNotice'
 import { appName } from '../branding'
 import { version as buildVersion } from '../../../../package.json'
 import lobbyIcon from '../../../../apps/app/public/favicon.png?url'
@@ -28,7 +29,7 @@ const props = withDefaults(defineProps<{
   launch: (system: GameSystem, entry?: PlayerEntry) => Promise<void> | void
   version?: string
   showReleaseNotesOnStart?: boolean
-  checkForUpdate?: (version: string) => Promise<string | void>
+  checkForUpdate?: (version: string) => Promise<string | UpdateNotice | void>
 }>(), { active: true, version: buildVersion })
 const emit = defineEmits<{ unhandledBack: [] }>()
 const root = ref<HTMLElement | null>(null)
@@ -57,6 +58,8 @@ const releaseDialog = ref<InstanceType<typeof CurrentReleaseDialog> | null>(null
 const releaseModal = ref(false)
 const checkingUpdate = ref(false)
 const updateStatus = ref('')
+const updateAction = shallowRef<UpdateNotice['action']>()
+const installingUpdate = ref(false)
 let browseScroll = saved?.browseScroll ?? 0
 let browseBeforeSettings = saved?.browseBeforeSettings ?? 0
 const pendingReturn = ref(saved)
@@ -207,7 +210,6 @@ function closeSettings() {
 }
 
 function openAbout() {
-  updateStatus.value = ''
   aboutOpen.value = true
   void nextTick(focusDefault)
 }
@@ -218,15 +220,35 @@ function closeAbout() {
 }
 
 async function checkUpdate() {
-  if (!props.checkForUpdate || checkingUpdate.value) return
+  if (!props.checkForUpdate || checkingUpdate.value || installingUpdate.value) return
   checkingUpdate.value = true
   updateStatus.value = ''
+  updateAction.value = undefined
   try {
-    updateStatus.value = await props.checkForUpdate(props.version) ?? ''
+    const result = await props.checkForUpdate(props.version)
+    if (typeof result === 'object') {
+      updateStatus.value = result.message
+      updateAction.value = result.action
+    } else updateStatus.value = result ?? ''
   } catch (error) {
     updateStatus.value = `检查更新失败：${error instanceof Error ? error.message : String(error)}`
   } finally {
     checkingUpdate.value = false
+  }
+}
+
+async function runUpdateAction() {
+  const action = updateAction.value
+  if (!action || installingUpdate.value || checkingUpdate.value) return
+  installingUpdate.value = true
+  try {
+    const result = await action.run()
+    updateStatus.value = result.message
+    updateAction.value = result.action
+  } catch (error) {
+    updateStatus.value = `更新失败：${error instanceof Error ? error.message : String(error)}`
+  } finally {
+    installingUpdate.value = false
   }
 }
 
@@ -406,8 +428,11 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
           </div>
         </div>
         <div class="about-actions" data-nav-row>
-          <button v-if="checkForUpdate" type="button" class="about-check" :aria-disabled="checkingUpdate" @click="checkUpdate">
+          <button v-if="checkForUpdate" type="button" class="about-check" :aria-disabled="checkingUpdate || installingUpdate" @click="checkUpdate">
             {{ checkingUpdate ? '正在检查更新…' : '检查更新' }}
+          </button>
+          <button v-if="updateAction" type="button" :aria-disabled="installingUpdate" @click="runUpdateAction">
+            {{ installingUpdate ? updateAction.pendingLabel : updateAction.label }}
           </button>
           <button type="button" @click="releaseDialog?.open()">查看本次更新</button>
         </div>

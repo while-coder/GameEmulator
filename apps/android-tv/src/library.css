@@ -5,19 +5,3 @@
 :root.android-tv .screen-wrap:not(.always-controls) { grid-template-rows: minmax(0, 1fr); }
 :root.android-tv .arcade-stage:not(.always-controls) { display: flex; }
 :root.android-tv .play-menu-button { top: 8px; right: 12px; padding: 5px 8px; font-size: 11px; }
-
-/* Override the UI kit's phone breakpoint, which otherwise fills the TV viewport. */
-:root.android-tv .player-pause-modal { align-items: center; padding: 16px; }
-:root.android-tv .player-pause-modal .s-modal-box {
-  width: min(420px, calc(100vw - 32px)) !important;
-  max-height: calc(100dvh - 32px);
-  border: 1px solid var(--sui-border);
-  border-radius: 10px;
-}
-:root.android-tv .player-pause-modal .s-modal-header { padding: 10px 14px; }
-:root.android-tv .player-pause-modal .s-modal-header h2 { font-size: 14px; }
-:root.android-tv .player-pause-modal .s-modal-body { padding: 12px 14px; }
-:root.android-tv .player-pause-modal .pause-menu { gap: 10px; }
-:root.android-tv .player-pause-modal .pause-menu-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-:root.android-tv .player-pause-modal .pause-menu-actions .s-button { min-height: 34px; font-size: 13px; }
-:root.android-tv .player-pause-modal .pause-hint { font-size: 11px; }

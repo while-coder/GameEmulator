@@ -4,19 +4,64 @@
 :root .player-pause-modal.s-modal-overlay {
   box-sizing: border-box;
   align-items: center;
-  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: #100d16b3;
 }
 :root .player-pause-modal .s-modal-box {
   box-sizing: border-box;
-  width: min(400px, 100%) !important;
+  width: min(420px, 100%) !important;
   max-height: 100%;
-  border: 1px solid var(--sui-border);
-  border-radius: 12px;
+  border: 1px solid #51445d;
+  border-radius: 16px;
+  background: #201c27;
+  color: #f4eff8;
+  box-shadow: 0 18px 52px #0b080eb3;
 }
-:root .player-pause-modal .s-modal-header { flex-shrink: 0; }
+:root .player-pause-modal .s-modal-header {
+  flex-shrink: 0;
+  padding: 16px 18px 13px;
+  border-color: #403849;
+  background: linear-gradient(110deg, #352a41, #251f2d 72%);
+}
+:root .player-pause-modal .s-modal-titles {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  gap: 8px;
+}
 :root .player-pause-modal .s-modal-header h2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: clamp(17px, 3.8vw, 22px);
+  line-height: 1.2;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+:root .player-pause-modal .s-modal-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: #f5c77f24;
+  color: #f5c77f;
+  font-size: 11px;
+  font-weight: 650;
+}
+:root .player-pause-modal .s-modal-sub::before {
+  content: '';
+  width: 7px;
+  height: 8px;
+  border-inline: 2px solid currentColor;
+}
+:root .player-pause-modal .s-modal-body { padding: 14px 18px; }
+@media (max-height: 500px) and (orientation: landscape) {
+  :root .player-pause-modal .s-modal-header { padding: 10px 14px; }
+  :root .player-pause-modal .s-modal-titles { gap: 5px; }
+  :root .player-pause-modal .s-modal-header h2 { font-size: 18px; }
+  :root .player-pause-modal .s-modal-body { padding: 10px 14px; }
 }
 
 /* Shared touch layout editor. */

@@ -72,7 +72,11 @@ class MainActivity : ComponentActivity() {
         try { nativeNes = NativeEmulator(this, root, ::nativeInputDisconnected, ::nativeFailure) }
         catch (error: LinkageError) { showError("原生内核加载失败：${error.message}"); return }
         catch (error: Exception) { showError("原生内核初始化失败：${error.message}"); return }
-        app.setNativeHandler { method, path, body -> nativeNes.request(method, path, body).let { AssetServer.NativeResponse(it.bytes, it.mime) } }
+        val updater = TvUpdater(this)
+        app.setNativeHandler { method, path, body ->
+            if (path.startsWith("/native/app/update/")) updater.handle(method, path, body)
+            else nativeNes.request(method, path, body).let { AssetServer.NativeResponse(it.bytes, it.mime) }
+        }
         // BACK may be consumed by the IME before the Activity sees it.
         var imeWasVisible = false
         ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { _, insets ->

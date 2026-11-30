@@ -21,26 +21,62 @@ defineExpose({ panel })
 </template>
 
 <style scoped>
-.pause-menu { display: flex; flex-direction: column; gap: 16px; }
-.pause-menu-actions { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.pause-menu { display: flex; flex-direction: column; gap: 12px; }
+.pause-menu-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
 .pause-menu-actions .s-button {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
-  min-height: 44px;
+  min-height: 46px;
+  padding: 6px 8px;
+  border: 1px solid #4c4158;
+  border-radius: 9px;
+  background: #26212e;
+  color: #f4eff8;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: normal;
+  cursor: pointer;
+}
+.pause-menu-actions .s-button:not(.pause-resume):is(:hover, :focus):not(:disabled) {
+  --player-focus-shadow: inset 0 0 0 2px #ffe5b7;
+  border-color: #8f795d;
+  background: #362c3c;
+}
+.pause-menu-actions .pause-resume {
+  grid-column: 1 / -1;
+  gap: 9px;
+  min-height: 50px;
+  border-color: #e3b56c;
+  background: #f5c77f;
+  color: #2e2012;
   font-size: 15px;
-  background: #30343b;
-  border-color: #606872;
-  color: #f7f9fc;
+  font-weight: 700;
 }
-.pause-menu-actions .s-button:focus {
-  --player-focus-shadow: inset 0 0 0 3px #fff;
-  background: #a9d2ff;
-  border-color: #a9d2ff;
-  color: #10243a;
-  box-shadow: var(--player-focus-shadow);
+.pause-resume::before {
+  content: '';
+  border-block: 6px solid transparent;
+  border-left: 9px solid currentColor;
 }
-.pause-message, .pause-hint { margin: 0; text-align: center; font-size: 13px; color: #aaa; }
+.pause-menu-actions .pause-resume:is(:hover, :focus):not(:disabled) { background: #ffd79a; }
+.pause-menu-actions .pause-resume:focus { --player-focus-shadow: inset 0 0 0 2px #50371d; }
+.pause-menu-actions .s-button:disabled { opacity: .58; cursor: default; }
+.pause-message, .pause-hint { margin: 0; text-align: center; font-size: 12px; color: #b8afc3; overflow-wrap: anywhere; }
+.pause-message { padding: 7px 10px; border: 1px solid #504257; border-radius: 8px; background: #282131; color: #e7dceb; }
 @media (max-height: 500px) and (orientation: landscape) {
-  .pause-menu { gap: 10px; }
-  .pause-menu-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .pause-menu { gap: 8px; }
+  .pause-menu-actions .s-button { min-height: 40px; }
+  .pause-menu-actions .pause-resume { min-height: 44px; }
 }
 </style>
