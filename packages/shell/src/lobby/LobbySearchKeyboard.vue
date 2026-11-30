@@ -40,9 +40,14 @@ function remove() {
   align-self: start;
   min-width: 0;
   gap: 7px;
-  padding: 8px 4px;
+  box-sizing: border-box;
+  padding: 10px;
+  border: 1px solid var(--lobby-border);
+  border-radius: 12px;
+  background: var(--lobby-surface);
 }
 .search-keyword { display: flex; }
+.search-keyword :deep(.library-search-control) { border-color: var(--lobby-border-hover); background: #19171e; }
 .keyboard-keys, .keyboard-actions { display: grid; gap: 6px; }
 .keyboard-keys { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .keyboard-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -50,17 +55,18 @@ function remove() {
   min-width: 0;
   min-height: var(--search-key-height);
   padding: 2px;
-  border: 1px solid #465368;
-  border-radius: 6px;
-  background: #252d39;
+  border: 1px solid var(--lobby-border);
+  border-radius: 7px;
+  background: #2b2732;
   color: inherit;
   font: inherit;
   cursor: pointer;
 }
 .keyboard-keys button { font-variant-numeric: tabular-nums; font-weight: 600; }
-.search-keyboard button[aria-disabled="true"] { color: #9baabb; }
+.search-keyboard button:hover { border-color: var(--lobby-border-hover); background: #382f43; }
+.search-keyboard button[aria-disabled="true"] { color: var(--lobby-muted); }
 @media (max-width: 550px) {
-  .search-keyboard { --search-key-height: clamp(26px, 4dvh, 36px); padding-block: 2px; }
+  .search-keyboard { --search-key-height: clamp(26px, 4dvh, 36px); padding: 7px; }
   .keyboard-keys { grid-template-columns: repeat(9, minmax(0, 1fr)); }
 }
 </style>

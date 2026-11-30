@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import screenshots from './data/game-screenshots.json'
+import { cacheScreenshot, MAX_SCREENSHOT_BYTES, readScreenshot } from './screenshotCache'
 
 const props = defineProps<{ gameKey: string; name: string; system?: string; screenshot?: string }>()
 const playlists: Record<string, string> = {
@@ -16,16 +17,94 @@ const source = computed(() => {
 })
 const loaded = ref(false)
 const failed = ref(false)
-watch(source, () => { loaded.value = false; failed.value = false })
+const preview = ref<HTMLElement>()
+const nearViewport = ref(false)
+const imageSource = ref('')
+let observer: IntersectionObserver | undefined
+let cachedImage: { url: string; blob: Blob; objectUrl: string } | undefined
+
+onMounted(() => {
+  if (typeof IntersectionObserver !== 'function' || !preview.value) {
+    nearViewport.value = true
+    return
+  }
+  observer = new IntersectionObserver(([entry]) => {
+    if (!entry?.isIntersecting) return
+    nearViewport.value = true
+    observer?.disconnect()
+  }, { rootMargin: '200px' })
+  observer.observe(preview.value)
+})
+onUnmounted(() => observer?.disconnect())
+
+watch([source, nearViewport], async ([url, visible], _, onCleanup) => {
+  loaded.value = false
+  failed.value = false
+  imageSource.value = ''
+  if (!url || !visible) return
+
+  const controller = new AbortController()
+  onCleanup(() => {
+    controller.abort()
+    releaseImage()
+  })
+  try {
+    const remote = new URL(url, document.baseURI)
+    if (remote.protocol === 'http:' || remote.protocol === 'https:') {
+      const blob = await readScreenshot(remote.href) ?? await fetchScreenshot(remote.href, controller.signal)
+      if (controller.signal.aborted) return
+      if (blob) {
+        const objectUrl = URL.createObjectURL(blob)
+        cachedImage = { url: remote.href, blob, objectUrl }
+        imageSource.value = objectUrl
+        return
+      }
+    }
+  } catch { /* Cross-origin or failed fetches can fall back to normal image loading. */ }
+  if (!controller.signal.aborted) imageSource.value = url
+})
+
+async function fetchScreenshot(url: string, signal: AbortSignal) {
+  signal.throwIfAborted()
+  const response = await fetch(url, { signal, referrerPolicy: 'no-referrer' })
+  if (!response.ok) return
+  if (!response.headers.get('content-type')?.startsWith('image/') ||
+      Number(response.headers.get('content-length')) > MAX_SCREENSHOT_BYTES) {
+    void response.body?.cancel().catch(() => {})
+    return
+  }
+  const blob = await response.blob()
+  if (blob.size > 0 && blob.size <= MAX_SCREENSHOT_BYTES) return blob
+}
+
+function releaseImage() {
+  if (!cachedImage) return
+  URL.revokeObjectURL(cachedImage.objectUrl)
+  cachedImage = undefined
+}
+
+function imageLoaded() {
+  loaded.value = true
+  if (cachedImage) void cacheScreenshot(cachedImage.url, cachedImage.blob)
+}
+
+function imageFailed() {
+  if (cachedImage) {
+    releaseImage()
+    imageSource.value = source.value
+  } else {
+    failed.value = true
+  }
+}
 </script>
 
 <template>
-  <div class="game-preview">
+  <div ref="preview" class="game-preview">
     <div v-if="!loaded || failed" class="preview-placeholder" aria-hidden="true">
       <svg viewBox="0 0 80 52" fill="none"><path d="M24 10h32c6 0 10 5 12 12l5 17c2 8-6 12-11 6l-8-8H26l-8 8C13 51 5 47 7 39l5-17c2-7 6-12 12-12Z" stroke="currentColor" stroke-width="3"/><path d="M24 19v15m-7-7h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="53" cy="23" r="3" fill="currentColor"/><circle cx="61" cy="30" r="3" fill="currentColor"/></svg>
       <span>{{ source && !failed ? '正在加载预览' : '暂无截图' }}</span>
     </div>
-    <img v-if="source && !failed" :src="source" :alt="`${name} 游戏截图`" :class="{ loaded }" loading="lazy" decoding="async" referrerpolicy="no-referrer" @load="loaded = true" @error="failed = true" />
+    <img v-if="imageSource && !failed" :key="imageSource" :src="imageSource" :alt="`${name} 游戏截图`" :class="{ loaded }" decoding="async" referrerpolicy="no-referrer" @load="imageLoaded" @error="imageFailed" />
     <span v-if="system" class="preview-system">{{ system }}</span>
     <div class="preview-status"><slot /></div>
   </div>

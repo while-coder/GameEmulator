@@ -14,6 +14,7 @@ import type { GameSystem } from '../../../shared/playHistory'
 import { onlinePlatforms, platforms, useLobbyLibrary, type LobbyDownloadProgress, type LobbyGame } from './useLobbyLibrary'
 import { densityOptions, loadPreferences, readLobbyReturn, saveLobbyReturn, savePreferences, type LobbyState, type LobbyTab } from './lobbyPreferences'
 import LobbyGameCard from './LobbyGameCard.vue'
+import lobbyIcon from '../../../../apps/app/public/favicon.png?url'
 import '../../../player-ui/library.css'
 
 const PAGE_SIZE = 36
@@ -89,6 +90,8 @@ const emptyMessage = computed(() => {
   if (selectedTab.value === 'favorites') return '长按或右键点击游戏卡片即可收藏'
   return '当前没有可显示的在线游戏'
 })
+const showBrowseAction = computed(() => !searchOpen.value && !loading.value && (selectedTab.value === 'mine' || selectedTab.value === 'favorites'))
+const emptyTitle = computed(() => selectedTab.value === 'mine' ? '还没有游戏' : '还没有收藏')
 const focusId = (game: LobbyGame) => `game:${gameId(game)}`
 
 function focusById(id: string, reveal = false): boolean {
@@ -136,6 +139,11 @@ function selectTab(value: LobbyTab) {
   selectedTab.value = value
   page.value = 1
   resetScroll()
+}
+function browseGames() {
+  const platform = onlinePlatforms[0].value
+  selectTab(platform)
+  void nextTick(() => focusById(`tab:${platform}`))
 }
 function changePage(delta: number) {
   currentPage.value += delta
@@ -290,9 +298,10 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
     <header class="lobby-header" data-nav-row>
       <button v-if="settingsOpen" type="button" data-lobby-focus="close-settings" @click="closeSettings">‹ 返回</button>
       <button v-else-if="searchOpen" type="button" @click="closeSearch">‹ 返回</button>
+      <img v-else class="lobby-logo" :src="lobbyIcon" alt="" width="44" height="44" />
       <h1>{{ settingsOpen ? '设置' : searchOpen ? '搜索游戏' : '游戏大厅' }}</h1>
       <div v-if="!settingsOpen && !searchOpen" class="lobby-header-actions">
-        <button type="button" data-lobby-focus="search" @click="openSearch">搜索</button>
+        <button type="button" data-lobby-focus="search" @click="openSearch"><span class="search-icon" aria-hidden="true"></span>搜索</button>
         <button type="button" data-lobby-focus="settings" @click="openSettings">设置</button>
       </div>
     </header>
@@ -337,7 +346,13 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
                 @play="goToPlayer(game.system, focusId(game), game)" @saves="saveGame = game"
                 @download="changeCache(game, 'download')" @remove="changeCache(game, 'remove')" />
             </div>
-            <p v-else class="lobby-empty" role="status">{{ emptyMessage }}</p>
+            <div v-else class="lobby-empty">
+              <div class="lobby-empty-content">
+                <h2 v-if="showBrowseAction">{{ emptyTitle }}</h2>
+                <p role="status">{{ emptyMessage }}</p>
+                <button v-if="showBrowseAction" type="button" class="browse-games" @click="browseGames">浏览游戏 <span aria-hidden="true">›</span></button>
+              </div>
+            </div>
           </div>
         </section>
       </div>
@@ -361,27 +376,43 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
 </template>
 
 <style scoped>
-:global(html.game-lobby-page) { color-scheme: dark; background: #171c24; }
+:global(html.game-lobby-page) { color-scheme: dark; background: #141319; }
 :global(.game-lobby-page body) { margin: 0; }
 .game-lobby {
-  --lobby-card-min: clamp(130px, 15vw, 250px);
+  --lobby-accent: #f5c77f;
+  --lobby-muted: #b8afc3;
+  --lobby-border: #35313e;
+  --lobby-border-hover: #6e6178;
+  --lobby-surface: #201e27;
+  --lobby-surface-hover: #2b2531;
+  --player-focus-shadow: inset 0 0 0 2px #fff0d7, inset 0 0 10px #ffd18a46;
+  --lobby-gutter: clamp(14px, 3vw, 48px);
+  --lobby-card-min: clamp(130px, 14.5vw, 243px);
   --lobby-search-card-min: clamp(110px, 13vw, 200px);
-  --lobby-card-gap: 9px;
+  --lobby-card-gap: clamp(9px, 1.15vw, 18px);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   height: 100dvh;
-  gap: 10px;
+  gap: clamp(10px, 1.6vh, 17px);
   margin: 0;
-  padding: 14px clamp(14px, 2.8vw, 48px) 10px;
+  padding: max(14px, env(safe-area-inset-top)) max(var(--lobby-gutter), env(safe-area-inset-right))
+    max(9px, env(safe-area-inset-bottom)) max(var(--lobby-gutter), env(safe-area-inset-left));
   overflow: hidden;
-  background: #171c24;
-  color: #edf1f7;
+  background: radial-gradient(ellipse 70% 52% at 13% 0%, #292231 0%, #141319 100%);
+  color: #f4eff8;
   font: 15px/1.35 system-ui, sans-serif;
+}
+.game-lobby > :is(.lobby-header, .lobby-platforms, .lobby-content, .lobby-footer, .lobby-settings) {
+  width: 100%;
+  max-width: 1600px;
+  box-sizing: border-box;
+  align-self: center;
 }
 .game-lobby[data-density="compact"] {
   --lobby-card-min: clamp(100px, 11vw, 185px);
   --lobby-search-card-min: clamp(94px, 10vw, 160px);
+  --lobby-card-gap: 9px;
 }
 .game-lobby[data-density="large"] {
   --lobby-card-min: clamp(153px, 17.3vw, 288px);
@@ -397,25 +428,91 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
   --lobby-card-title: clamp(14px, 1.55vw, 22px);
   --lobby-card-title-lines: 2;
 }
-.lobby-header, .lobby-header-actions, .lobby-platforms, .lobby-footer, .lobby-pagination, .lobby-status { display: flex; align-items: center; gap: 8px; }
-.lobby-header { min-height: 38px; }
-.lobby-header h1 { flex: 1; margin: 0; font-size: clamp(19px, 2.6vw, 36px); line-height: 1.2; }
-.lobby-header-actions { min-width: 0; }
-.game-lobby button:not(.game-launch) {
-  min-height: 34px;
-  padding: 5px 11px;
-  border: 1px solid #465368;
-  border-radius: 7px;
-  background: #252d39;
+.lobby-header, .lobby-header-actions, .lobby-platforms, .lobby-footer, .lobby-pagination, .lobby-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lobby-header { min-height: 45px; gap: 11px; padding-inline: 5px; }
+.lobby-logo { width: clamp(33px, 4.2vw, 46px); height: auto; flex: none; }
+.lobby-header h1 { flex: 1; margin: 0; font-size: clamp(21px, 3vw, 38px); font-weight: 720; line-height: 1.16; }
+.game-lobby :where(.lobby-header button, .lobby-pagination button, .lobby-status button, .settings-row button, .browse-games) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 5px 13px;
+  border: 1px solid var(--lobby-border);
+  border-radius: 8px;
+  background: var(--lobby-surface);
   color: inherit;
   font: inherit;
   cursor: pointer;
 }
-.game-lobby :deep(:is(button, input):focus-visible) { outline: 3px solid #8aafe0; outline-offset: 2px; }
+.game-lobby :is(.lobby-header button, .lobby-pagination button, .lobby-status button, .settings-row button):hover:not(:disabled) {
+  border-color: var(--lobby-border-hover);
+  background: var(--lobby-surface-hover);
+}
+.search-icon {
+  position: relative;
+  box-sizing: border-box;
+  width: 11px;
+  height: 11px;
+  margin: 0 2px 2px 0;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+.search-icon::after {
+  content: '';
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  width: 5px;
+  height: 1.5px;
+  transform: rotate(45deg);
+  background: currentColor;
+}
 .game-lobby button:disabled { opacity: .45; cursor: default; }
-.game-lobby button[aria-selected="true"] { border-color: #7ea9df; background: #304b70; }
-.lobby-platforms { flex-wrap: wrap; }
-.lobby-status { justify-content: space-between; color: #f5d394; font-size: .9em; }
+.lobby-platforms {
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 6px;
+  border: 1px solid var(--lobby-border);
+  border-radius: 12px;
+  background: #19171edd;
+}
+.lobby-platforms button {
+  min-height: 36px;
+  padding: 5px 14px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--lobby-muted);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.lobby-platforms button:hover { background: var(--lobby-surface-hover); color: #f4eff8; }
+.lobby-platforms button[aria-selected="true"] {
+  border-color: #f7d397;
+  background: var(--lobby-accent);
+  color: #2e2012;
+}
+.lobby-platforms button[aria-selected="true"]:not(:focus) { box-shadow: none !important; }
+.lobby-platforms button[aria-selected="true"]:focus {
+  --player-focus-shadow: inset 0 0 0 2px #fff0d7, inset 0 0 0 3px #5b4027;
+}
+.lobby-status {
+  justify-content: space-between;
+  padding: 6px 8px 6px 12px;
+  border: 1px solid #624b36;
+  border-radius: 8px;
+  background: #32271f;
+  color: #f5d394;
+  font-size: .9em;
+}
 .lobby-scroll, .lobby-settings { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .lobby-content, .lobby-tab-content { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
 .search-layout {
@@ -425,28 +522,72 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
   --lobby-card-min: var(--lobby-search-card-min);
 }
 .search-layout > .search-keyboard { max-height: 100%; overflow-y: auto; }
-.lobby-scroll { padding: 5px; scrollbar-width: thin; }
+.lobby-scroll { padding: 5px; scrollbar-width: thin; scrollbar-color: #665a70 transparent; }
 .lobby-tab-content h2, .lobby-settings h2 { margin: 0 0 7px; font-size: clamp(14px, 1.6vw, 21px); }
 .lobby-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--lobby-card-min)), 1fr)); gap: var(--lobby-card-gap); }
-.lobby-footer { min-height: 34px; justify-content: space-between; color: #b3bfce; }
+.lobby-footer {
+  min-height: 41px;
+  justify-content: space-between;
+  padding: 5px 5px 0;
+  border-top: 1px solid var(--lobby-border);
+  color: var(--lobby-muted);
+}
+.lobby-footer > :first-child, .lobby-help { flex: 1; }
 .lobby-pagination { justify-content: center; }
-.lobby-pagination span { min-width: 46px; text-align: center; font-variant-numeric: tabular-nums; }
-.lobby-help { white-space: nowrap; }
-.lobby-empty { padding: 25px 0; color: #b3bfce; text-align: center; }
+.lobby-pagination span { min-width: 45px; text-align: center; font-size: .86em; font-variant-numeric: tabular-nums; }
+.lobby-help { text-align: right; white-space: nowrap; }
+.lobby-empty {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  min-height: min(41dvh, 320px);
+  padding: 24px 16px;
+  border: 1px dashed #4a4154;
+  border-radius: 12px;
+  background: #201c28a6;
+  color: var(--lobby-muted);
+  text-align: center;
+}
+.lobby-empty-content p { margin: 0; }
+.lobby-empty-content h2 {
+  margin: 0 0 8px;
+  color: #f4eff8;
+  font-size: clamp(19px, 2.5vw, 27px);
+  line-height: 1.25;
+}
+.game-lobby .browse-games { min-height: 40px; margin-top: 16px; background: var(--lobby-accent); color: #2e2012; font-weight: 650; }
+.browse-games:hover { filter: brightness(1.08); }
 .lobby-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 22px; padding: 4px; }
-.lobby-settings section { min-width: 0; }
-.settings-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 46px; border-bottom: 1px solid #364254; }
+.lobby-settings section { min-width: 0; padding: 14px; border: 1px solid var(--lobby-border); border-radius: 12px; background: var(--lobby-surface); }
+.settings-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 47px; border-bottom: 1px solid var(--lobby-border); }
+.settings-row:last-child { border-bottom: 0; }
 @media (max-width: 600px) {
-  .game-lobby { font-size: 13px; gap: 7px; padding: 9px 12px; }
-  .lobby-platforms { gap: 5px; }
+  .game-lobby { --lobby-gutter: 10px; font-size: 13px; gap: 8px; }
+  .lobby-header { gap: 7px; }
+  .lobby-header-actions { gap: 5px; }
+  .game-lobby .lobby-header button { padding-inline: 9px; }
+  .lobby-platforms { gap: 2px; padding: 4px; }
+  .lobby-platforms button { padding-inline: clamp(6px, 1.75vw, 12px); }
+  .lobby-footer { flex-wrap: wrap; }
+  .lobby-footer > :first-child { flex: 0 1 auto; }
   .lobby-help { display: none; }
   .lobby-settings { grid-template-columns: minmax(0, 1fr); gap: 14px; }
 }
 @media (max-width: 550px) {
   .search-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
+  .game-lobby:not([data-density="compact"]) .search-layout { --lobby-card-min: min(43vw, 190px); --lobby-card-title-lines: 2; }
   .game-lobby[data-density="large"] .lobby-grid,
   .game-lobby[data-density="extra-large"] .lobby-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .game-lobby[data-density="large"] { --lobby-card-preview-ratio: 3 / 2; }
   .game-lobby[data-density="extra-large"] { --lobby-card-preview-ratio: 4 / 3; }
+}
+@media (max-height: 450px) {
+  .game-lobby { gap: 6px; padding-block: max(5px, env(safe-area-inset-top)) max(5px, env(safe-area-inset-bottom)); }
+  .lobby-header { min-height: 34px; }
+  .lobby-header h1 { font-size: clamp(19px, 3vw, 25px); }
+  .lobby-logo { width: 33px; }
+  .lobby-platforms { padding-block: 4px; }
+  .lobby-platforms button { min-height: 31px; }
+  .lobby-footer { min-height: 34px; padding-top: 3px; }
 }
 </style>
