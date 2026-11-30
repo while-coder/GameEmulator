@@ -1,13 +1,27 @@
-import { cacheCatalog, loadCatalogWithFallback, readCatalogCache } from '../../../shared/catalogCache'
-import { readVersionedCatalog, type RomMetadata } from '../../../shared/versionedCatalog'
-import catalogUrl from '../../../../games/nes/catalog.json?url'
+import { cacheCatalog, readCatalogCache } from '../../../shared/catalogCache'
+import { catalogDownloadBase } from '../../../shared/romUrl'
 
-export type RomEntry = RomMetadata & { download_url: string; file_size?: number; sha256?: string; archive_size?: number }
+export type RomEntry = {
+  name: string
+  screenshot_url?: string
+  genre?: string
+  publisher?: string
+  tags?: string[]
+  download_url: string
+  file_size?: number
+  sha256?: string
+  mapper?: number
+}
 
-export type RomCatalog = { updated_at?: string; base_url?: string; games: RomEntry[] }
+export type RomCatalog = {
+  updated_at?: string
+  rom_url_base?: string
+  games: RomEntry[]
+}
 
-export const DEFAULT_CATALOG_URL = new URL(catalogUrl, import.meta.url).href
-const configuredCatalogUrl = import.meta.env.VITE_NES_CATALOG_URL?.trim() || DEFAULT_CATALOG_URL
+// ROM 目录运行时从远程加载(web/app 均不打包进产物);切换源改此处即可。
+export const DEFAULT_CATALOG_URL =
+  'https://raw.githubusercontent.com/while-coder/nes-roms/main/catalog.json'
 
 async function requestCatalog(url: string, signal?: AbortSignal): Promise<unknown> {
   const abort = new AbortController()
@@ -29,48 +43,47 @@ async function requestCatalog(url: string, signal?: AbortSignal): Promise<unknow
   }
 }
 
-const cacheKey = (url: string) => `nes:${url}`
+const cacheKey = (url: string) => `nes:${new URL(url).href}`
 
-function readCachedRomCatalog(url: string) {
+export function readCachedRomCatalog(url = DEFAULT_CATALOG_URL) {
   return readCatalogCache(cacheKey(url), value => parseCatalog(value, url))
 }
 
-async function loadAndCacheCatalog(url: string, signal?: AbortSignal) {
-  const value = await requestCatalog(url, signal)
+export async function loadRomCatalog(url = DEFAULT_CATALOG_URL, options: { signal?: AbortSignal } = {}): Promise<RomCatalog> {
+  const value = await requestCatalog(url, options.signal)
   const catalog = parseCatalog(value, url)
-  signal?.throwIfAborted()
-  await cacheCatalog(cacheKey(url), value, signal)
-  signal?.throwIfAborted()
+  options.signal?.throwIfAborted()
+  await cacheCatalog(cacheKey(url), value, options.signal)
+  options.signal?.throwIfAborted()
   return catalog
 }
 
-export function loadRomCatalog(url = configuredCatalogUrl, { signal }: { signal?: AbortSignal } = {}): Promise<RomCatalog> {
-  return loadCatalogWithFallback(url, DEFAULT_CATALOG_URL,
-    source => loadAndCacheCatalog(source, signal), readCachedRomCatalog, signal)
-}
-
 function parseCatalog(value: unknown, url: string): RomCatalog {
-  const catalog = readVersionedCatalog(value, url)
-  const games = catalog.games.map(({ metadata, version, downloadUrl }) => {
-    const size = version.archive_size
-    if (size !== undefined && (!Number.isSafeInteger(size) || size <= 0)) throw new Error('ROM ZIP 大小无效')
-    return { ...metadata, download_url: downloadUrl.href, file_size: version.size, sha256: version.sha256, archive_size: size }
+  const catalog = value as RomCatalog | null
+  if (!Array.isArray(catalog?.games)) {
+    throw new Error('ROM 目录格式无效')
+  }
+  const downloadBase = catalogDownloadBase(url, catalog.rom_url_base)
+  const games = catalog.games.map(game => {
+    if (!game || typeof game.name !== 'string' || !game.name || typeof game.download_url !== 'string' || !game.download_url || typeof game.sha256 !== 'string' || !game.sha256 || typeof game.file_size !== 'number') {
+      throw new Error('ROM 目录缺少必要字段')
+    }
+    return { ...game, download_url: new URL(game.download_url, downloadBase).href }
   })
-  // Keep the first record for a shared ROM hash and retain other names for search.
-  return { updated_at: catalog.updatedAt, base_url: catalog.base, games: dedupeBySha256(games) }
+  // 远程目录可能存在 sha256 相同的重复条目(同一 ROM 内容多次收录)。
+  // sha256 同时是 romKey / 缓存键,重复会导致 v-for key 冲突且无法区分,
+  // 故按 sha256 去重,保留首次出现的条目。
+  return { ...catalog, games: dedupeBySha256(games) }
 }
 
 function dedupeBySha256(games: RomEntry[]): RomEntry[] {
-  const seen = new Map<string, RomEntry>()
-  for (const game of games) {
-    const key = romKey(game).toLowerCase()
-    const previous = seen.get(key)
-    if (previous) {
-      previous.aliases = [...new Set([...(previous.aliases ?? []), game.name, ...(game.aliases ?? [])])]
-        .filter(name => name !== previous.name)
-    } else seen.set(key, game)
-  }
-  return [...seen.values()]
+  const seen = new Set<string>()
+  return games.filter((game) => {
+    const key = game.sha256!
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
 }
 
 export function romKey(game: RomEntry): string {

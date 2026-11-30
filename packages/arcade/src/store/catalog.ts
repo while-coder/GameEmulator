@@ -1,7 +1,5 @@
 import { getCachedCatalog, putCachedCatalog } from './library'
-import { readVersionedCatalog, type RomMetadata } from '../../../shared/versionedCatalog'
-import arcadeCatalog from '../../../../games/arcade/catalog.json?url'
-import neogeoCatalog from '../../../../games/neogeo/catalog.json?url'
+import { catalogDownloadBase } from '../../../shared/romUrl'
 
 export interface CatalogFile {
   file_name: string
@@ -10,49 +8,48 @@ export interface CatalogFile {
   sha256: string
   dependencies?: string[]
 }
-export interface CatalogGame extends CatalogFile, Partial<RomMetadata> {
+export interface CatalogGame extends CatalogFile {
+  name?: string
   name_en?: string
+  screenshot_url?: string
+  genre?: string
+  publisher?: string
+  tags?: string[]
   system?: string
   rom_name: string
   dependencies: string[]
 }
 export interface ArcadeCatalog {
-  base_url?: string
+  rom_url_base?: string
   games: CatalogGame[]
   dependency_files: CatalogFile[]
 }
 
 export const DEFAULT_CATALOG_URLS = [
-  new URL(arcadeCatalog, import.meta.url).href,
-  new URL(neogeoCatalog, import.meta.url).href,
+  'https://raw.githubusercontent.com/while-coder/arcade-roms/main/catalog.json',
+  'https://raw.githubusercontent.com/while-coder/neogeo-roms/main/catalog.json',
 ]
-const legacyUrls = [...new Set(String(import.meta.env.VITE_ARCADE_CATALOG_URLS ?? '').split(/[\s,]+/).filter(Boolean))]
-const catalogSources = [
-  { url: import.meta.env.VITE_ARCADE_CATALOG_URL?.trim() || legacyUrls[0] || DEFAULT_CATALOG_URLS[0], packaged: DEFAULT_CATALOG_URLS[0] },
-  { url: import.meta.env.VITE_NEOGEO_CATALOG_URL?.trim() || legacyUrls[1] || DEFAULT_CATALOG_URLS[1], packaged: DEFAULT_CATALOG_URLS[1] },
-  ...legacyUrls.slice(2).map(url => ({ url })),
-]
-type CatalogSource = { url: string; packaged?: string }
-interface CatalogResult { catalog: ArcadeCatalog; error?: string }
-const loadedCatalogs = new Map<CatalogSource, Promise<CatalogResult>>()
+const configuredUrls = String(import.meta.env.VITE_ARCADE_CATALOG_URLS ?? '').trim()
+const catalogUrls = [...new Set(configuredUrls ? configuredUrls.split(/[\s,]+/).filter(Boolean) : DEFAULT_CATALOG_URLS)]
+interface CatalogResult { catalog: ArcadeCatalog; stale: boolean; error?: string }
+const loadedCatalogs = new Map<string, Promise<CatalogResult>>()
 const downloadBase = import.meta.env.VITE_ARCADE_ROM_URL_BASE?.trim()
 const archiveName = /^[a-z0-9_+\-]+\.zip$/i
 
 function remoteUrl(value: string, base = window.location.href): string {
   const url = new URL(value, base)
-  if (url.protocol !== 'https:' && !DEFAULT_CATALOG_URLS.includes(url.href)
-      && (url.protocol !== 'http:' || url.origin !== window.location.origin)) throw new Error('目录和下载地址必须使用 HTTPS')
+  if (url.protocol !== 'https:' && url.origin !== window.location.origin) throw new Error('目录和下载地址必须使用 HTTPS')
   if (url.username || url.password) throw new Error('目录和下载地址不能包含登录信息')
   return url.href
 }
 
 function parseCatalog(value: unknown, source: string): ArcadeCatalog {
-  const manifest = readVersionedCatalog(value, source)
-  const base = remoteUrl(manifest.base)
+  if (!value || typeof value !== 'object' || !('games' in value) || !Array.isArray(value.games)) throw new Error('游戏目录格式无效')
+  const romUrlBase = 'rom_url_base' in value ? value.rom_url_base : undefined
+  const base = remoteUrl(catalogDownloadBase(source, romUrlBase))
   const readFile = (value: unknown): CatalogFile => {
     if (!value || typeof value !== 'object') throw new Error('游戏目录文件信息无效')
-    const { size, ...fields } = value as Omit<CatalogFile, 'file_size'> & { size: number }
-    const file = { ...fields, file_size: size }
+    const file = value as CatalogFile
     validateCatalogFile(file)
     if (typeof file.download_url !== 'string' || !file.download_url.trim() ||
         (file.dependencies !== undefined && (!Array.isArray(file.dependencies) || file.dependencies.some(name => typeof name !== 'string' || !archiveName.test(name))))) {
@@ -60,14 +57,15 @@ function parseCatalog(value: unknown, source: string): ArcadeCatalog {
     }
     return { ...file, sha256: file.sha256.toLowerCase(), download_url: remoteUrl(file.download_url, base) }
   }
-  const games = manifest.games.map(({ version, metadata, system }) => {
-    const file = { ...readFile(version), ...metadata, system } as CatalogGame
+  const games = value.games.map(value => {
+    const file = readFile(value) as CatalogGame
     if (typeof file.rom_name !== 'string' || file.file_name !== `${file.rom_name}.zip` || !Array.isArray(file.dependencies)) throw new Error(`游戏目录缺少驱动或依赖信息：${file.file_name}`)
     return file
   })
-  const dependencies = manifest.dependencyFiles === undefined ? [] : manifest.dependencyFiles
+  const dependencies = 'dependency_files' in value ? value.dependency_files : []
   if (!Array.isArray(dependencies)) throw new Error('游戏目录依赖列表无效')
-  const catalog: ArcadeCatalog = { base_url: base, games, dependency_files: dependencies.map(readFile) }
+  const catalog: ArcadeCatalog = { games, dependency_files: dependencies.map(readFile) }
+  if (romUrlBase !== undefined) catalog.rom_url_base = base
   const files = new Map<string, CatalogFile>()
   for (const file of [...catalog.dependency_files, ...games]) {
     const existing = files.get(file.file_name)
@@ -80,96 +78,73 @@ function parseCatalog(value: unknown, source: string): ArcadeCatalog {
 
 async function readCachedCatalog(url: string): Promise<ArcadeCatalog | undefined> {
   try {
-    const source = remoteUrl(url)
-    const cached = await getCachedCatalog(source)
-    if (cached?.manifest) return parseCatalog(cached.manifest, source)
+    const cached = await getCachedCatalog(url)
+    if (cached) return parseCatalog(cached.catalog, url)
   } catch { /* A bad cache entry must not block a network refresh. */ }
 }
 
-async function refreshCatalog(source: string, signal?: AbortSignal): Promise<ArcadeCatalog> {
+export async function readCachedArcadeCatalogs(): Promise<ArcadeCatalog[]> {
+  const catalogs = await Promise.all(catalogUrls.map(source => readCachedCatalog(remoteUrl(source))))
+  return catalogs.filter(catalog => catalog !== undefined)
+}
+
+async function readCatalog(url: string, signal?: AbortSignal): Promise<CatalogResult> {
   signal?.throwIfAborted()
-  const url = remoteUrl(source)
+  const cached = await readCachedCatalog(url)
   const abort = new AbortController()
   const cancel = () => abort.abort()
   signal?.addEventListener('abort', cancel, { once: true })
   const timer = setTimeout(cancel, 8_000)
   try {
-    if (navigator.onLine === false && !DEFAULT_CATALOG_URLS.includes(url)) throw new Error('当前处于离线状态')
+    signal?.throwIfAborted()
+    if (navigator.onLine === false) throw new Error('当前处于离线状态')
     const response = await fetch(url, { cache: 'no-store', signal: abort.signal })
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    const manifest: unknown = await response.json()
-    const catalog = parseCatalog(manifest, url)
+    const catalog = parseCatalog(await response.json(), url)
     signal?.throwIfAborted()
     // Cache only a fully validated manifest. A failed refresh must not replace
     // the last usable catalog or clear previously imported ROMs and snapshots.
-    try {
-      await putCachedCatalog({ url, catalog, manifest })
-    } catch (error) {
-      if (!DEFAULT_CATALOG_URLS.includes(url)) throw error
-    }
+    try { await putCachedCatalog({ url, catalog }) } catch { /* Use the fresh catalog in memory. */ }
     signal?.throwIfAborted()
-    return catalog
+    return { catalog, stale: false }
   } catch (error) {
     if (signal?.aborted) throw error
     const detail = abort.signal.aborted ? '连接超时' : error instanceof Error ? error.message : String(error)
-    throw new Error(`读取游戏目录失败：${url}（${detail}）`)
+    if (cached) return { catalog: cached, stale: true, error: detail }
+    throw new Error(`读取游戏目录失败：${url}（${detail}）。首次使用需联网读取目录，请确认目录已发布。`)
   } finally {
     clearTimeout(timer)
     signal?.removeEventListener('abort', cancel)
   }
 }
 
-async function readCatalog({ url, packaged }: CatalogSource, signal?: AbortSignal): Promise<CatalogResult> {
-  let failure: unknown
-  try {
-    const catalog = await refreshCatalog(url, signal)
-    if (url === packaged) return { catalog }
-  } catch (error) {
-    signal?.throwIfAborted()
-    failure = error
-  }
-  const cached = await readCachedCatalog(url)
-  signal?.throwIfAborted()
-  const error = failure instanceof Error ? failure.message : failure === undefined ? undefined : String(failure)
-  if (cached) return { catalog: cached, error }
-  if (!packaged || url === packaged) throw failure ?? new Error('无法读取已缓存的游戏目录')
-
-  try {
-    return { catalog: await refreshCatalog(packaged, signal), error }
-  } catch (packagedError) {
-    signal?.throwIfAborted()
-    const cachedPackaged = await readCachedCatalog(packaged)
-    signal?.throwIfAborted()
-    if (cachedPackaged) return { catalog: cachedPackaged, error }
-    throw packagedError
-  }
-}
-
-function loadCatalog(source: CatalogSource, signal?: AbortSignal): Promise<CatalogResult> {
-  let loading = loadedCatalogs.get(source)
+function loadCatalog(source: string, signal?: AbortSignal): Promise<CatalogResult> {
+  const url = remoteUrl(source)
+  let loading = loadedCatalogs.get(url)
   if (!loading) {
-    loading = readCatalog(source, signal).catch(error => {
-      if (loadedCatalogs.get(source) === loading) loadedCatalogs.delete(source)
+    loading = readCatalog(url, signal).catch(error => {
+      if (loadedCatalogs.get(url) === loading) loadedCatalogs.delete(url)
       throw error
     })
-    loadedCatalogs.set(source, loading)
+    loadedCatalogs.set(url, loading)
   }
   return loading
 }
 
-export async function loadCatalogs(signal?: AbortSignal, refresh = false) {
-  if (refresh) loadedCatalogs.clear()
-  const results = await Promise.allSettled(catalogSources.map(source => loadCatalog(source, signal)))
+export async function loadCatalogs(signal?: AbortSignal, refresh = false): Promise<{ catalogs: ArcadeCatalog[]; errors: string[]; fresh: number; bySource: Record<string, ArcadeCatalog> }> {
+  if (refresh) for (const url of catalogUrls) loadedCatalogs.delete(remoteUrl(url))
+  const results = await Promise.allSettled(catalogUrls.map(url => loadCatalog(url, signal)))
   signal?.throwIfAborted()
   return {
     catalogs: results.flatMap(result => result.status === 'fulfilled' ? [result.value.catalog] : []),
     errors: results.flatMap(result => result.status === 'rejected' ? [result.reason instanceof Error ? result.reason.message : String(result.reason)] : result.value.error ? [result.value.error] : []),
-    incomplete: results.some(result => result.status === 'rejected'),
+    fresh: results.filter(result => result.status === 'fulfilled' && !result.value.stale).length,
+    bySource: Object.fromEntries(results.flatMap((result, index) => result.status === 'fulfilled' ? [[remoteUrl(catalogUrls[index]), result.value.catalog]] : [])),
   }
 }
 
 export async function findCatalogGame(hash: string, signal?: AbortSignal): Promise<{ game: CatalogGame; catalog: ArcadeCatalog } | undefined> {
-  const results = await Promise.allSettled(catalogSources.map(source => loadCatalog(source, signal)))
+  const results = await Promise.allSettled(catalogUrls.map(async url => loadCatalog(url, signal)))
   signal?.throwIfAborted()
   for (const result of results) {
     if (result.status !== 'fulfilled') continue
@@ -179,6 +154,14 @@ export async function findCatalogGame(hash: string, signal?: AbortSignal): Promi
   }
   const failure = results.find(result => result.status === 'rejected')
   if (failure?.status === 'rejected') throw failure.reason
+}
+
+export async function findCachedCatalogGame(hash: string) {
+  for (const source of catalogUrls) {
+    const catalog = await readCachedCatalog(remoteUrl(source))
+    const game = catalog?.games.find(item => item.sha256.toLowerCase() === hash.toLowerCase())
+    if (catalog && game) return { game, catalog }
+  }
 }
 
 export function dependencyPlan(game: CatalogGame, catalog: ArcadeCatalog): CatalogFile[] {

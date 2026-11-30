@@ -41,12 +41,4 @@ apps/pwa/public/icons/
 .tmp/
 
 # Local game downloads
-/games/*
-!/games/download.py
-!/games/nes/
-!/games/gba/
-!/games/sfc/
-!/games/arcade/
-!/games/neogeo/
-/games/*/*
-!/games/*/catalog.json
+/games/
