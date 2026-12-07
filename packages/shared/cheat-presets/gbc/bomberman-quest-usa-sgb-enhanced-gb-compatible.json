@@ -1,0 +1,48 @@
+{
+  "title": "Bomberman Quest (USA) (SGB Enhanced) (GB Compatible)",
+  "roms": [
+    "0e885739f2b4ce4a6a196e4db9f317d3346ce270276e44adce078927231096df"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Game Boy Color/Bomberman Quest (USA) (SGB Enhanced) (GB Compatible).cht"
+  ],
+  "presets": [
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "014082CE"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "FA2-BCD"
+          ]
+        }
+      ]
+    }
+  ]
+}

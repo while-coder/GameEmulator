@@ -1,0 +1,30 @@
+{
+  "title": "Rally Bike (USA)",
+  "roms": [
+    "42c046f6b3a2ff0b68d674a4a9325cca053aff2411e10c50a0cce2d184184427"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Rally Bike (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0008:03"
+          ]
+        }
+      ]
+    }
+  ]
+}

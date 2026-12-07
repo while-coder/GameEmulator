@@ -1,0 +1,140 @@
+{
+  "title": "Darkwing Duck (USA)",
+  "roms": [
+    "5e9dae602c0a4a27d396e2fa4e7d7f7c5a817fff38d193eca942386b3d137dd8"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Darkwing Duck (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "05E6:79"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "007C:01"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "starting-lives",
+      "label": "起始生命数（9 条）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "AYSKXPLN"
+          ]
+        }
+      ],
+      "hint": "开始新游戏时生效。"
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "05B4:80"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "one-hit",
+      "label": "一击击败敌人",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "AUXAYAEY"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "walk-through-walls",
+      "label": "穿墙",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "SZKNAZAX",
+            "SXXYLZAX"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jump-in-air",
+      "label": "空中跳跃",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0050:00"
+          ]
+        }
+      ]
+    }
+  ]
+}

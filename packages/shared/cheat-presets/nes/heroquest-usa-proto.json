@@ -1,0 +1,31 @@
+{
+  "title": "HeroQuest (USA) (Proto)",
+  "roms": [
+    "9d4bad3670bc20a5d6f128539795830247221fa5fc3fa668d1785f8a764d79ad"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/HeroQuest (USA) (Proto).cht"
+  ],
+  "presets": [
+    {
+      "id": "money",
+      "label": "金钱不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "008D:FF",
+            "008E:FF"
+          ]
+        }
+      ]
+    }
+  ]
+}

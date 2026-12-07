@@ -1,0 +1,84 @@
+{
+  "title": "Castlevania Legends (USA, Europe) (SGB Enhanced)",
+  "roms": [
+    "56d3dee063b8801704a284bd1bc229b94f15a3a448f485d347f04283d9bd16d7"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Game Boy/Castlevania Legends (USA, Europe) (SGB Enhanced).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "010254C7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "010011C5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "010F13C5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "time",
+      "label": "时间不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "C9D-85D-6E2"
+          ]
+        }
+      ]
+    }
+  ]
+}

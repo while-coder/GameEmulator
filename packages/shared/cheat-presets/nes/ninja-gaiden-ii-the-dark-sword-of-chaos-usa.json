@@ -1,0 +1,148 @@
+{
+  "title": "Ninja Gaiden II - The Dark Sword of Chaos (USA)",
+  "roms": [
+    "289cc703bdd1b26c4bb2d28e50f3e526427e90fea16344230942cf2595eaf9a6"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Ninja Gaiden II - The Dark Sword of Chaos (USA) (Game Genie).cht",
+    "cht/Nintendo - Nintendo Entertainment System/Ninja Gaiden II - The Dark Sword of Chaos (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "00A5:03"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0068:09"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "starting-lives",
+      "label": "起始生命数（9 条）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "AEKGVTZE",
+            "SEKKKTSP"
+          ]
+        }
+      ],
+      "hint": "开始新游戏时生效。"
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0080:16"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "time",
+      "label": "时间不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "00B0:3C"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "no-enemies",
+      "label": "移除敌人",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "AITSIK"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jump-in-air",
+      "label": "空中跳跃",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "SZKKIPEY",
+            "LPKKTOYP",
+            "EASGAPAP",
+            "LPSGZPTE",
+            "GZSGYPEI",
+            "SZESEOSE",
+            "SZNSXOSE",
+            "VXSSIYVA"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "title": "Bionic Commando (USA)",
+  "roms": [
+    "6492e8d8b7526c5dbf2462d8a584073e59daab78d5b99758247caef716bb9ae1"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Bionic Commando (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "004A:03"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0779:00"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "starting-lives",
+      "label": "起始生命数（9 条）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "PEKKIILE"
+          ]
+        }
+      ],
+      "hint": "开始新游戏时生效。"
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0779:05"
+          ]
+        }
+      ]
+    }
+  ]
+}

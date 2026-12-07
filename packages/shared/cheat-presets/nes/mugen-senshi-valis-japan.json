@@ -1,0 +1,48 @@
+{
+  "title": "Mugen Senshi Valis (Japan)",
+  "roms": [
+    "7b7fb0215f6733b48efe1a7e56b5d464eafa306b46ee01ce968170acbcdd32d3"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Mugen Senshi Valis (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "ATSIPPSZ"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "009F:0A"
+          ]
+        }
+      ]
+    }
+  ]
+}

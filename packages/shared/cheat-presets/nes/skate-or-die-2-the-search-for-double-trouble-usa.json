@@ -1,0 +1,66 @@
+{
+  "title": "Skate or Die 2 - The Search for Double Trouble (USA)",
+  "roms": [
+    "626259be111d291208fd3e9173d0de485fb373475d08bec1b5ce8c8113a03d4c"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Skate or Die 2 - The Search for Double Trouble (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "00B6:10"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "time",
+      "label": "时间不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "SZUAKZVG"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ammo",
+      "label": "弹药不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "00B8:0F"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "title": "Yousei Monogatari - Rod Land (Japan)",
+  "roms": [
+    "b0556c3c127f9cacdbe1b4a60678722d290045b722b1a0462aff610a4bccc7bc"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Yousei Monogatari - Rod Land (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "SLXPOOTS"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "ESSINLEY"
+          ]
+        }
+      ]
+    }
+  ]
+}

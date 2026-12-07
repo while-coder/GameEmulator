@@ -1,0 +1,128 @@
+{
+  "title": "Mega Man III (USA)",
+  "roms": [
+    "7344a36fcfc8151098238529218762e44c5a1546fab7e7fd5d32927e06cbf5a8"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Game Boy/Mega Man III (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "00A-B1F-3BE"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "00B-CE9-C4A"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "starting-lives",
+      "label": "起始生命数（2 条）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "02B-17F-E66"
+          ]
+        }
+      ],
+      "hint": "开始新游戏时生效。"
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "00C-099-3B7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jump-in-air",
+      "label": "空中跳跃",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "FAE-3F9-6EE",
+            "3FE-409-C43",
+            "E6E-429-193",
+            "01E-439-3B4",
+            "00E-469-3BE",
+            "1C0-028-3BA",
+            "180-038-4CA"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "all-weapons",
+      "label": "全部武器",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "FF8-6BF-E6E",
+            "578-6FF-5D4"
+          ]
+        }
+      ]
+    }
+  ]
+}

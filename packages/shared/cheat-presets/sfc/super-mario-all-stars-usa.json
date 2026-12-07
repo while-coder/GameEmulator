@@ -1,0 +1,176 @@
+{
+  "title": "Super Mario All-Stars (USA)",
+  "roms": [
+    "a9e3e57d591e995e8e0dd228b619b6aed42205eaf55316fa8ff33f236b3a32b3"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Super Nintendo Entertainment System/Super Mario All-Stars (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E075A63"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E04E101"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E04C320"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "time",
+      "label": "时间不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "1D88-0F59"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "items",
+      "label": "道具不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "C22F-0C45"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "coins",
+      "label": "金币不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E062B05"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "no-enemies",
+      "label": "移除敌人",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E04AE0F"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "higher-jump",
+      "label": "跳得更高",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "CB81-0D02",
+            "EC81-0D62",
+            "3C81-0DA2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jump-in-air",
+      "label": "空中跳跃",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "6DAA-6C03"
+          ]
+        }
+      ]
+    }
+  ]
+}

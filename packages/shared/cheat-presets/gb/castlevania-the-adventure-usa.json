@@ -1,0 +1,103 @@
+{
+  "title": "Castlevania - The Adventure (USA)",
+  "roms": [
+    "edb101e924f22149bdcbcfe6603801fdb4ec0139a40493d700fa0205f6dab30c"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Game Boy/Castlevania - The Adventure (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "006-94F-3B7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "010F2CC0"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "starting-lives",
+      "label": "起始生命数（5 条）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "048-5EF-E62"
+          ]
+        }
+      ],
+      "hint": "开始新游戏时生效。"
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "00A-F28-3B7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "time",
+      "label": "时间不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "015936C4"
+          ]
+        }
+      ]
+    }
+  ]
+}

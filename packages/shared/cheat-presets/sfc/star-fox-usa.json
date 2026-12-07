@@ -1,0 +1,66 @@
+{
+  "title": "Star Fox (USA)",
+  "roms": [
+    "3857b5294ea8f7468849437bb2d8271564e8a0ff30774622e9c872bcbd53a84d"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Super Nintendo Entertainment System/Star Fox (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E16EE09"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E039635"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bombs",
+      "label": "炸弹不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E15AF05"
+          ]
+        }
+      ]
+    }
+  ]
+}

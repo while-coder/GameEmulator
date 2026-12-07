@@ -1,0 +1,49 @@
+{
+  "title": "Vindicators (USA)",
+  "roms": [
+    "f989f7ddbe5bfac1733f6dcb917e339b771b3b14e651e7a65962b3749a5f7a48"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Vindicators (USA) (Unl) (Game Genie).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "KLUAGTVI"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "starting-lives",
+      "label": "起始生命数（9 条）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "AAKKYTZE"
+          ]
+        }
+      ],
+      "hint": "开始新游戏时生效。"
+    }
+  ]
+}

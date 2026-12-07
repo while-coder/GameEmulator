@@ -1,0 +1,30 @@
+{
+  "title": "WWF King of the Ring (USA)",
+  "roms": [
+    "c9e9db59aa9e7e8edaf8920afe186fd6ee06cb1ecd32737977269abec89f324d"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/WWF King of the Ring (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "health-p1",
+      "label": "体力不减（玩家 1）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0168:BF"
+          ]
+        }
+      ]
+    }
+  ]
+}

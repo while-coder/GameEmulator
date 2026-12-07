@@ -1,0 +1,48 @@
+{
+  "title": "Kamen no Ninja - Akakage (Japan)",
+  "roms": [
+    "9467efce02b7327545bd42a5a32b5cde1f3b92b32f9604829024bcb9f93f8bad"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Kamen no Ninja - Akakage (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "000B:09"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0086:38"
+          ]
+        }
+      ]
+    }
+  ]
+}

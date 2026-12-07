@@ -546,6 +546,10 @@ async function applyState(state: SaveState, signal?: AbortSignal): Promise<boole
   showToast(ok ? '已读档' : '读档失败')
   return ok
 }
+function applyCheats(codes: readonly string[]) {
+  if (!runner?.loaded) throw new Error('请先启动游戏')
+  return trackOperation(Promise.resolve(runner.setCheats(codes)))
+}
 defineExpose({
   shutdown,
   loadRom,
@@ -560,6 +564,7 @@ defineExpose({
   captureState,
   getSaveNamespace: () => runner?.saveNamespace,
   applyState,
+  applyCheats,
 })
 </script>
 

@@ -1,0 +1,66 @@
+{
+  "title": "Chester Field - Ankoku Shin e no Chousen (Japan)",
+  "roms": [
+    "b32abdcf7d8d89f59d69ff5becb3221153cefa668bb56b41a38e281faf3d6a60"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Chester Field - Ankoku Shin e no Chousen (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0619:01"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0050:FF"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "money",
+      "label": "金钱不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0056:09"
+          ]
+        }
+      ]
+    }
+  ]
+}

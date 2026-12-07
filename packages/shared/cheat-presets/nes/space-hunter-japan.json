@@ -1,0 +1,30 @@
+{
+  "title": "Space Hunter (Japan)",
+  "roms": [
+    "a6a1fc1119b39bd5f5ab97a053e00e5dafb942d05924da18cd4a08b675ddee29"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Space Hunter (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "063E:04"
+          ]
+        }
+      ]
+    }
+  ]
+}

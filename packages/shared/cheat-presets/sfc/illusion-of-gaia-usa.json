@@ -1,0 +1,50 @@
+{
+  "title": "Illusion of Gaia (USA)",
+  "roms": [
+    "32adc048fd89228a4310c03df243e83de7d436cdb2460b4cc83ade20d359b2bd"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Super Nintendo Entertainment System/Illusion of Gaia (USA) (Game Genie).cht",
+    "cht/Nintendo - Super Nintendo Entertainment System/Illusion of Gaia (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "9D65-4D0D"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "walk-through-walls",
+      "label": "穿墙",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "CE3D-3D06",
+            "B83D-3FD6"
+          ]
+        }
+      ]
+    }
+  ]
+}

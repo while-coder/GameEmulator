@@ -1,0 +1,30 @@
+{
+  "title": "Takeshi no Chousenjou (Japan)",
+  "roms": [
+    "5f70bb7e921ff3b33f44fe1726c9fff69b341674600074650a09f72290c1f6a5"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Takeshi no Chousenjou (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "00E9:40"
+          ]
+        }
+      ]
+    }
+  ]
+}

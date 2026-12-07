@@ -1,0 +1,30 @@
+{
+  "title": "Metro-Cross (Japan)",
+  "roms": [
+    "4d1785f78c287f317e18957c37254c67e01b092681e41497b8f3a4b3c26056de"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Metro-Cross (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "time",
+      "label": "时间不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0774:64"
+          ]
+        }
+      ]
+    }
+  ]
+}

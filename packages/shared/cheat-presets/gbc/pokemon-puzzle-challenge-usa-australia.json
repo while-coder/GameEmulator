@@ -1,0 +1,30 @@
+{
+  "title": "Pokemon Puzzle Challenge (USA, Australia)",
+  "roms": [
+    "42e6bf3b26f186f1ddf23d2ab0e78dea423c55562119f1988ffab906e8f86fe6"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Game Boy Color/Pokemon Puzzle Challenge (USA, Australia).cht"
+  ],
+  "presets": [
+    {
+      "id": "time",
+      "label": "时间不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "01006BC8"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "title": "Captain Tsubasa II - Super Striker (Japan)",
+  "roms": [
+    "ee08f9134ef0e9e3a5f77e4f08244d24739c68d781cb58e2be737916bb3ab5ae"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Captain Tsubasa II - Super Striker (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "health-p2",
+      "label": "体力不减（玩家 2）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "030D:FF"
+          ]
+        }
+      ]
+    }
+  ]
+}

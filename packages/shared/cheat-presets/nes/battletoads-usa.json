@@ -1,0 +1,192 @@
+{
+  "title": "Battletoads (USA)",
+  "roms": [
+    "677330f45a1249d24d003792a4674c93f836be57fd18b57125306efe82f3cda8"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Battletoads (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives-p1",
+      "label": "无限生命（玩家 1）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0011:05"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "infinite-lives-p2",
+      "label": "无限生命（玩家 2）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0012:05"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "GXXZZLVI"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "invincible-p1",
+      "label": "无敌（玩家 1）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0574:0A"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "invincible-p2",
+      "label": "无敌（玩家 2）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0575:0A"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "PYNZIUVS"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health-p1",
+      "label": "体力不减（玩家 1）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "051A:2F"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "051B:32"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "continues",
+      "label": "无限续关",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "SNNVIIVI"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "one-hit",
+      "label": "一击击败敌人",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "OUAILU"
+          ]
+        }
+      ]
+    }
+  ]
+}

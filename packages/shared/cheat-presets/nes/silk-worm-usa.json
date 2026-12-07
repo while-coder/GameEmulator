@@ -1,0 +1,31 @@
+{
+  "title": "Silk Worm (USA)",
+  "roms": [
+    "68205fc0c5a1de9478b3163a8e4b2e4a9ac925937e4a8068f8fba39fbb8436a8"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Silk Worm (USA) (Game Genie).cht"
+  ],
+  "presets": [
+    {
+      "id": "starting-lives",
+      "label": "起始生命数（9 条）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "PAXGXALE"
+          ]
+        }
+      ],
+      "hint": "开始新游戏时生效。"
+    }
+  ]
+}

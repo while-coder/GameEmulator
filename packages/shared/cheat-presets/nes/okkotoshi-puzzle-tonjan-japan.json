@@ -1,0 +1,30 @@
+{
+  "title": "Okkotoshi Puzzle - Tonjan! (Japan)",
+  "roms": [
+    "f8ff8cb3a851547d21cc1fe4bdb3dfd4eb0a581ad2bbfe6d8ff3c94f26601cdd"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Okkotoshi Puzzle - Tonjan! (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "048B:03"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "title": "Pokemon Pinball (USA, Australia) (Rumble Version) (SGB Enhanced) (GB Compatible)",
+  "roms": [
+    "7672001d4710272009df6a41e3cbada65decd56e0eb2f185cb3d59c08d33ea0e"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Game Boy Color/Pokemon Pinball (USA, Australia) (Rumble Version) (SGB Enhanced) (GB Compatible).cht"
+  ],
+  "presets": [
+    {
+      "id": "time",
+      "label": "时间不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "006-C5B-E6E"
+          ]
+        }
+      ]
+    }
+  ]
+}

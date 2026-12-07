@@ -1,0 +1,86 @@
+{
+  "title": "Metroid (USA)",
+  "roms": [
+    "c5eea06e1e1128b576bd789f1a4f63bb154d6d31579c2f319382fb77a72d34a6"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Metroid (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0070:0B"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0107:04"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "walk-through-walls",
+      "label": "穿墙",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "AAUTIVIZ",
+            "AANTYVZZ"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jump-in-air",
+      "label": "空中跳跃",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "GZUIAAEY",
+            "GZOGEIEY"
+          ]
+        }
+      ]
+    }
+  ]
+}

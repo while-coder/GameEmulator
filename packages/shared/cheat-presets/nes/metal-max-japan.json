@@ -1,0 +1,50 @@
+{
+  "title": "Metal Max (Japan)",
+  "roms": [
+    "5b6ce60bffc8f95df7adb3b388c915aad9ee2a93e0b1a5fa18d4100a945d9a0a"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Metal Max (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "money",
+      "label": "金钱不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "645D:FF",
+            "645E:FF",
+            "645F:FF"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "no-encounters",
+      "label": "关闭随机遇敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0544:00"
+          ]
+        }
+      ]
+    }
+  ]
+}

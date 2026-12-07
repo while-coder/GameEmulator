@@ -1,0 +1,48 @@
+{
+  "title": "Tatakai no Banka (Japan)",
+  "roms": [
+    "ec0312e536bd238cc28b871066b94906390247efbbc4344bb6bc38b09b02bdb1"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Tatakai no Banka (Japan) (Game Genie).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "SZKKVXVK"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "SZKSZXVK"
+          ]
+        }
+      ]
+    }
+  ]
+}

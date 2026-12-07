@@ -1,0 +1,49 @@
+{
+  "title": "Super Mario World 2 - Yoshi's Island (USA)",
+  "roms": [
+    "9b4957466798bbdb5b43a450bbb60b2591ae81d95b891430f62d53ca62e8bc7b"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Super Nintendo Entertainment System/Super Mario World 2 - Yoshi's Island (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "C2EE-649F"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "starting-lives",
+      "label": "起始生命数（99 条）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "17B7-0023"
+          ]
+        }
+      ],
+      "hint": "开始新游戏时生效。"
+    }
+  ]
+}

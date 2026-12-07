@@ -1,0 +1,49 @@
+{
+  "title": "Raid on Bungeling Bay (Japan) (En) (Rev 1)",
+  "roms": [
+    "180ad5a901a56c32b9b4adfc3da59fed8d1a17b432672652187aa8829e782163"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Raid on Bungeling Bay (Japan) (En) (Rev 1).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "SXAKXI"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "starting-lives",
+      "label": "起始生命数（9 条）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "PEYGTN"
+          ]
+        }
+      ],
+      "hint": "开始新游戏时生效。"
+    }
+  ]
+}

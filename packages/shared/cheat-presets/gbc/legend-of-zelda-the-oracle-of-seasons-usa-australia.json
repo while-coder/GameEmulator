@@ -1,0 +1,122 @@
+{
+  "title": "Legend of Zelda, The - Oracle of Seasons (USA, Australia)",
+  "roms": [
+    "862a51368fb30539279d336b3fe193b43876d2cb15c87a36f5da517804ab3971"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Game Boy Color/Legend of Zelda, The - Oracle of Seasons (USA, Australia).cht"
+  ],
+  "presets": [
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "01012BD0"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "006-CEB-3BE"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bombs",
+      "label": "炸弹不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0109AAC6"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "money",
+      "label": "金钱不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "001-90F-A2C"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "one-hit",
+      "label": "一击击败敌人",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "807-01B-E6C",
+            "7D7-CB9-2AA",
+            "447-CC9-4C3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "walk-through-walls",
+      "label": "穿墙",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "00D-72A-A22"
+          ]
+        }
+      ]
+    }
+  ]
+}

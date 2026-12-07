@@ -1,0 +1,54 @@
+{
+  "title": "Captain Saver (Japan)",
+  "roms": [
+    "969bc4fdce58f079ee0de148d7b52d46005ced35cfd0dcf73443bd1726579e95"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Captain Saver (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "009F:04"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "one-hit",
+      "label": "一击击败敌人",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "04A9:01",
+            "04AA:01",
+            "04AB:01",
+            "04AC:01",
+            "04AD:01",
+            "04AE:01",
+            "04AF:01"
+          ]
+        }
+      ]
+    }
+  ]
+}

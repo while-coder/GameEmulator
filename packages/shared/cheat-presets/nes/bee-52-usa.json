@@ -1,0 +1,49 @@
+{
+  "title": "Bee 52 (USA)",
+  "roms": [
+    "5d3ac187984e05291dc7cd473586b8184a9881a9b5eb065d61626ecd0d6d5555"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Bee 52 (USA) (Game Genie).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "SXSGOSVK"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "starting-lives",
+      "label": "起始生命数（9 条）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "PAXYKGLE"
+          ]
+        }
+      ],
+      "hint": "开始新游戏时生效。"
+    }
+  ]
+}

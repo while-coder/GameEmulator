@@ -1,0 +1,30 @@
+{
+  "title": "Wall Street Kid (USA)",
+  "roms": [
+    "af3c9f73770dc2be617c37336bfb7f0089a452ef5d2785a7fd1a0dbfec0dc1f3"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Wall Street Kid (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "money",
+      "label": "金钱不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "03E1:FF"
+          ]
+        }
+      ]
+    }
+  ]
+}

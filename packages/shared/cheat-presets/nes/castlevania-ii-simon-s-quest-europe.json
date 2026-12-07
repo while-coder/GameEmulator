@@ -1,0 +1,31 @@
+{
+  "title": "Castlevania II - Simon's Quest (Europe)",
+  "roms": [
+    "6f30c272b3c81c5950cc7354748ed69d77c1532eeced9ea9dd90eba3dbb24d4a"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Castlevania II - Simon's Quest (Europe).cht"
+  ],
+  "presets": [
+    {
+      "id": "max-exp",
+      "label": "经验值最大",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0046:99",
+            "0047:99"
+          ]
+        }
+      ]
+    }
+  ]
+}

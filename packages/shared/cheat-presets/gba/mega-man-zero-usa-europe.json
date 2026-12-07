@@ -1,0 +1,48 @@
+{
+  "title": "Mega Man Zero (USA, Europe)",
+  "roms": [
+    "cf505422d68295fba36136a49a3c9dedb104ab16aa542edaeecbb89efdd57807"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Game Boy Advance/Mega Man Zero (USA, Europe) (Code Breaker).cht"
+  ],
+  "presets": [
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "3202B634 0080"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "3202B62C 0020"
+          ]
+        }
+      ]
+    }
+  ]
+}

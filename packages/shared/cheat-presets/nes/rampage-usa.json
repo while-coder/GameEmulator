@@ -1,0 +1,30 @@
+{
+  "title": "Rampage (USA)",
+  "roms": [
+    "92ac741c65bfd056f164113a61bfa2340070e2c4e0cad8d78edf0e6ee7e04415"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Rampage (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "health-p1",
+      "label": "体力不减（玩家 1）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "012B:FF"
+          ]
+        }
+      ]
+    }
+  ]
+}

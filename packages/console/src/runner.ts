@@ -8,6 +8,7 @@ import { systems, type Action, type ConsoleSystem } from './systems'
 import { getBattery, putBattery, type SavedGame } from './store'
 import { RetroArchStateLoader, retroArchStateLogging } from '../../shared/retroArchState'
 import { wasmSaveBuilds } from '../../shared/saveBuilds'
+import { setRetroArchCheats } from '../../shared/retroArchCheats'
 
 export interface ConsoleRunner {
   readonly build: string
@@ -21,6 +22,7 @@ export interface ConsoleRunner {
   analog?(x: number, y: number): void
   setSmoothing?(smoothing: boolean): void
   setMuted(muted: boolean): void
+  setCheats?(codes: readonly string[]): void | Promise<void>
   save(onPreview?: (preview: Blob) => void): Promise<Uint8Array>
   restore(data: Uint8Array, signal?: AbortSignal): Promise<void>
   flush(): Promise<void>
@@ -84,6 +86,10 @@ class WasmConsoleRunner implements ConsoleRunner {
   reset() { this.instance?.restart() }
   input(player: number, action: Action, down: boolean) { if (this.instance) { if (down) this.instance.pressDown({ button: action, player: player + 1 }); else this.instance.pressUp({ button: action, player: player + 1 }) } }
   setMuted(muted: boolean) { if (this.instance && muted !== this.muted) { this.instance.sendCommand('MUTE'); this.muted = muted } }
+  setCheats(codes: readonly string[]) {
+    if (!this.instance) throw new Error('请先启动游戏')
+    setRetroArchCheats(this.instance.getEmscripten().Module, codes)
+  }
   async save(onPreview?: (preview: Blob) => void) {
     if (!this.instance) throw new Error('请先启动游戏')
     const { state, thumbnail } = await this.instance.saveState()

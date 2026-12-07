@@ -10,6 +10,7 @@
  */
 import { Nostalgist } from 'nostalgist'
 import { RetroArchStateLoader, retroArchStateLogging } from '../../../shared/retroArchState'
+import { setRetroArchCheats } from '../../../shared/retroArchCheats'
 import fceummCoreJsUrl from '../assets/cores/fceumm_libretro.js?url'
 import fceummCoreWasmUrl from '../assets/cores/fceumm_libretro.wasm?url'
 
@@ -33,6 +34,7 @@ export interface NesRunnerApi {
   setVolume(value: number): void
   setAudioEnabled(value: boolean): void
   setSpeed(value: number): void
+  setCheats(codes: readonly string[]): void | Promise<void>
   press(button: Button): void
   release(button: Button): void
   saveState(onPreview?: (preview: Blob) => void): Promise<SaveState | null>
@@ -295,6 +297,11 @@ export class NesRunner {
 
   reset(): void {
     this.instance?.restart()
+  }
+
+  setCheats(codes: readonly string[]) {
+    if (!this.instance) throw new Error('请先启动游戏')
+    setRetroArchCheats(this.instance.getEmscripten().Module, codes)
   }
 
   /** 导出当前引擎状态为存档快照;未载入 ROM 时返回 null。 */

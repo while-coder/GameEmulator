@@ -1,0 +1,30 @@
+{
+  "title": "Kujaku Ou II (Japan)",
+  "roms": [
+    "c7dc09d73168bbf7e6f043c20f007ef9b2e66dd0f6d00ac2eb57a7ddf1fd2eb8"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Kujaku Ou II (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "magic",
+      "label": "魔法不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "00AB:FF"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "title": "Super Pitfall (Japan)",
+  "roms": [
+    "9520659e5c5616bf6c2e8a42a2bb4767b2ad43e68d1f42b7d10a93347b99c20b"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Super Pitfall (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives-p1",
+      "label": "无限生命（玩家 1）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0552:63"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "infinite-lives-p2",
+      "label": "无限生命（玩家 2）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0553:03"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ammo-p2",
+      "label": "弹药不减（玩家 2）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0545:09"
+          ]
+        }
+      ]
+    }
+  ]
+}

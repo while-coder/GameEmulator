@@ -1,0 +1,48 @@
+{
+  "title": "Tatakae! Chou Robot Seimeitai Transformers - Convoy no Nazo (Japan)",
+  "roms": [
+    "d1177858e34a60fdd6f33f96e8ee6132a921640102ab8ca65662608fc12e89ca"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Tatakae! Chou Robot Seimeitai Transformers - Convoy no Nazo (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0069:63"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0022:00"
+          ]
+        }
+      ]
+    }
+  ]
+}

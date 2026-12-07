@@ -1,0 +1,30 @@
+{
+  "title": "WarioWare, Inc. - Mega Microgame$! (USA)",
+  "roms": [
+    "c09be39a09b37f6a84849dee0a6f4ce2bd0f2bc06cfe3a64ca8e7834eebb2724"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Game Boy Advance/WarioWare, Inc. - Mega Microgame$! (USA) (Code Breaker).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "330039D5 0004"
+          ]
+        }
+      ]
+    }
+  ]
+}

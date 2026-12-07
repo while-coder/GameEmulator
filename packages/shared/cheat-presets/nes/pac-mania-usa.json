@@ -1,0 +1,30 @@
+{
+  "title": "Pac-Mania (USA)",
+  "roms": [
+    "12eb568ce2b6aff60cfe4bd9141e32df906db913f3e94407e7c4e7c5eadf2cbb"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Pac-Mania (USA) (Game Genie).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "SZKIOPVG"
+          ]
+        }
+      ]
+    }
+  ]
+}

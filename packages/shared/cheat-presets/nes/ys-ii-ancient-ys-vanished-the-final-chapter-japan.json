@@ -1,0 +1,49 @@
+{
+  "title": "Ys II - Ancient Ys Vanished - The Final Chapter (Japan)",
+  "roms": [
+    "a80351fd685176da340f8fa264ffbc81bed70da8cfac049530e0ec27e4435a6b"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Ys II - Ancient Ys Vanished - The Final Chapter (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "009C:FF"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "money",
+      "label": "金钱不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "SZXELISA",
+            "SZUAZISA"
+          ]
+        }
+      ]
+    }
+  ]
+}

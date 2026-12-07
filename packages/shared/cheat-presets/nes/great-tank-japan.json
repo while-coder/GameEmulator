@@ -1,0 +1,49 @@
+{
+  "title": "Great Tank (Japan)",
+  "roms": [
+    "5d1290f5a3bdd6b6f029a5b384e1c0ae59c56147fd0aafbd0e2aff6fc9bf3905"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Great Tank (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "01D1:09"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0074:20",
+            "0306:20"
+          ]
+        }
+      ]
+    }
+  ]
+}

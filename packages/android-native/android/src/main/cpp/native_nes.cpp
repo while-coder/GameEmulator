@@ -31,7 +31,7 @@ class Engine;
 Engine* active = nullptr; // libretro has process-global callbacks; one session per APK
 struct CoreApi {
     void* library = nullptr;
-#define CORE_FUNCTIONS(X) X(init) X(deinit) X(set_environment) X(set_video_refresh) X(set_audio_sample) X(set_audio_sample_batch) X(set_input_poll) X(set_input_state) X(load_game) X(unload_game) X(get_system_av_info) X(set_controller_port_device) X(run) X(reset) X(serialize_size) X(serialize) X(unserialize) X(get_memory_size) X(get_memory_data)
+#define CORE_FUNCTIONS(X) X(init) X(deinit) X(set_environment) X(set_video_refresh) X(set_audio_sample) X(set_audio_sample_batch) X(set_input_poll) X(set_input_state) X(load_game) X(unload_game) X(get_system_av_info) X(set_controller_port_device) X(run) X(reset) X(serialize_size) X(serialize) X(unserialize) X(get_memory_size) X(get_memory_data) X(cheat_reset) X(cheat_set)
 #define DECLARE(name) decltype(&retro_##name) name = nullptr;
     CORE_FUNCTIONS(DECLARE)
 #undef DECLARE
@@ -58,6 +58,7 @@ public:
     std::condition_variable wake;
     std::thread worker;
     bool stop = false, loaded = false, initialized = false, paused = true;
+    bool cheatsActive = false;
     std::atomic<bool> audible{false}, audioFailed{false};
     std::atomic<bool> audioPriming{true};
     std::atomic<size_t> audioTarget{1600};
@@ -131,7 +132,12 @@ public:
     }
     void unload() {
         std::exception_ptr failure;
-        if (loaded) { try { battery(true); } catch (...) { failure=std::current_exception(); } core.unload_game(); loaded = false; }
+        if (loaded) {
+            try { battery(true); } catch (...) { failure=std::current_exception(); }
+            if (cheatsActive) core.cheat_reset();
+            cheatsActive = false;
+            core.unload_game(); loaded = false;
+        }
         if (initialized) { core.deinit(); initialized = false; }
         pixels.clear(); rom.clear(); options.clear(); lastBattery.clear(); width = height = 0;
         if (failure) std::rethrow_exception(failure);
@@ -472,6 +478,27 @@ extern "C" JNIEXPORT void JNICALL JNI(buttons)(JNIEnv*,jobject,jlong handle,jint
 }
 extern "C" JNIEXPORT void JNICALL JNI(turbo)(JNIEnv*,jobject,jlong handle,jint player,jint mask,jdouble hz) {
     if(player>=0&&player<2) { engine(handle)->turboButtons[player]=static_cast<uint32_t>(mask); engine(handle)->turboHz=hz; }
+}
+extern "C" JNIEXPORT void JNICALL JNI(setCheats)(JNIEnv* env, jobject, jlong handle, jobjectArray values) {
+    try {
+        const auto count = env->GetArrayLength(values);
+        std::vector<std::string> codes;
+        codes.reserve(count);
+        for (jsize i = 0; i < count; ++i) {
+            auto value = static_cast<jstring>(env->GetObjectArrayElement(values, i));
+            if (!value) return;
+            codes.push_back(string(env, value));
+            env->DeleteLocalRef(value);
+        }
+        auto* e = engine(handle);
+        std::lock_guard<std::mutex> guard(e->mutex);
+        if (!e->loaded) throw std::runtime_error("请先启动游戏");
+        e->core.cheat_reset();
+        for (unsigned index = 0; index < codes.size(); ++index) {
+            e->core.cheat_set(index, true, codes[index].c_str());
+        }
+        e->cheatsActive = !codes.empty();
+    } catch (const std::exception& ex) { fail(env, ex); }
 }
 extern "C" JNIEXPORT jbyteArray JNICALL JNI(save)(JNIEnv* env,jobject,jlong handle) {
     auto* e=engine(handle); std::lock_guard<std::mutex> guard(e->mutex);

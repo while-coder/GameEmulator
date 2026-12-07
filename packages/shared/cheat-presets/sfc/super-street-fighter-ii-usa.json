@@ -1,0 +1,71 @@
+{
+  "title": "Super Street Fighter II (USA)",
+  "roms": [
+    "d17cb5c73174060fcbd9cba6c705643f19c3b8be24d0f7ee43aee674ff1ea38e"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Super Nintendo Entertainment System/Super Street Fighter II (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "6D9C-8D67",
+            "DF9C-8DA7",
+            "6DA1-8FD5",
+            "D4A1-8F05",
+            "6DAF-7405",
+            "D4AF-7465"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health-p1",
+      "label": "体力不减（玩家 1）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E053163"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "time",
+      "label": "时间不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E192828"
+          ]
+        }
+      ]
+    }
+  ]
+}

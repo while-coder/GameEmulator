@@ -1,0 +1,30 @@
+{
+  "title": "F-Zero - Maximum Velocity (USA, Europe)",
+  "roms": [
+    "50c211f4299818f7c61f5e7ad521e1e086d039452773835c8584be7c65c29560"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Game Boy Advance/F-Zero - Maximum Velocity (USA, Europe) (Code Breaker).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "33002B6A 0004"
+          ]
+        }
+      ]
+    }
+  ]
+}

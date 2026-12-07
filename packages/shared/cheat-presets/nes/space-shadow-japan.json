@@ -1,0 +1,66 @@
+{
+  "title": "Space Shadow (Japan)",
+  "roms": [
+    "45fcede6dd1489b5a9f82739901fdba862d5c1af9b75dcff2d49520a6035ff95"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Space Shadow (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "00A0:18"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ammo",
+      "label": "弹药不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0098:63"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bombs",
+      "label": "炸弹不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "009C:09"
+          ]
+        }
+      ]
+    }
+  ]
+}

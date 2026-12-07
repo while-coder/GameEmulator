@@ -1,0 +1,72 @@
+{
+  "title": "Final Fantasy III (USA)",
+  "roms": [
+    "0f51b4fca41b7fd509e4b8f9d543151f68efa5e97b08493e4b2a0c06f5d8d5e2"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Super Nintendo Entertainment System/Final Fantasy III (USA) (Action Replay).cht",
+    "cht/Nintendo - Super Nintendo Entertainment System/Final Fantasy III (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "ADF0-ED66",
+            "D6F0-EDA6",
+            "8DF0-EFD6",
+            "0CF0-EF06",
+            "1DF0-EF66"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "no-encounters",
+      "label": "关闭随机遇敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E1F6E00"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "walk-through-walls",
+      "label": "穿墙",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "6D00-8767",
+            "0200-87A7"
+          ]
+        }
+      ]
+    }
+  ]
+}

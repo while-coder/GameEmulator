@@ -1,0 +1,31 @@
+{
+  "title": "Wario Land II (USA, Europe) (SGB Enhanced) (GB Compatible)",
+  "roms": [
+    "40f366ccd5bd6a9643dc317db63a286f9104f164f9fc46ff037e548d5e83ed52"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Game Boy Color/Wario Land II (USA, Europe) (SGB Enhanced) (GB Compatible).cht"
+  ],
+  "presets": [
+    {
+      "id": "jump-in-air",
+      "label": "空中跳跃",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "007-B79-7F6",
+            "1A7-B39-7F6"
+          ]
+        }
+      ]
+    }
+  ]
+}

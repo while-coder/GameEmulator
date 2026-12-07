@@ -1,0 +1,30 @@
+{
+  "title": "Kirby's Pinball Land (USA, Europe)",
+  "roms": [
+    "43bbc3111fe66b5d87940da810a1a0839ab7d48b50c327807538026241b40295"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Game Boy/Kirby's Pinball Land (USA, Europe).cht"
+  ],
+  "presets": [
+    {
+      "id": "time",
+      "label": "时间不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "010244C3"
+          ]
+        }
+      ]
+    }
+  ]
+}

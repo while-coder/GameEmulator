@@ -1,0 +1,48 @@
+{
+  "title": "Chiki Chiki Machine Mou Race (Japan)",
+  "roms": [
+    "1bf7868bcc63a920dc27718f03b9660c07da8eac61869b919b1c589787c9a1f1"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Chiki Chiki Machine Mou Race (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "045D:63"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0459:09"
+          ]
+        }
+      ]
+    }
+  ]
+}

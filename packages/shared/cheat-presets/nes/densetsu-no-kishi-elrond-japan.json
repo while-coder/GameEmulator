@@ -1,0 +1,30 @@
+{
+  "title": "Densetsu no Kishi - Elrond (Japan)",
+  "roms": [
+    "d73fa65d17d3702b18b7b44f8c5db8513d622071af8ceb17878a67c9a1fa121d"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Densetsu no Kishi - Elrond (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "higher-jump",
+      "label": "跳得更高",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0184:00"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "title": "Soul Blazer (USA)",
+  "roms": [
+    "8438da09de8ce9aded3bb08644543f7b60fb60cffc68ce2d67d6a0643f2ecfc2"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Super Nintendo Entertainment System/Soul Blazer (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "C26E-6DA7",
+            "C223-0D07"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "one-hit",
+      "label": "一击击败敌人",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "6D6C-ADA4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "walk-through-walls",
+      "label": "穿墙",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "DD68-AFD7",
+            "DD6A-A7A7",
+            "DDB1-DFDD",
+            "DDB5-D7AD",
+            "DDBD-040D",
+            "DDB4-0FDD",
+            "DDB8-070D",
+            "DDB2-04DD"
+          ]
+        }
+      ]
+    }
+  ]
+}

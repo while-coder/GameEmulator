@@ -1,0 +1,84 @@
+{
+  "title": "Freedom Force (USA)",
+  "roms": [
+    "a8a1c0e9ef3cd976622c471c98063316f91dfbe08480bda4f2500b3528ad2881"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Freedom Force (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "health-p1",
+      "label": "体力不减（玩家 1）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0516:14"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0516:18"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ammo",
+      "label": "弹药不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0515:24"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ammo-p1",
+      "label": "弹药不减（玩家 1）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0515:25"
+          ]
+        }
+      ]
+    }
+  ]
+}

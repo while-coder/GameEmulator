@@ -1,0 +1,30 @@
+{
+  "title": "Slalom (USA)",
+  "roms": [
+    "d0b74c474331846b0b0a124a6e3d9873c464168583c2a712e737a58ee905ea66"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Slalom (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "time",
+      "label": "时间不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "007E:19"
+          ]
+        }
+      ]
+    }
+  ]
+}

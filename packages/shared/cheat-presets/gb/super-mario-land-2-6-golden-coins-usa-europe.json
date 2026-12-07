@@ -1,0 +1,67 @@
+{
+  "title": "Super Mario Land 2 - 6 Golden Coins (USA, Europe)",
+  "roms": [
+    "5450dce1bd0c073964c374b5b5b5729dce8d00f2e807892c34af32b8bce1392e"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Game Boy/Super Mario Land 2 - 6 Golden Coins (USA, Europe) (Game Genie) (diff).cht",
+    "cht/Nintendo - Game Boy/Super Mario Land 2 - 6 Golden Coins (USA, Europe).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "001-40C-E6E"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "time",
+      "label": "时间不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "00D-8DA-E6E"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jump-in-air",
+      "label": "空中跳跃",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "186-13E-6EA"
+          ]
+        }
+      ]
+    }
+  ]
+}

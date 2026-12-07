@@ -1,0 +1,30 @@
+{
+  "title": "Family Trainer 10 - Rairai Kyonsees (Japan)",
+  "roms": [
+    "1cfa109d30e0412f44314b4be62af14e6207396e6b4a45441cdda0e2ecf42ea8"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Family Trainer 10 - Rairai Kyonsees (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0045:14"
+          ]
+        }
+      ]
+    }
+  ]
+}

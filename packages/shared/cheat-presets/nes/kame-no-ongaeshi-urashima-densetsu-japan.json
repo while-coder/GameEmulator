@@ -1,0 +1,49 @@
+{
+  "title": "Kame no Ongaeshi - Urashima Densetsu (Japan)",
+  "roms": [
+    "7602bc16baa292c3f8f67286de705bc17adae5a242babd490f21372b80881340"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Kame no Ongaeshi - Urashima Densetsu (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "OXNGYLEN",
+            "SENKPUVK"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "054C:0C"
+          ]
+        }
+      ]
+    }
+  ]
+}

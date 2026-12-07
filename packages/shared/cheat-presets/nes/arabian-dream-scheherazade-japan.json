@@ -1,0 +1,30 @@
+{
+  "title": "Arabian Dream Scheherazade (Japan)",
+  "roms": [
+    "60a179ce64296dfebc122c63dafce1ba954a22d5dd4027d186c4c702d43b995a"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Arabian Dream Scheherazade (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0081:32"
+          ]
+        }
+      ]
+    }
+  ]
+}

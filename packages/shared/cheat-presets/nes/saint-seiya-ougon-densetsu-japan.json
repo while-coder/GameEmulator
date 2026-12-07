@@ -1,0 +1,31 @@
+{
+  "title": "Saint Seiya - Ougon Densetsu (Japan)",
+  "roms": [
+    "0415efc2e06c77c26bed23c3c8c13bea1fed1361591fc453bb2fee5c75f72364"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Saint Seiya - Ougon Densetsu (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0689:40",
+            "068A:40"
+          ]
+        }
+      ]
+    }
+  ]
+}

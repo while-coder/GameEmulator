@@ -1,0 +1,31 @@
+{
+  "title": "Dragon Warrior Monsters (USA, Europe) (SGB Enhanced) (GB Compatible)",
+  "roms": [
+    "137a9bd2b0ab83f0547f12560b1bc5392e5412514645d18ac7d79c607902cc01"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Game Boy Color/Dragon Warrior Monsters (USA, Europe) (SGB Enhanced) (GB Compatible).cht"
+  ],
+  "presets": [
+    {
+      "id": "money",
+      "label": "金钱不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "01FF4BCA",
+            "01FF4CCA"
+          ]
+        }
+      ]
+    }
+  ]
+}

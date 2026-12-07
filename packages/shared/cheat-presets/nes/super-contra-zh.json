@@ -1,0 +1,42 @@
+{
+  "title": "魂斗罗2 中文",
+  "roms": ["9c9b338bbe8badc9300af48254c05f2344ccab94bcb7e1d97c6b9184656b4cd7"],
+  "presets": [
+    {
+      "id": "weapon-p1", "label": "玩家 1 弹种",
+      "choices": [
+        { "id": "", "label": "默认", "codes": [] },
+        { "id": "normal", "label": "普通弹", "codes": ["00B8:00"] },
+        { "id": "machine", "label": "机枪", "codes": ["00B8:01"] },
+        { "id": "spread", "label": "散弹", "codes": ["00B8:02"] },
+        { "id": "laser", "label": "激光", "codes": ["00B8:03"] },
+        { "id": "fire", "label": "火焰弹", "codes": ["00B8:04"] }
+      ]
+    },
+    {
+      "id": "weapon-p2", "label": "玩家 2 弹种",
+      "choices": [
+        { "id": "", "label": "默认", "codes": [] },
+        { "id": "normal", "label": "普通弹", "codes": ["00B9:00"] },
+        { "id": "machine", "label": "机枪", "codes": ["00B9:01"] },
+        { "id": "spread", "label": "散弹", "codes": ["00B9:02"] },
+        { "id": "laser", "label": "激光", "codes": ["00B9:03"] },
+        { "id": "fire", "label": "火焰弹", "codes": ["00B9:04"] }
+      ]
+    },
+    {
+      "id": "starting-lives", "label": "起始生命数", "hint": "开始新游戏时生效。",
+      "choices": [
+        { "id": "", "label": "默认", "codes": [] },
+        { "id": "30", "label": "30 条", "codes": ["E5B6?02:1D"] }
+      ]
+    },
+    {
+      "id": "infinite-lives", "label": "无限生命",
+      "choices": [
+        { "id": "", "label": "关闭", "codes": [] },
+        { "id": "on", "label": "开启", "codes": ["865F?0A:00", "SUEAGIVI"] }
+      ]
+    }
+  ]
+}

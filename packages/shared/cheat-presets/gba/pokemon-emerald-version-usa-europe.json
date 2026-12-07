@@ -1,0 +1,49 @@
+{
+  "title": "Pokemon - Emerald Version (USA, Europe)",
+  "roms": [
+    "a9dec84dfe7f62ab2220bafaef7479da0929d066ece16a6885f6226db19085af"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Game Boy Advance/Pokemon - Emerald Version (USA, Europe) (Code Breaker).cht"
+  ],
+  "presets": [
+    {
+      "id": "money",
+      "label": "金钱最大",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "82000568 423F",
+            "8200056A 000F"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "no-encounters",
+      "label": "关闭随机遇敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "320375D4 0000"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "title": "Ultraman Club 3 - Matamata Shutsugeki!! Ultra Kyoudai (Japan)",
+  "roms": [
+    "e2bb406f656b4ff37ec3b52e115670769bfde3fb3ff29c007dbe3e92839bfe9b"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Ultraman Club 3 - Matamata Shutsugeki!! Ultra Kyoudai (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "no-encounters",
+      "label": "关闭随机遇敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0062:02"
+          ]
+        }
+      ]
+    }
+  ]
+}

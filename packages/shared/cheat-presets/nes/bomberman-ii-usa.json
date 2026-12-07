@@ -1,0 +1,122 @@
+{
+  "title": "Bomberman II (USA)",
+  "roms": [
+    "8744b50f4e00f2b0f6333669ef4b1945f851fc70f697446d14b0c96cac90f462"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Bomberman II (USA) (Game Genie).cht",
+    "cht/Nintendo - Nintendo Entertainment System/Bomberman II (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives-p1",
+      "label": "无限生命（玩家 1）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "04E5:09"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "GXKGKXVK"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "invincible-p1",
+      "label": "无敌（玩家 1）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0069:05"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "invincible-p2",
+      "label": "无敌（玩家 2）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "006A:05"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "starting-lives",
+      "label": "起始生命数（9 条）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "AEEGEPZE"
+          ]
+        }
+      ],
+      "hint": "开始新游戏时生效。"
+    },
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "XTUEIZSO"
+          ]
+        }
+      ]
+    }
+  ]
+}

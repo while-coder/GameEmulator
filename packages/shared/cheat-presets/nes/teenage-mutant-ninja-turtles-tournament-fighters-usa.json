@@ -1,0 +1,86 @@
+{
+  "title": "Teenage Mutant Ninja Turtles - Tournament Fighters (USA)",
+  "roms": [
+    "b70ba5149d731333c86521f519eac23c9e904ebf475ed436995e3d91a910698f"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Teenage Mutant Ninja Turtles - Tournament Fighters (USA) (Game Genie).cht",
+    "cht/Nintendo - Nintendo Entertainment System/Teenage Mutant Ninja Turtles - Tournament Fighters (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "health-p1",
+      "label": "体力不减（玩家 1）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0590:76"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0590:B0",
+            "0647:B0"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "time",
+      "label": "时间不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "GXKVKXVK"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "continues",
+      "label": "无限续关",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "OKKEZTVG"
+          ]
+        }
+      ]
+    }
+  ]
+}

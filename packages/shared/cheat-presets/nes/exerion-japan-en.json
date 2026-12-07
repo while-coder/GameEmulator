@@ -1,0 +1,30 @@
+{
+  "title": "Exerion (Japan) (En)",
+  "roms": [
+    "0d31cf8a301f3c0f6f7330925cb19f9b9a00d0fe5306a19b5be0ae0048f050f1"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Exerion (Japan) (En).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0044:05"
+          ]
+        }
+      ]
+    }
+  ]
+}

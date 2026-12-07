@@ -1,0 +1,91 @@
+{
+  "title": "Super Mario RPG - Legend of the Seven Stars (USA)",
+  "roms": [
+    "740646f3535bfb365ca44e70d46ab433467b142bd84010393070bd0b141af853"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Super Nintendo Entertainment System/Super Mario RPG - Legend of the Seven Stars (USA) (Action Replay).cht",
+    "cht/Nintendo - Super Nintendo Entertainment System/Super Mario RPG - Legend of the Seven Stars (USA) (Game Genie).cht",
+    "cht/Nintendo - Super Nintendo Entertainment System/Super Mario RPG - Legend of the Seven Stars (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "B299-54A5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "money",
+      "label": "金钱不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7FF8AFE7",
+            "7FF8B003"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "walk-through-walls",
+      "label": "穿墙",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "6D59-8F11",
+            "6D55-8411",
+            "6D5F-8731",
+            "6D5E-5F31"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "max-exp",
+      "label": "经验值最大",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7FF80A0F",
+            "7FF80B27"
+          ]
+        }
+      ]
+    }
+  ]
+}

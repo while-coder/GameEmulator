@@ -1,0 +1,48 @@
+{
+  "title": "Astro Fang - Super Machine (Japan)",
+  "roms": [
+    "39a741699878548dec4b97cb7178d6facba42be98256f375bc2e4c3956bcb9ae"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Astro Fang - Super Machine (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "missiles",
+      "label": "导弹不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "00D9:00"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "money",
+      "label": "金钱不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "005A:FF"
+          ]
+        }
+      ]
+    }
+  ]
+}

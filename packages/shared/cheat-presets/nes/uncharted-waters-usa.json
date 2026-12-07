@@ -1,0 +1,30 @@
+{
+  "title": "Uncharted Waters (USA)",
+  "roms": [
+    "d344c0a215d53dc243935a2a04c8cb5113b9bc2e2cc0cbe13ee78ba4418f756a"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Uncharted Waters (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "money",
+      "label": "金钱不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "666C:FF"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "title": "Mickey's Adventure in Numberland (USA)",
+  "roms": [
+    "7c1e3307b430da068b633830a7c27777f1f337041e7c28c9d07a9bce01b667eb"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Mickey's Adventure in Numberland (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0675:05"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "title": "Lufia - The Legend Returns (USA)",
+  "roms": [
+    "4231fd9f25a5729208475d2d6aa6c2a6e53b1e918e7731a1eee3ce532993301b"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Game Boy Color/Lufia - The Legend Returns (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "no-encounters",
+      "label": "关闭随机遇敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "AF0-34B-19A"
+          ]
+        }
+      ]
+    }
+  ]
+}

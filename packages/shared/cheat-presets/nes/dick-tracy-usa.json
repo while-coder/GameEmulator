@@ -1,0 +1,30 @@
+{
+  "title": "Dick Tracy (USA)",
+  "roms": [
+    "cd5735e630c9408e39f2bd0e471b32ff7b1305cedc9922935d03a8bcf7336f02"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Dick Tracy (USA) (Game Genie).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "GXVOINSV"
+          ]
+        }
+      ]
+    }
+  ]
+}

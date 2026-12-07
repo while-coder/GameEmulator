@@ -1,0 +1,32 @@
+{
+  "title": "Harvest Moon 2 GBC (USA) (SGB Enhanced) (GB Compatible)",
+  "roms": [
+    "44a86e671cfbd0c6c33cc52ee7e8b21072b6f113ac84aeb89ced28e8d4d3563d"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Game Boy Color/Harvest Moon 2 GBC (USA) (SGB Enhanced) (GB Compatible).cht"
+  ],
+  "presets": [
+    {
+      "id": "money",
+      "label": "金钱不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "01FF03CE",
+            "01FF04CE",
+            "010505CE"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "title": "Abarenbou Tengu (Japan)",
+  "roms": [
+    "329b2ff764bcde9c0db9d3c197574c002d09df0315d330ec00b6106b49e29ed3"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Abarenbou Tengu (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0017:7F"
+          ]
+        }
+      ]
+    }
+  ]
+}

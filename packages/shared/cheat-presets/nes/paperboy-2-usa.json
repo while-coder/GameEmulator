@@ -1,0 +1,30 @@
+{
+  "title": "Paperboy 2 (USA)",
+  "roms": [
+    "e3b4f8da2a2296d55f35dc8f75e84696345a0ef94e5413a92e3355f8e0713b6e"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Paperboy 2 (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "01D0:05"
+          ]
+        }
+      ]
+    }
+  ]
+}

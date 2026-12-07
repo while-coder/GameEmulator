@@ -1,0 +1,50 @@
+{
+  "title": "Final Fantasy II (Japan)",
+  "roms": [
+    "d315a546b7e8c8d604f19dd00c98ed7c2571125414ec9bdfb82e3a9894c90c67"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Final Fantasy II (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7D64:FF",
+            "7D65:FF"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "magic",
+      "label": "魔法不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7D68:FF",
+            "7D69:FF"
+          ]
+        }
+      ]
+    }
+  ]
+}

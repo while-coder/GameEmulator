@@ -1,0 +1,30 @@
+{
+  "title": "Kirby's Dream Land 3 (USA)",
+  "roms": [
+    "b50bf9d95485e8aeb7a6730e9f9f9c9c4ec23a85b336a4fb2e3b63034531e36f"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Super Nintendo Entertainment System/Kirby's Dream Land 3 (USA) (Action Replay).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "4039CF0A"
+          ]
+        }
+      ]
+    }
+  ]
+}

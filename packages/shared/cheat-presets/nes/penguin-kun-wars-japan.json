@@ -1,0 +1,31 @@
+{
+  "title": "Penguin-kun Wars (Japan)",
+  "roms": [
+    "257e86bbaf1ed98f9c68162af67e131f914cedee822a4966a3da564c5f2ca851",
+    "38dd0a5321b1fe5796c34ac53fe46dda51b879d4c722333884dbea5a6f2681b7"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Penguin-kun Wars (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "time",
+      "label": "时间不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "00D7:09"
+          ]
+        }
+      ]
+    }
+  ]
+}

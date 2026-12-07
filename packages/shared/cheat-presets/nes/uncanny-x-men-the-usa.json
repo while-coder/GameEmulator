@@ -1,0 +1,30 @@
+{
+  "title": "Uncanny X-Men, The (USA)",
+  "roms": [
+    "f60b26447e446d5d5613c785471de9ccf6c85b1d91a9aef6c3a25e31a199615b"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Uncanny X-Men, The (USA) (Game Genie).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "SXEEXIST"
+          ]
+        }
+      ]
+    }
+  ]
+}

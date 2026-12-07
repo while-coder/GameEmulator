@@ -43,6 +43,7 @@ class NativeEmulator(private val activity: Activity, private val root: FrameLayo
     private external fun turbo(handle: Long, player: Int, mask: Int, hz: Double)
     private external fun save(handle: Long): ByteArray
     private external fun restore(handle: Long, bytes: ByteArray)
+    private external fun setCheats(handle: Long, codes: Array<String>)
     private external fun stats(handle: Long): String
     private external fun lastError(handle: Long): String
 
@@ -316,6 +317,15 @@ class NativeEmulator(private val activity: Activity, private val root: FrameLayo
                             }
                         }
                         "pause", "stop" -> { playing = false; releaseInputs(); releaseAudioFocus(); control(handle, action, 0.0) }
+                        "cheats" -> {
+                            require(requestedSystem == system && system != "arcade") { "当前内核无法应用金手指" }
+                            val codes = value.getJSONArray("codes")
+                            require(codes.length() <= 128) { "金手指代码过多" }
+                            val codePattern = Regex("[A-Z0-9:? -]{6,17}")
+                            setCheats(handle, Array(codes.length()) { index ->
+                                codes.getString(index).also { require(it.matches(codePattern)) { "金手指代码格式不正确" } }
+                            })
+                        }
                         "debug" -> { debug = value.optDouble("value") != 0.0 }
                         "volume", "speed", "smoothing", "scanlines", "reset" -> {
                             val number = value.optDouble("value", 0.0); require(number.isFinite())

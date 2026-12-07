@@ -1,0 +1,52 @@
+{
+  "title": "Ogre Battle - The March of the Black Queen (USA)",
+  "roms": [
+    "b766c26498d0afd63f44aefdef42642d2483b54f18d2b81a4f1d67a57f641044"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Super Nintendo Entertainment System/Ogre Battle - The March of the Black Queen (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "money",
+      "label": "金钱最大",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E157980",
+            "7E157996",
+            "7E157A98"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "one-hit",
+      "label": "一击击败敌人",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "CB3F-67AE",
+            "DD34-6DDE",
+            "DD34-6D0E"
+          ]
+        }
+      ]
+    }
+  ]
+}

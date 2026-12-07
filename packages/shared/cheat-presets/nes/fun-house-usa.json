@@ -1,0 +1,30 @@
+{
+  "title": "Fun House (USA)",
+  "roms": [
+    "5773ddbc101e14b8940bbf480a13c0dbdcc825d57bf720f526b3e1bb7f888604"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Fun House (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "07BB:09"
+          ]
+        }
+      ]
+    }
+  ]
+}

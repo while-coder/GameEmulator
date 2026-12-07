@@ -1,0 +1,130 @@
+{
+  "title": "Castlevania II - Belmont's Revenge (USA, Europe)",
+  "roms": [
+    "17570ceec1b22153604622c4412d048dd8f7ccb4626daf9ddea96de8a062dbf2"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Game Boy/Castlevania II - Belmont's Revenge (USA, Europe) (Game Genie).cht",
+    "cht/Nintendo - Game Boy/Castlevania II - Belmont's Revenge (USA, Europe) (GameShark).cht",
+    "cht/Nintendo - Game Boy/Castlevania II - Belmont's Revenge (USA, Europe).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "00F-13F"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "010408C0"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "starting-lives",
+      "label": "起始生命数（2 条）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "018-DCD-E62",
+            "EA8-E0D-081"
+          ]
+        }
+      ],
+      "hint": "开始新游戏时生效。"
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "008-59C"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "time",
+      "label": "时间不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "010982CC"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jump-in-air",
+      "label": "空中跳跃",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "872-94B-E62",
+            "C82-95B-E69",
+            "E62-96B-19E",
+            "102-97B-C41",
+            "202-98B-B39",
+            "152-99B-E67",
+            "C9D-47F-809"
+          ]
+        }
+      ]
+    }
+  ]
+}

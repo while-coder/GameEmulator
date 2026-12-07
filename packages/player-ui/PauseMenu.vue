@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-defineProps<{ busy?: boolean; message?: string }>()
-defineEmits<{ resume: []; save: []; load: []; settings: []; exit: [] }>()
+defineProps<{ busy?: boolean; message?: string; cheats?: boolean }>()
+defineEmits<{ resume: []; save: []; load: []; cheats: []; settings: []; exit: [] }>()
 const panel = ref<HTMLElement | null>(null)
 defineExpose({ panel })
 </script>
@@ -13,6 +13,7 @@ defineExpose({ panel })
       <button type="button" class="s-button" @click="$emit('save')">保存进度</button>
       <button type="button" class="s-button pause-load" @click="$emit('load')">读取进度</button>
       <button type="button" class="s-button" @click="$emit('settings')">设置</button>
+      <button v-if="cheats" type="button" class="s-button" @click="$emit('cheats')">金手指</button>
       <button type="button" class="s-button" @click="$emit('exit')">返回游戏库</button>
     </fieldset>
     <p v-if="message" role="status" class="pause-message">{{ message }}</p>

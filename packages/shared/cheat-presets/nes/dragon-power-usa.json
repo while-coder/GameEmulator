@@ -1,0 +1,30 @@
+{
+  "title": "Dragon Power (USA)",
+  "roms": [
+    "1d7d68614efef2a71dccfa0e0bf66b674d84c740f1e94f1fbff90db9fff9f1d9"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Dragon Power (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "002E:63"
+          ]
+        }
+      ]
+    }
+  ]
+}

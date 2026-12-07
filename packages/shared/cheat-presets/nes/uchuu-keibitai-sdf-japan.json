@@ -1,0 +1,48 @@
+{
+  "title": "Uchuu Keibitai SDF (Japan)",
+  "roms": [
+    "adf88f4a42fe17284daece3a419a25d74340b0c063e3f94e70a2de30b9e91fbd"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Uchuu Keibitai SDF (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "00F5:03"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "07FF:01"
+          ]
+        }
+      ]
+    }
+  ]
+}

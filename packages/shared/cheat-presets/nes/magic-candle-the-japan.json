@@ -1,0 +1,74 @@
+{
+  "title": "Magic Candle, The (Japan)",
+  "roms": [
+    "feb731214665eae340a3b5714167f0e68ea8d35436de07eff076bdeab1e68e4e"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Magic Candle, The (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "6CC1:39",
+            "6CC2:39",
+            "6CC3:39"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "magic",
+      "label": "魔法不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "6CC4:39",
+            "6CC5:39",
+            "6CC6:39"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "money",
+      "label": "金钱最大",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "6CD4:39",
+            "6CD5:39",
+            "6CD6:39",
+            "6CD7:39",
+            "6CD8:39"
+          ]
+        }
+      ]
+    }
+  ]
+}

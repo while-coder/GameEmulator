@@ -1,0 +1,30 @@
+{
+  "title": "Road Runner (USA)",
+  "roms": [
+    "919d2ec966b8c2f66a68406b0593187ba5eb0c95736db55928ddd19a414db051"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Road Runner (USA) (Game Genie).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "SZOVUUVK"
+          ]
+        }
+      ]
+    }
+  ]
+}

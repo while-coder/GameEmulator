@@ -1,0 +1,30 @@
+{
+  "title": "Fighting Road (Japan)",
+  "roms": [
+    "fe894ac467024478f6a61d31af4eb3cf7f6260e2f13d076bec3ea1b2f726f544"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Fighting Road (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "005D:A0"
+          ]
+        }
+      ]
+    }
+  ]
+}

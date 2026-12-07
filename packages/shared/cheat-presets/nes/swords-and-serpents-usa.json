@@ -1,0 +1,30 @@
+{
+  "title": "Swords and Serpents (USA)",
+  "roms": [
+    "99f939e6f62a4b89cff8449dc68e8b2861bdc3e7edfab2dd47fc23b2e8547fbb"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Swords and Serpents (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "one-hit",
+      "label": "一击击败敌人",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "PGGTST"
+          ]
+        }
+      ]
+    }
+  ]
+}

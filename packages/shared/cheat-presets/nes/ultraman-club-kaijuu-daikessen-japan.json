@@ -1,0 +1,48 @@
+{
+  "title": "Ultraman Club - Kaijuu Daikessen!! (Japan)",
+  "roms": [
+    "5ddadef5721c1fa6a51791ea4c162cfdb82f8862410ab14e7e699731d93e3672"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Ultraman Club - Kaijuu Daikessen!! (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "03E0:10"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0530:0A"
+          ]
+        }
+      ]
+    }
+  ]
+}

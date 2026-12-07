@@ -1,0 +1,85 @@
+{
+  "title": "Valkyrie no Bouken - Toki no Kagi Densetsu (Japan)",
+  "roms": [
+    "9cbf5eb4ca373489c35313a79e6ed52f80566b92cbe2b02610703186c1ecb199"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Valkyrie no Bouken - Toki no Kagi Densetsu (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "00C0:FF"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "magic",
+      "label": "魔法不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "00C2:E7",
+            "00C3:09"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "money",
+      "label": "金钱不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "00D4:09"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "max-exp",
+      "label": "经验值最大",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "00DA:09"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "title": "1943 - The Battle of Midway (USA)",
+  "roms": [
+    "2fd596ac4563b910a4d0a36d4a3658910fcfa822afd4f78bd62f73552e17ea00"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/1943 - The Battle of Midway (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "040E:60"
+          ]
+        }
+      ]
+    }
+  ]
+}

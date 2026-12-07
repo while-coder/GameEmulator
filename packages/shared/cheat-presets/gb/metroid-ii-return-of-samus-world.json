@@ -1,0 +1,108 @@
+{
+  "title": "Metroid II - Return of Samus (World)",
+  "roms": [
+    "3080bcc2eb9965de463f5f4e02f0dabbb13b060e1654a18da8b50948c10af4a6"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Game Boy/Metroid II - Return of Samus (World) (Game Genie).cht",
+    "cht/Nintendo - Game Boy/Metroid II - Return of Samus (World).cht"
+  ],
+  "presets": [
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "018784D0"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "80F-6DD-7F6"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "missiles",
+      "label": "导弹不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "00F-36B-E6E"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "no-enemies",
+      "label": "移除敌人",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "010026C4",
+            "010025C4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jump-in-air",
+      "label": "空中跳跃",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "CDD-44F-E61",
+            "98D-45F-91C",
+            "14D-46F-A26",
+            "FA4-30E-4C1",
+            "FA4-61E-4C1"
+          ]
+        }
+      ]
+    }
+  ]
+}

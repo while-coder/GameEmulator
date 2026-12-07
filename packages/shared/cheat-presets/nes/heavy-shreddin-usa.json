@@ -1,0 +1,30 @@
+{
+  "title": "Heavy Shreddin' (USA)",
+  "roms": [
+    "48acd170ba22ac9e75a78cd0d34394a76202e233ab5126a4e204ac0525132fb7"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Heavy Shreddin' (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "00BC:63"
+          ]
+        }
+      ]
+    }
+  ]
+}

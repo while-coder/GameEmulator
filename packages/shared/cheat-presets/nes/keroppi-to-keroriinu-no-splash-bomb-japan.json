@@ -1,0 +1,48 @@
+{
+  "title": "Keroppi to Keroriinu no Splash Bomb! (Japan)",
+  "roms": [
+    "65a452a0ae61d7da99f78dbf64eea31be78603f6faa3d82631d3556a2f63432b"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Keroppi to Keroriinu no Splash Bomb! (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "00CB:05"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0047:02"
+          ]
+        }
+      ]
+    }
+  ]
+}

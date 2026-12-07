@@ -1,0 +1,31 @@
+{
+  "title": "Wario Land 3 (World) (En,Ja)",
+  "roms": [
+    "b625ed03e7553cc29ebc4203d919838312fc9f9f85915f5d2eddfe14aec77406"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Game Boy Color/Wario Land 3 (World) (En,Ja).cht"
+  ],
+  "presets": [
+    {
+      "id": "jump-in-air",
+      "label": "空中跳跃",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "000-D48-7F6",
+            "1A0-D08-7F6"
+          ]
+        }
+      ]
+    }
+  ]
+}

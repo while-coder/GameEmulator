@@ -1,0 +1,31 @@
+{
+  "title": "Romance of the Three Kingdoms II (USA)",
+  "roms": [
+    "11e312691b516e5e29dade3c8ce5434df3561cc69e1aecad9c948acdfddc517a"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Romance of the Three Kingdoms II (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "money",
+      "label": "金钱最大",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "73FC:FF",
+            "73FD:FF"
+          ]
+        }
+      ]
+    }
+  ]
+}

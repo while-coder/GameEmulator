@@ -1,0 +1,48 @@
+{
+  "title": "Magnum Kikiippatsu - Empire City - 1931 (Japan)",
+  "roms": [
+    "6b289367d8150ab6b26852a081573a19de62d5c34a366b1de12a89c41154b9b0"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Magnum Kikiippatsu - Empire City - 1931 (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0053:03"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "time",
+      "label": "时间不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0059:FA"
+          ]
+        }
+      ]
+    }
+  ]
+}

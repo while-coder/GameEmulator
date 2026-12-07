@@ -1,0 +1,30 @@
+{
+  "title": "Garry Kitchen's Battletank (USA)",
+  "roms": [
+    "4c83b6150e3cde4f0e463e4d1e51b78452d72131c675d9b33df9c65cb9604a14"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Garry Kitchen's Battletank (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "00A2:00"
+          ]
+        }
+      ]
+    }
+  ]
+}

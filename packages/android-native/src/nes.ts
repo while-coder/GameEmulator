@@ -183,6 +183,12 @@ export class NativeSession {
     this.pausedPreview = undefined
     this.send('reset')
   }
+  async setCheats(codes: readonly string[]) {
+    await this.enqueue(async () => {
+      if (!this.ready || this.disposed) throw new Error('请先启动游戏')
+      await this.command('cheats', { codes })
+    })
+  }
   resumeAudio(): void {}
   setVolume(value: number): void { this.volume = Math.max(0, Math.min(1, value)); this.setAudioEnabled(this.enabled) }
   setAudioEnabled(value: boolean): void { this.enabled = value; this.send('volume', { value: value ? this.volume : 0 }) }

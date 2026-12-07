@@ -1,0 +1,30 @@
+{
+  "title": "World Boxing (Japan)",
+  "roms": [
+    "8960780f9f72e3068ce1bc09bd221ba1e2d6b2148e404d89b7902a70d446e392"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/World Boxing (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "03EA:50"
+          ]
+        }
+      ]
+    }
+  ]
+}

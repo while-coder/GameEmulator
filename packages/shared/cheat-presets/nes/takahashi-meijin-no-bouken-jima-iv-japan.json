@@ -1,0 +1,70 @@
+{
+  "title": "Takahashi Meijin no Bouken-jima IV (Japan)",
+  "roms": [
+    "9d7402da135fd1290346ccc9332836daee3a9a3cda3789999c3f86efdb5b19c2"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Takahashi Meijin no Bouken-jima IV (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "076F:01"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0080:0E"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jump-in-air",
+      "label": "空中跳跃",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "GZOXAPEI",
+            "ITKXYPYT",
+            "EYSZZPEI",
+            "PAVZLPGA",
+            "GLVZYOAE"
+          ]
+        }
+      ]
+    }
+  ]
+}

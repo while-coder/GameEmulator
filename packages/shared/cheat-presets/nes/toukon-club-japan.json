@@ -1,0 +1,30 @@
+{
+  "title": "Toukon Club (Japan)",
+  "roms": [
+    "36e0ac70e7e5923fcc76289499cceb76a075b8620b2b65786940c35f57e821d8"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Toukon Club (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "00A7:16"
+          ]
+        }
+      ]
+    }
+  ]
+}

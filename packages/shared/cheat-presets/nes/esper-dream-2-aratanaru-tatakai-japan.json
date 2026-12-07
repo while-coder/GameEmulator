@@ -1,0 +1,49 @@
+{
+  "title": "Esper Dream 2 - Aratanaru Tatakai (Japan)",
+  "roms": [
+    "9dff8bc590cf73e9063575dd77707964c69f81573bb84ecd5c13aab874db1717"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Esper Dream 2 - Aratanaru Tatakai (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "SEOSAXSX",
+            "ASOSLZEY"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "SZNIIGSA"
+          ]
+        }
+      ]
+    }
+  ]
+}

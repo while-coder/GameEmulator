@@ -1,0 +1,30 @@
+{
+  "title": "Gun-Dec (Japan)",
+  "roms": [
+    "65bf4cc380e70c801af1f6b762a8fcc19669c8a7dc23993225bdcb52f98f2eb0"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Gun-Dec (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0280:14"
+          ]
+        }
+      ]
+    }
+  ]
+}

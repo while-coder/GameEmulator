@@ -1,0 +1,50 @@
+{
+  "title": "Golden Sun - The Lost Age (USA, Europe)",
+  "roms": [
+    "4199d82f845edf3e2e92f3783bca00190b5bc102d7c8aa339b951de280b1e6cc"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Game Boy Advance/Golden Sun - The Lost Age (USA, Europe).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "42000558 07CF",
+            "00000008 014C"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "money",
+      "label": "金钱不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "82000250 E0FF",
+            "82000252 05F5"
+          ]
+        }
+      ]
+    }
+  ]
+}

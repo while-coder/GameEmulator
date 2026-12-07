@@ -1,0 +1,22 @@
+{
+  "title": "Super Mario Bros. (Europe)",
+  "roms": ["ec299b990e8bfee8ba46e3f61d63b2e1ae5b8a2e431de84e2e4bbd692dc53586"],
+  "presets": [
+    {
+      "id": "starting-lives", "label": "起始生命数", "hint": "开始新游戏时生效。",
+      "choices": [
+        { "id": "", "label": "默认", "codes": [] },
+        { "id": "5", "label": "5 条", "codes": ["906A?02:04"] },
+        { "id": "9", "label": "9 条", "codes": ["AATOZE"] },
+        { "id": "30", "label": "30 条", "codes": ["906A?02:1D"] }
+      ]
+    },
+    {
+      "id": "infinite-lives", "label": "无限生命",
+      "choices": [
+        { "id": "", "label": "关闭", "codes": [] },
+        { "id": "on", "label": "开启", "codes": ["SXIOPO"] }
+      ]
+    }
+  ]
+}

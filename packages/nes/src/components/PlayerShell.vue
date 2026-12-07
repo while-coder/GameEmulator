@@ -4,6 +4,8 @@ import { useSettingsTab } from '../../../player-ui/useSettingsTab'
 import PlayerSaveList from '../../../player-ui/PlayerSaveList.vue'
 import type { SaveListItem } from '../../../player-ui/saveList'
 import PauseMenu from '../../../player-ui/PauseMenu.vue'
+import PlayerCheats from '../../../player-ui/PlayerCheats.vue'
+import { enabledCheatCodes, readCheats } from '../../../shared/cheats'
 import LibraryLoading from '../../../player-ui/LibraryLoading.vue'
 import PlayerEntryError from '../../../player-ui/PlayerEntryError.vue'
 import { useLibraryOperation } from '../../../player-ui/useLibraryOperation'
@@ -46,9 +48,15 @@ const paused = ref(false)
 const settingsOpen = ref(false)
 const pauseOpen = ref(false)
 const savesOpen = ref(false)
+const cheatsOpen = ref(false)
 const savePanel = ref<InstanceType<typeof PlayerSaveList> | null>(null)
+const cheatPanel = ref<InstanceType<typeof PlayerCheats> | null>(null)
 const pauseMenu = ref<InstanceType<typeof PauseMenu> | null>(null)
-useRemoteNav({ container: computed(() => pauseMenu.value?.panel ?? null), active: computed(() => navEnabled.value && pauseOpen.value && !savesOpen.value && !creatingSave.value && !loading.value), autoFocus: true, priority: 10, onBack: resumeGame })
+useRemoteNav({ container: computed(() => pauseMenu.value?.panel ?? null), active: computed(() => navEnabled.value && pauseOpen.value && !savesOpen.value && !cheatsOpen.value && !creatingSave.value && !loading.value), autoFocus: true, priority: 10, onBack: resumeGame })
+function applyCheats(codes: readonly string[]) {
+  if (!screen.value) throw new Error('请先启动游戏')
+  return screen.value.applyCheats(codes)
+}
 function resumeGame() {
   if (creatingSave.value || loading.value || leaving.value) return
   paused.value = false
@@ -156,7 +164,7 @@ if (typeof window !== 'undefined') window.addEventListener('keydown', onShellKey
 const settingsTab = useSettingsTab('nes')
 
 const inputLocked = computed(
-  () => settingsOpen.value || pauseOpen.value || savesOpen.value || layoutEditing.value || leaving.value,
+  () => settingsOpen.value || pauseOpen.value || savesOpen.value || cheatsOpen.value || layoutEditing.value || leaving.value,
 )
 
 usePlaySession('nes', playingRomKey, computed(() => !!playingRomKey.value && !inputLocked.value && !paused.value && !loading.value))
@@ -188,14 +196,14 @@ async function loadRomBytes(name: string, bytes: Uint8Array, key: string, signal
   try {
     await screen.value?.loadRom(bytes, signal)
     signal?.throwIfAborted()
-    if (state) {
-      try {
-        screen.value?.pause()
-        if (!await screen.value?.applyState(state, signal)) throw new Error('读取存档失败，存档可能已损坏或与当前核心不兼容')
-      } catch (error) {
-        screen.value?.stop()
-        throw error
-      }
+    const codes = enabledCheatCodes('nes', key, readCheats('nes', key))
+    try {
+      if (state || codes.length) screen.value?.pause()
+      if (state && !await screen.value?.applyState(state, signal)) throw new Error('读取存档失败，存档可能已损坏或与当前核心不兼容')
+      if (codes.length) await applyCheats(codes)
+    } catch (error) {
+      screen.value?.stop()
+      throw error
     }
     signal?.throwIfAborted()
     playingRomKey.value = key
@@ -275,6 +283,7 @@ function onSystemAction(action: string) {
 function handleBack(): 'handled' {
   if (operation.value) { cancelOperation(); return 'handled' }
   if (savesOpen.value) { savePanel.value?.back(); return 'handled' }
+  if (cheatsOpen.value) { cheatPanel.value?.back(); return 'handled' }
   if (loading.value || leaving.value || creatingSave.value) return 'handled'
   const filter = document.querySelector<HTMLElement>('.rs-backdrop')
   if (filter) { filter.click(); return 'handled' }
@@ -338,8 +347,9 @@ onBeforeUnmount(() => {
     </main>
 
     <PlayerSaveList v-if="savesOpen" ref="savePanel" :game-name="romName" :load="loadSaves" :create="romName ? createFromList : undefined" @close="savesOpen = false" />
-    <SModal v-if="!savesOpen" v-model:show="pauseOpen" class="player-pause-modal" :title="romName || '游戏已暂停'" subtitle="游戏已暂停" width="400px" :closable="false" :mask-closable="!loading && !creatingSave && !leaving" :close-on-esc="false">
-      <PauseMenu ref="pauseMenu" :busy="loading || creatingSave || leaving" :message="saveMessage" @resume="resumeGame" @save="newSave" @load="savesOpen = true" @settings="showSettings()" @exit="leaveEmulator" />
+    <PlayerCheats v-if="cheatsOpen && romKey && romName" ref="cheatPanel" :game-name="romName" :rom="romKey" system="nes" :apply="applyCheats" @close="cheatsOpen = false" />
+    <SModal v-if="!savesOpen && !cheatsOpen" v-model:show="pauseOpen" class="player-pause-modal" :title="romName || '游戏已暂停'" subtitle="游戏已暂停" width="400px" :closable="false" :mask-closable="!loading && !creatingSave && !leaving" :close-on-esc="false">
+      <PauseMenu ref="pauseMenu" :busy="loading || creatingSave || leaving" :message="saveMessage" :cheats="!!romKey" @resume="resumeGame" @save="newSave" @load="savesOpen = true" @cheats="cheatsOpen = true" @settings="showSettings()" @exit="leaveEmulator" />
     </SModal>
     <button v-if="romName && !layoutEditing" class="play-menu-button" @click="openMenu">暂停 · Esc / 返回</button>
   </div>

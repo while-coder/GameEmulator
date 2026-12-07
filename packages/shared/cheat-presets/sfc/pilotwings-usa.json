@@ -1,0 +1,30 @@
+{
+  "title": "Pilotwings (USA)",
+  "roms": [
+    "03d0127f5de3237e22ad00de0c20763274da7b71142dde693240ac96d10983a3"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Super Nintendo Entertainment System/Pilotwings (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "time",
+      "label": "时间不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E1A-BD1C"
+          ]
+        }
+      ]
+    }
+  ]
+}

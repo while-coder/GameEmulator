@@ -1,0 +1,30 @@
+{
+  "title": "Romancia (Japan)",
+  "roms": [
+    "48762d1d4edbeef1c4e52d6f8914c1b66b65e9ee3ffe473427c7b2fc9404cfec"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Romancia (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0153:14"
+          ]
+        }
+      ]
+    }
+  ]
+}

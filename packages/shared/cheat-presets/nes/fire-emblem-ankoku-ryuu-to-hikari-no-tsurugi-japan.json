@@ -1,0 +1,48 @@
+{
+  "title": "Fire Emblem - Ankoku Ryuu to Hikari no Tsurugi (Japan)",
+  "roms": [
+    "718770a459c4c1140efcddaa78c2d44eefc32de373692d9fdfcc3a032e1f1731"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Fire Emblem - Ankoku Ryuu to Hikari no Tsurugi (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "6A93:63"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "money",
+      "label": "金钱最大",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7679:FF"
+          ]
+        }
+      ]
+    }
+  ]
+}

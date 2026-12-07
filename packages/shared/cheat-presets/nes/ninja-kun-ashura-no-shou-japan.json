@@ -1,0 +1,49 @@
+{
+  "title": "Ninja-kun - Ashura no Shou (Japan)",
+  "roms": [
+    "8ac9cf6704e945656cdaf5ec58d7195a9a22b31552f3870a3aa08fcf356815a9"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Ninja-kun - Ashura no Shou (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "00C4:03"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "time",
+      "label": "时间不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "00BA:05",
+            "00BC:05"
+          ]
+        }
+      ]
+    }
+  ]
+}

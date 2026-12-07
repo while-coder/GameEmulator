@@ -1,0 +1,48 @@
+{
+  "title": "SD Hero Soukessen - Taose! Aku no Gundan (Japan)",
+  "roms": [
+    "60074d897b21b7bb6265bdcb012f3c10a0c16ac5c9760381aa09ee0ef5b5c53f"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/SD Hero Soukessen - Taose! Aku no Gundan (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0070:20"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "higher-jump",
+      "label": "跳得更高",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "03A0:00"
+          ]
+        }
+      ]
+    }
+  ]
+}

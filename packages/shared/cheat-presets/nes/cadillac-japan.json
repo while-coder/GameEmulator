@@ -1,0 +1,30 @@
+{
+  "title": "Cadillac (Japan)",
+  "roms": [
+    "ff07a913356583dfaf4ddf463beb15cc6fbca9edef391c410a14db3524deb6cc"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Cadillac (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "money",
+      "label": "金钱不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "05B6:FF"
+          ]
+        }
+      ]
+    }
+  ]
+}

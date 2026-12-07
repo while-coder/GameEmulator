@@ -1,0 +1,30 @@
+{
+  "title": "Super Mario Advance (USA, Europe)",
+  "roms": [
+    "d29dec02caacbf449e2a93c6042258b0669542e102eb0e6fd0eb92a5411e0244"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Game Boy Advance/Super Mario Advance (USA, Europe) (Code Breaker).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "33001C76 003F"
+          ]
+        }
+      ]
+    }
+  ]
+}

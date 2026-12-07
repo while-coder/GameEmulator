@@ -1,0 +1,30 @@
+{
+  "title": "Terao no Dosukoi Oozumou (Japan)",
+  "roms": [
+    "ad9acbd9960e5453379e9a76e79cd02249aa788fbe966ef5db139d1c65da84e0"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Terao no Dosukoi Oozumou (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "money",
+      "label": "金钱不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "07F6:FF"
+          ]
+        }
+      ]
+    }
+  ]
+}

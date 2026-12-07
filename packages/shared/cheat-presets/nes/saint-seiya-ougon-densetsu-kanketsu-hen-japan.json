@@ -1,0 +1,30 @@
+{
+  "title": "Saint Seiya - Ougon Densetsu Kanketsu Hen (Japan)",
+  "roms": [
+    "6917b31d7343a9a17170e833bacdbc3b1eba3e02d11c51c0d44dbe436c9ad43a"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Saint Seiya - Ougon Densetsu Kanketsu Hen (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "05CF:20"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "title": "To the Earth (USA)",
+  "roms": [
+    "03812a7d6a9fb9327a7f7d9b2ca7e7b9370dd32fafc51db71e59c51d9c3a48d0"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/To the Earth (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "015F:DF"
+          ]
+        }
+      ]
+    }
+  ]
+}

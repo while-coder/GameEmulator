@@ -9,6 +9,7 @@ import PlayerEntryError from '../../player-ui/PlayerEntryError.vue'
 import PlayerSaveList from '../../player-ui/PlayerSaveList.vue'
 import type { SaveListItem } from '../../player-ui/saveList'
 import PauseMenu from '../../player-ui/PauseMenu.vue'
+import PlayerCheats from '../../player-ui/PlayerCheats.vue'
 import { useLibraryOperation } from '../../player-ui/useLibraryOperation'
 import { useGameCollection } from '../../player-ui/useGameCollection'
 import { usePlaySession } from '../../player-ui/usePlayHistory'
@@ -16,6 +17,7 @@ import { useRemoteNav } from '../../player-ui/useRemoteNav'
 import type { PlayerEntry } from '../../player-ui/playerEntry'
 import { useFullscreen } from '../../player-ui/useFullscreen'
 import { nextSaveLabel, type SaveKind } from '../../shared/saveSlots'
+import { enabledCheatCodes, readCheats, type CheatSystem } from '../../shared/cheats'
 import type { TouchControlLayout } from '../../player-ui/touchLayout'
 import { readTouchControl } from '../../player-ui/touchLayout'
 import { acquireGame, getGame, getState, importGame, listGames, listStates, loadCatalog, readCachedConsoleCatalog, putState, removeState, renameState, type Game, type Snapshot } from './store'
@@ -36,6 +38,18 @@ const paused = ref(false), visible = ref(!document.hidden), leaving = ref(false)
 const settingsOpen = ref(false), settingsTab = useSettingsTab(system), settingsPanel = ref<InstanceType<typeof ConsoleSettings> | null>(null)
 const savesOpen = ref(false)
 const savePanel = ref<InstanceType<typeof PlayerSaveList> | null>(null)
+const cheatsOpen = ref(false)
+const cheatPanel = ref<InstanceType<typeof PlayerCheats> | null>(null)
+function cheatSystem(fileName: string): CheatSystem | undefined {
+  if (system === 'sfc') return 'sfc'
+  if (system === 'gba') return /\.(gb|gbc)$/i.test(fileName) ? 'gb' : 'gba'
+}
+const currentCheatSystem = computed(() => current.value && runner.value?.setCheats ? cheatSystem(current.value.fileName) : undefined)
+function applyCheats(codes: readonly string[]) {
+  const active = runner.value
+  if (!active?.setCheats) throw new Error('当前内核无法应用金手指')
+  return active.setCheats(codes)
+}
 const error = ref(''), message = ref('')
 const busyAction = ref(false), editingLayout = ref(false), layoutDraft = ref<Layout>()
 const catalog = ref<Game[]>([]), downloaded = ref<Game[]>([])
@@ -69,13 +83,13 @@ try {
 } catch { /* Use defaults if storage is unavailable or damaged. */ }
 watch(settings, value => { try { localStorage.setItem(settingsKey, JSON.stringify(value)) } catch { error.value = '设置无法保存，请检查设备存储空间' } }, { deep: true })
 const busy = computed(() => !!operation.value || busyAction.value || leaving.value)
-const playing = computed(() => !!current.value && !paused.value && !settingsOpen.value && !savesOpen.value && !editingLayout.value && !busy.value && visible.value)
+const playing = computed(() => !!current.value && !paused.value && !settingsOpen.value && !savesOpen.value && !cheatsOpen.value && !editingLayout.value && !busy.value && visible.value)
 usePlaySession(system, computed(() => current.value?.hash ?? null), playing)
 const aspect = computed(() => settings.aspect === 'auto' ? (current.value ? gameAspect(system, current.value.fileName) : config.aspect) : Number(settings.aspect.split(':')[0]) / Number(settings.aspect.split(':')[1]))
 const touchVisible = computed(() => settings.touch === 'always' || settings.touch === 'auto' && !document.documentElement.classList.contains('android-tv') && matchMedia('(pointer: coarse)').matches)
 const known = computed(() => [...new Map([...collection.games.value, ...downloaded.value, ...catalog.value].map(game => [game.hash, game])).values()])
 const states = ref<Snapshot[]>([])
-const pauseOpen = computed({ get: () => !!current.value && paused.value && !settingsOpen.value && !savesOpen.value && !editingLayout.value, set: value => { if (!value && !busy.value) paused.value = false } })
+const pauseOpen = computed({ get: () => !!current.value && paused.value && !settingsOpen.value && !savesOpen.value && !cheatsOpen.value && !editingLayout.value, set: value => { if (!value && !busy.value) paused.value = false } })
 let messageTimer: ReturnType<typeof setTimeout> | undefined, batteryTimer: ReturnType<typeof setInterval> | undefined
 let disposed = false, raf = 0
 function notify(text: string) { message.value = text; clearTimeout(messageTimer); messageTimer = setTimeout(() => { message.value = '' }, 3500) }
@@ -129,8 +143,13 @@ async function launch(entry: Game, resolve?: (signal: AbortSignal) => Promise<Ga
         await next.load(saved, signal)
         signal.throwIfAborted()
         if (snapshot) await next.restore(snapshot.data, signal)
+        const format = cheatSystem(saved.fileName)
+        if (format && next.setCheats) {
+          const codes = enabledCheatCodes(format, saved.hash, readCheats(format, saved.hash))
+          if (codes.length) await next.setCheats(codes)
+        }
         signal.throwIfAborted()
-        current.value = game; paused.value = false; next.setMuted(settings.muted); next.setSmoothing?.(settings.smoothing)
+        current.value = { ...game, fileName: saved.fileName }; paused.value = false; next.setMuted(settings.muted); next.setSmoothing?.(settings.smoothing)
       } catch (reason) { await next.dispose(); runner.value = null; throw reason }
     })
   } catch (reason) {
@@ -260,6 +279,7 @@ watch(settingsOpen, open => {
 function back() {
   if (operation.value) { cancelOperation(); return }
   if (savesOpen.value) { savePanel.value?.back(); return }
+  if (cheatsOpen.value) { cheatPanel.value?.back(); return }
   if (busy.value) return
   const selectBackdrop = document.querySelector<HTMLElement>('.rs-backdrop')
   if (selectBackdrop) { selectBackdrop.click(); return }
@@ -278,7 +298,7 @@ function keydown(event: KeyboardEvent) {
   if ((event.target as HTMLElement)?.matches('input,textarea,[contenteditable="true"]')) return
   if (event.code === 'Escape' || event.code === 'BrowserBack') { event.preventDefault(); if (!event.repeat) back(); return }
   if (event.code === 'F11') { event.preventDefault(); if (!event.repeat) void fullscreen.toggle(); return }
-  if (!current.value || busy.value || settingsOpen.value || savesOpen.value || editingLayout.value) return
+  if (!current.value || busy.value || settingsOpen.value || savesOpen.value || cheatsOpen.value || editingLayout.value) return
   if (event.code === 'F8' || event.ctrlKey && event.code === 'KeyS') { event.preventDefault(); if (!event.repeat) void save('quick'); return }
   if (event.code === 'F9') { event.preventDefault(); if (!event.repeat) void quickLoad(); return }
   if (!playing.value) return
@@ -341,7 +361,8 @@ onBeforeUnmount(() => {
       <TouchControls v-if="(current || editingLayout) && (touchVisible || editingLayout) && (playing || editingLayout)" :actions="config.actions" :psp="system === 'psp'" :editing="editingLayout" :layout="layoutDraft ?? settings.touchLayout" @input="(action, down) => input('touch', 0, action, down)" @analog="touchAnalog" />
     </section>
     <PlayerSaveList v-if="savesOpen" ref="savePanel" :game-name="current?.name" :load="loadSaves" :create="current ? createFromList : undefined" @close="savesOpen = false" />
-    <SModal v-model:show="pauseOpen" class="player-pause-modal" :title="current?.name || '游戏已暂停'" subtitle="游戏已暂停" width="400px" :closable="false" :mask-closable="!busy" :close-on-esc="false"><div ref="pausePanel" class="console-pause-overlay"><PauseMenu :busy="busy" :message="error || message" @resume="paused = false" @save="save()" @load="savesOpen = true" @settings="showSettings()" @exit="leave" /></div></SModal>
+    <PlayerCheats v-if="cheatsOpen && current && currentCheatSystem" ref="cheatPanel" :game-name="current.name" :rom="current.hash" :system="currentCheatSystem" :apply="applyCheats" @close="cheatsOpen = false" />
+    <SModal v-model:show="pauseOpen" class="player-pause-modal" :title="current?.name || '游戏已暂停'" subtitle="游戏已暂停" width="400px" :closable="false" :mask-closable="!busy" :close-on-esc="false"><div ref="pausePanel" class="console-pause-overlay"><PauseMenu :busy="busy" :message="error || message" :cheats="!!currentCheatSystem" @resume="paused = false" @save="save()" @load="savesOpen = true" @cheats="cheatsOpen = true" @settings="showSettings()" @exit="leave" /></div></SModal>
     <div v-if="current && (error || message) && !settingsOpen && !pauseOpen" class="console-notice" :role="error ? 'alert' : 'status'"><span>{{ error || message }}</span><SButton v-if="error" aria-label="关闭提示" @click="error = ''">×</SButton></div>
     <LibraryLoading v-if="operation" :name="operation.name" :action="operation.action" :progress="progress" :cancelling="cancelling" @cancel="cancelOperation" />
     <ConsoleSettings ref="settingsPanel" v-model:show="settingsOpen" v-model:tab="settingsTab" :system="system" :settings="settings"

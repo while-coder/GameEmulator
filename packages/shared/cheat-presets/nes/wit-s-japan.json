@@ -1,0 +1,49 @@
+{
+  "title": "Wit's (Japan)",
+  "roms": [
+    "f9a833e14191bcb34fe3aaf0ce6475a8a8025aec4778e409146eb19474dc4c17"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Wit's (Japan) (Game Genie).cht",
+    "cht/Nintendo - Nintendo Entertainment System/Wit's (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "SUXIXNVS"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "040C:01"
+          ]
+        }
+      ]
+    }
+  ]
+}

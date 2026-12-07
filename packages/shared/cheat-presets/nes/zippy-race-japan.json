@@ -1,0 +1,31 @@
+{
+  "title": "Zippy Race (Japan)",
+  "roms": [
+    "ff9ccf26902995b0bb4b1695bca6b60a1990cf6fb5198176d7d96b9f54d91859"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Zippy Race (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "AESPOTEA",
+            "AEEOOTXA"
+          ]
+        }
+      ]
+    }
+  ]
+}

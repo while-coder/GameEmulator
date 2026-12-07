@@ -1,0 +1,31 @@
+{
+  "title": "Daiku no Gen-san (Japan)",
+  "roms": [
+    "57a62232b89d9d277099fc7734cb17f53463dc011d948e990c571ed94784a12a",
+    "b0ab0045faa142798a6f20058b6b7db76ee52f3d5e8d4c928181a8d5d6e57e80"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Daiku no Gen-san (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "time",
+      "label": "时间不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0123:09"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "title": "Meikyuu no Tatsujin - Daimeiro (Japan)",
+  "roms": [
+    "77441af7cbb6913b1f2d6fd17694bb267bbdebbb294db3c29ae8d830aaaadcc3"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Meikyuu no Tatsujin - Daimeiro (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "bombs",
+      "label": "炸弹不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0050:09"
+          ]
+        }
+      ]
+    }
+  ]
+}

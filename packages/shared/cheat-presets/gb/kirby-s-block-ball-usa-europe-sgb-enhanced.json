@@ -1,0 +1,30 @@
+{
+  "title": "Kirby's Block Ball (USA, Europe) (SGB Enhanced)",
+  "roms": [
+    "0b5f1ddb0b40b34735c1adf42b46651526d1e55c14c13969659cf04fc2173e16"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Game Boy/Kirby's Block Ball (USA, Europe) (SGB Enhanced).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "008-D5B-E6E"
+          ]
+        }
+      ]
+    }
+  ]
+}

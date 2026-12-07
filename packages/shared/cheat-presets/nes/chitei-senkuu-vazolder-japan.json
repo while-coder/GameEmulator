@@ -1,0 +1,48 @@
+{
+  "title": "Chitei Senkuu Vazolder (Japan)",
+  "roms": [
+    "031312b725d9754d57a92661dd89cfac6ad896d4bb23fc09254f792be6eb2d04"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Chitei Senkuu Vazolder (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "EIVOIYEY"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "SXNKPTSA"
+          ]
+        }
+      ]
+    }
+  ]
+}

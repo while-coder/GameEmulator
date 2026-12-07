@@ -1,0 +1,30 @@
+{
+  "title": "Harvest Moon - More Friends of Mineral Town (USA)",
+  "roms": [
+    "e754155f92b4809d9f63765592d415f16497d290189cfe1267ea9571a6e14d8e"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Game Boy Advance/Harvest Moon - More Friends of Mineral Town (USA) (Code Breaker).cht"
+  ],
+  "presets": [
+    {
+      "id": "money",
+      "label": "金钱不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "82004090 FFFF"
+          ]
+        }
+      ]
+    }
+  ]
+}

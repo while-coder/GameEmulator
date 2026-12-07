@@ -1,0 +1,30 @@
+{
+  "title": "Eliminator Boat Duel (USA)",
+  "roms": [
+    "9820714c84278565d52140a07a7efabf815b1e61e1c3066afd3a4dff2e2b68d6"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Eliminator Boat Duel (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "money-p1",
+      "label": "金钱不减（玩家 1）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0456:FF"
+          ]
+        }
+      ]
+    }
+  ]
+}

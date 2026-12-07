@@ -1,0 +1,48 @@
+{
+  "title": "Bionic Commando - Elite Forces (USA, Australia)",
+  "roms": [
+    "209eb947d0c5104264308a3bc769df48c77b13be1711daff8d51000bc98e4d76"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Game Boy Color/Bionic Commando - Elite Forces (USA, Australia).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0109CAC2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0103B8C2"
+          ]
+        }
+      ]
+    }
+  ]
+}

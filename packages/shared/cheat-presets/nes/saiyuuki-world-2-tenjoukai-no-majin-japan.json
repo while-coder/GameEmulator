@@ -1,0 +1,30 @@
+{
+  "title": "Saiyuuki World 2 - Tenjoukai no Majin (Japan)",
+  "roms": [
+    "50b240a3d75af5e2f9efa918f7bb6f3c81d71a7f8932276049a63945a6abffea"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Saiyuuki World 2 - Tenjoukai no Majin (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0035:0C"
+          ]
+        }
+      ]
+    }
+  ]
+}

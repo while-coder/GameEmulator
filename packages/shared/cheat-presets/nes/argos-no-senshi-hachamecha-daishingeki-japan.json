@@ -1,0 +1,30 @@
+{
+  "title": "Argos no Senshi - Hachamecha Daishingeki (Japan)",
+  "roms": [
+    "3b4aa8f6e34d1eb159df737222df1dda0609f1b5ead0dbf090b89023f24f3abb"
+  ],
+  "libretroRevision": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Argos no Senshi - Hachamecha Daishingeki (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "00CB:06"
+          ]
+        }
+      ]
+    }
+  ]
+}
