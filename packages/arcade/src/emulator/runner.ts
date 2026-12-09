@@ -1,8 +1,11 @@
 /// <reference path="../env.d.ts" />
 import { Nostalgist } from 'nostalgist'
 import { RetroArchStateLoader } from '../../../shared/retroArchState'
+import { arcadeWasmSaveBuild, fbneoArcadeSaveBuild } from '../../../shared/saveBuilds'
 import coreJs from '../assets/cores/fbalpha2012_libretro.js?url'
 import coreWasm from '../assets/cores/fbalpha2012_libretro.wasm?url'
+import fbneoJs from '../assets/cores/fbneo_libretro.js?url'
+import fbneoWasm from '../assets/cores/fbneo_libretro.wasm?url'
 import { ACTIONS, type Action } from './settings'
 import type { Archive } from '../store/library'
 type Instance = Awaited<ReturnType<typeof Nostalgist.prepare>>
@@ -51,6 +54,10 @@ export class ArcadeRunner {
   get aspectRatio() { return this.rotation%2 ? 1/this.geometryAspect : this.geometryAspect }
   async load(game: Archive, dependencies: Archive[]): Promise<void> {
     this.dispose()
+    const useFbneo = arcadeWasmSaveBuild(game.hash) === fbneoArcadeSaveBuild
+    const core = useFbneo
+      ? { name: 'fbneo', js: fbneoJs, wasm: fbneoWasm }
+      : { name: 'fbalpha2012', js: coreJs, wasm: coreWasm }
     const generation=++this.generation
     const abort=new AbortController();this.abort=abort
     let diagnostic=''
@@ -73,13 +80,13 @@ export class ArcadeRunner {
     }
     try {
       const instance=await Nostalgist.prepare({
-        element:this.canvas,core:'fbalpha2012',signal:abort.signal,
+        element:this.canvas,core:core.name,signal:abort.signal,
         rom:[game,...dependencies].map(file=>({fileName:file.name,fileContent:file.file})),
         bios:dependencies.map(file=>({fileName:file.name,fileContent:file.file})),
-        resolveCoreJs:()=>coreJs,resolveCoreWasm:()=>coreWasm,
+        resolveCoreJs:()=>core.js,resolveCoreWasm:()=>core.wasm,
         respondToGlobalEvents:false,
         retroarchConfig:{...inputConfig,video_aspect_ratio_auto:true,video_scale_integer:false,log_verbosity:true,frontend_log_level:0,libretro_log_level:2},
-        retroarchCoreConfig:{fbalpha2012_neogeo_mode:'MVS',fbalpha2012_aspect:'DAR'},
+        retroarchCoreConfig:useFbneo?undefined:{fbalpha2012_neogeo_mode:'MVS',fbalpha2012_aspect:'DAR'},
         emscriptenModule,
       })
       if(generation!==this.generation){instance.exit({removeCanvas:false});return}
@@ -99,7 +106,7 @@ export class ArcadeRunner {
       this.dispose()
       const detail=error instanceof Error?error.message:String(error)
       console.error('[Arcade] 核心启动失败',diagnostic,error)
-      const hint=failed?'请确认游戏包为目录对应的 FBA 0.2.97.29 版本。':`${phase}失败。`
+      const hint=failed?'请确认游戏包及其依赖与目录记录一致。':`${phase}失败。`
       throw new Error(`无法启动 ${game.name}。${hint}${detail?` (${detail.slice(0,180)})`:''}`)
     }
   }

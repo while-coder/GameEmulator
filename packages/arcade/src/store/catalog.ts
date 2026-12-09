@@ -25,7 +25,9 @@ export interface ArcadeCatalog {
   dependency_files: CatalogFile[]
 }
 
-export const DEFAULT_CATALOG_URLS = [
+const defaultCatalogUrl = 'https://raw.githubusercontent.com/while-coder/arcade-roms-unified/main/catalog.json'
+export const DEFAULT_CATALOG_URLS = [defaultCatalogUrl]
+const previousCatalogCacheKeys = [
   'https://raw.githubusercontent.com/while-coder/arcade-roms/main/catalog.json',
   'https://raw.githubusercontent.com/while-coder/neogeo-roms/main/catalog.json',
 ]
@@ -76,11 +78,25 @@ function parseCatalog(value: unknown, source: string): ArcadeCatalog {
   return catalog
 }
 
-async function readCachedCatalog(url: string): Promise<ArcadeCatalog | undefined> {
+async function readCachedCatalogEntry(url: string): Promise<ArcadeCatalog | undefined> {
   try {
     const cached = await getCachedCatalog(url)
     if (cached) return parseCatalog(cached.catalog, url)
   } catch { /* A bad cache entry must not block a network refresh. */ }
+}
+
+async function readCachedCatalog(url: string): Promise<ArcadeCatalog | undefined> {
+  const cached = await readCachedCatalogEntry(url)
+  if (cached || url !== defaultCatalogUrl) return cached
+
+  const previous = (await Promise.all(previousCatalogCacheKeys.map(readCachedCatalogEntry)))
+    .filter(catalog => catalog !== undefined)
+  if (!previous.length) return
+
+  return {
+    games: previous.flatMap(catalog => catalog.games),
+    dependency_files: previous.flatMap(catalog => catalog.dependency_files),
+  }
 }
 
 export async function readCachedArcadeCatalogs(): Promise<ArcadeCatalog[]> {

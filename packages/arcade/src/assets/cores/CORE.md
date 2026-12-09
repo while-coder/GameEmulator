@@ -18,3 +18,17 @@ a19485f4060a3473c0229bd2bd4b68d5e13c1ecae65bb91728f7eaec3337afdb  fbalpha2012_li
 Keep JS and WASM from the same archive. A core upgrade can invalidate snapshots: update CORE_BUILD in store/library.ts when upgrading. The binary assets are bundled and available offline; launching never fetches an unpinned core or a ZIP extraction library from a CDN.
 
 FB Alpha's non-commercial license and RetroArch's GPLv3 text are included verbatim and also displayed in the arcade settings. No game ROMs or BIOS images are included.
+
+## FinalBurn Neo
+
+The verified Knights of Valour Super Heroes V104 ROM (`kovsh.zip`) uses this core in the WASM player because the FB Alpha 2012 build stalls during boot. The PWA caches the FBNeo WASM when first requested. The core has its own snapshot identity in `packages/shared/saveBuilds.ts`.
+
+- Pinned archive: https://raw.githubusercontent.com/arianrhodsandlot/retroarch-emscripten-build/v1.22.2/retroarch/fbneo_libretro.zip
+- Core source and license: https://github.com/finalburnneo/FBNeo
+
+SHA-256 of extracted files:
+
+```
+cd8e329caa68e7125b1f70ff91129f97b2935745f5fbaa31ba4e3ab1bccd4697  fbneo_libretro.js
+7ad627b58de8832dbceb9c9b92c18e5ee198b87eb3ada95f4ac1aaa80755ef23  fbneo_libretro.wasm
+```

@@ -1,7 +1,7 @@
 import { deleteSaveStateByKey, listSaveStates, renameSaveState } from '../../../nes/src/store/saveState'
 import { listSnapshots, removeSnapshot, renameSnapshot } from '../../../arcade/src/store/library'
 import { listStates, removeState, renameState } from '../../../console/src/store'
-import { nativeSaveBuilds, wasmSaveBuilds } from '../../../shared/saveBuilds'
+import { arcadeWasmSaveBuild, nativeSaveBuilds, wasmSaveBuilds } from '../../../shared/saveBuilds'
 import { saveKindOf } from '../../../shared/saveSlots'
 import type { GameSystem } from '../../../shared/playHistory'
 import type { SaveListItem } from '../../../player-ui/saveList'
@@ -20,11 +20,12 @@ export async function loadLobbySaves(system: GameSystem, gameKey: string, native
     }))
   }
   if (system === 'arcade') {
+    const arcadeBuild = native ? nativeSaveBuilds.arcade : arcadeWasmSaveBuild(gameKey)
     return (await listSnapshots()).filter(record => record.gameHash === gameKey.toLowerCase()).map(record => ({
       ...record,
       label: record.label?.trim() || (saveKindOf(record) === 'quick' ? '快速存档' : record.gameName),
       kind: saveKindOf(record),
-      compatible: record.coreBuild === build,
+      compatible: record.coreBuild === arcadeBuild,
       restore: () => play(record.key),
       rename: label => renameSnapshot(record.key, label),
       remove: () => removeSnapshot(record.key),

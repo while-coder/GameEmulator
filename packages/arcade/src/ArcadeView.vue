@@ -12,6 +12,7 @@ import type { PlayerEntry } from '../../player-ui/playerEntry'
 import { nextSaveLabel, type SaveKind } from '../../shared/saveSlots'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import fbaLicense from './assets/cores/FBA-LICENSE.txt?raw'
+import fbneoLicense from './assets/cores/FBNEO-LICENSE.txt?raw'
 import retroarchLicense from './assets/cores/RETROARCH-COPYING.txt?raw'
 import SModal from '@qingfeng346/ui-kit/components/SModal.vue'
 import SButton from '@qingfeng346/ui-kit/components/button/SButton.vue'
@@ -22,7 +23,8 @@ import RemoteSelect from '../../player-ui/RemoteSelect.vue'
 import { findCachedCatalogGame, findCatalogGame } from './store/catalog'
 import { createArcadeRunner, type ArcadeRunnerApi } from './emulator/runner'
 import { ACTIONS, bindKey, defaultKeymap, keyLabel, settings, type Action, type TouchLayout } from './emulator/settings'
-import { CORE_BUILD, bundleKey, getSnapshot, listArchives, listSnapshots, putSnapshot, createSnapshot, renameSnapshot, saveKindOf, snapshotBundleKey, removeSnapshot, type Archive, type Snapshot } from './store/library'
+import { arcadeWasmSaveBuild } from '../../shared/saveBuilds'
+import { bundleKey, getSnapshot, listArchives, listSnapshots, putSnapshot, createSnapshot, renameSnapshot, saveKindOf, snapshotBundleKey, removeSnapshot, type Archive, type Snapshot } from './store/library'
 import { prepareCatalogGame, type DependencyProgress } from './store/dependencies'
 import { useArcadeInput } from './composables/useArcadeInput'
 import { useFullscreen } from './composables/useFullscreen'
@@ -38,8 +40,6 @@ const root=ref<HTMLElement|null>(null)
 const fullscreenRoot=computed(()=>root.value?.ownerDocument.documentElement??null)
 const fullscreen=useFullscreen(fullscreenRoot)
 const runner=shallowRef<ArcadeRunnerApi|null>(null)
-const coreBuild=()=>runner.value?.coreBuild??CORE_BUILD
-const currentBundle=(game:Archive, dependencies:Archive[])=>bundleKey(game,dependencies,coreBuild())
 const menuOpen=ref(false),busy=ref(false),leaving=ref(false)
 const playbackFailed=ref(false)
 const {operation,cancelling,cancelOperation,runOperation}=useLibraryOperation()
@@ -69,6 +69,8 @@ const currentGameName=computed(()=>current.value?(current.value.displayName||cur
 const snapshotGameName=(snapshot:Snapshot)=>archives.value.find(game=>game.hash.toLowerCase()===snapshot.gameHash.toLowerCase())?.displayName||snapshot.gameName.replace(/\.zip$/i,'')
 const snapshotName=(snapshot:Snapshot)=>snapshot.label?.trim()||snapshotGameName(snapshot)
 const current=shallowRef<Archive|null>(null)
+const coreBuild=(gameHash=current.value?.hash)=>runner.value?.coreBuild??arcadeWasmSaveBuild(gameHash)
+const currentBundle=(game:Archive, dependencies:Archive[])=>bundleKey(game,dependencies,coreBuild(game.hash))
 const currentDependencies=shallowRef<Archive[]>([])
 const loaded=computed(()=>!!current.value&&!!runner.value?.loaded)
 const enabled=computed(()=>loaded.value&&!playbackFailed.value&&!menuOpen.value&&!pauseOpen.value&&!savesOpen.value&&!layoutEditing.value&&!busy.value&&!leaving.value)
@@ -92,7 +94,7 @@ async function task(action:()=>Promise<void>){
 }
 async function refresh(){[archives.value,snapshots.value]=await Promise.all([listArchives(),listSnapshots()])}
 function checkSnapshot(snapshot: Snapshot, game: Archive, dependencies: Archive[]) {
-  if (snapshot.coreBuild !== coreBuild()) throw new Error('此存档不属于当前街机核心版本，原存档已保留')
+  if (snapshot.coreBuild !== coreBuild(game.hash)) throw new Error('此存档不属于当前街机核心版本，原存档已保留')
   if (snapshotBundleKey(snapshot) !== currentBundle(game, dependencies)) {
     throw new Error('存档所需的依赖版本与当前游戏不一致')
   }
@@ -153,7 +155,7 @@ async function launchGame(entry: Extract<PlayerEntry, { kind: 'play' }>) {
       const key = entry.key.toLowerCase()
       const snapshot = entry.saveKey ? await getSnapshot(entry.saveKey) : undefined
       if (entry.saveKey && (!snapshot || snapshot.gameHash !== key)) throw new Error('找不到此游戏的指定存档')
-      if (snapshot && snapshot.coreBuild !== coreBuild()) throw new Error('此存档属于其他内核版本，已保留原存档')
+      if (snapshot && snapshot.coreBuild !== coreBuild(key)) throw new Error('此存档属于其他内核版本，已保留原存档')
       const match = await findCachedCatalogGame(key) ?? await findCatalogGame(key, signal)
       signal.throwIfAborted()
       if (!match) throw new Error('找不到游戏目录和依赖，请回大厅刷新后重试')
@@ -387,7 +389,7 @@ const PAD_LABELS:Record<number,string>={0:'A / ×',1:'B / ○',2:'X / □',3:'Y 
           </section>
           <section v-else class="display-page settings-card">
             <label class="row">触屏手柄<RemoteSelect v-model="settings.touch" popup-class="player-settings-options" :options="[{value:'auto',label:'默认（桌面隐藏，移动端显示）'},{value:'always',label:'显示'},{value:'never',label:'隐藏'}]" /></label>
-            <details class="core-licenses"><summary tabindex="0">开源许可</summary><h4>FB Alpha 2012</h4><pre>{{fbaLicense}}</pre><h4>RetroArch</h4><pre>{{retroarchLicense}}</pre></details>
+            <details class="core-licenses"><summary tabindex="0">开源许可</summary><h4>FB Alpha 2012</h4><pre>{{fbaLicense}}</pre><h4>FinalBurn Neo</h4><pre>{{fbneoLicense}}</pre><h4>RetroArch</h4><pre>{{retroarchLicense}}</pre></details>
           </section>
         </fieldset>
         <SHint v-if="tab==='keys'" class="player-settings-hint">点击「菜单」暂停游戏，可继续游戏或进入设置；点击「快存」快速存档。</SHint>
