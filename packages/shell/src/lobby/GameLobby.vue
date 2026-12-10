@@ -83,6 +83,13 @@ const loading = computed(() => searchOpen.value || onlineTab.value
   ? relevantSources.value.some(source => source.loading.value)
   : selectedTab.value === 'mine' && sources.some(source => source.localLoading.value))
 const failures = computed(() => relevantSources.value.filter(source => source.failed.value))
+const refreshSources = computed(() => sources.filter(source =>
+  source.hasOnlineSource && (!onlineTab.value || source.platform.value === onlineTab.value.value),
+))
+const refreshing = ref(false)
+const refreshDisabled = computed(() => busy.value || refreshing.value || refreshSources.value.some(source => source.loading.value))
+const refreshStatus = ref('')
+watch(selectedTab, () => { refreshStatus.value = '' })
 const hasQuery = computed(() => searchQuery.value.trim().length > 0)
 const filtered = computed(() => {
   let list: LobbyGame[]
@@ -342,6 +349,23 @@ function retry() {
   for (const source of failures.value) void source.load(true)
 }
 
+async function refreshCatalogs() {
+  if (refreshDisabled.value) return
+  const tab = selectedTab.value
+  const targets = refreshSources.value
+  refreshing.value = true
+  refreshStatus.value = ''
+  try {
+    await Promise.all(targets.map(source => source.load(true)))
+    if (selectedTab.value !== tab) return
+    const failed = targets.filter(source => source.failed.value)
+    if (!failed.length) refreshStatus.value = '游戏目录已刷新'
+    else if (!onlineTab.value) refreshStatus.value = `${failed.map(source => source.platform.label).join('、')}目录刷新失败`
+  } finally {
+    refreshing.value = false
+  }
+}
+
 useRemoteNav({
   container: root,
   active: computed(() => props.active && !busy.value && !saveGame.value && !releaseModal.value),
@@ -368,6 +392,8 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
       <h1>{{ aboutOpen ? '关于' : settingsOpen ? '设置' : searchOpen ? '搜索游戏' : '游戏大厅' }}</h1>
       <div v-if="!settingsOpen && !searchOpen" class="lobby-header-actions">
         <button type="button" data-lobby-focus="search" @click="openSearch"><span class="search-icon" aria-hidden="true"></span>搜索</button>
+        <button type="button" data-lobby-focus="refresh" aria-label="刷新游戏目录" :aria-disabled="refreshDisabled" :aria-busy="refreshing"
+          @click="refreshCatalogs">{{ refreshing ? '刷新中' : '刷新' }}</button>
         <button type="button" data-lobby-focus="settings" @click="openSettings">设置</button>
       </div>
     </header>
@@ -453,6 +479,7 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
         <section class="lobby-tab-content" :id="searchOpen ? undefined : 'lobby-tab-content'"
           :role="searchOpen ? 'region' : 'tabpanel'" :aria-labelledby="searchOpen ? 'lobby-results-title' : `lobby-tab-${selectedTab}`">
           <h2 v-if="searchOpen" id="lobby-results-title">搜索结果</h2>
+          <p v-if="refreshStatus && !searchOpen && !failures.length" class="lobby-refresh-status" role="status">{{ refreshStatus }}</p>
           <div v-if="(!searchOpen || hasQuery) && failures.length" class="lobby-status">
             <span>{{ failures.map(source => source.platform.label).join('、') }}目录刷新失败{{ failures.every(source => source.hasOnlineCatalog.value) ? '，正在显示上次的目录' : '' }}</span>
             <button type="button" @click="retry">重试</button>
@@ -591,6 +618,9 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
   background: currentColor;
 }
 .game-lobby button:disabled { opacity: .45; cursor: default; }
+.lobby-header-actions button[aria-disabled="true"] { opacity: .55; cursor: default; }
+.lobby-header-actions button { white-space: nowrap; }
+.lobby-refresh-status { margin: 0 5px 4px; color: var(--lobby-muted); font-size: .9em; }
 .lobby-platforms {
   flex-wrap: wrap;
   gap: 5px;

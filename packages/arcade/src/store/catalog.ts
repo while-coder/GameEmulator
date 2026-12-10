@@ -1,5 +1,5 @@
 import { getCachedCatalog, putCachedCatalog } from './library'
-import { catalogDownloadBase } from '../../../shared/romUrl'
+import { catalogDownloadBase, catalogRequestUrl } from '../../../shared/romUrl'
 
 export interface CatalogFile {
   file_name: string
@@ -104,7 +104,7 @@ export async function readCachedArcadeCatalogs(): Promise<ArcadeCatalog[]> {
   return catalogs.filter(catalog => catalog !== undefined)
 }
 
-async function readCatalog(url: string, signal?: AbortSignal): Promise<CatalogResult> {
+async function readCatalog(url: string, signal?: AbortSignal, refresh = false): Promise<CatalogResult> {
   signal?.throwIfAborted()
   const cached = await readCachedCatalog(url)
   const abort = new AbortController()
@@ -114,7 +114,7 @@ async function readCatalog(url: string, signal?: AbortSignal): Promise<CatalogRe
   try {
     signal?.throwIfAborted()
     if (navigator.onLine === false) throw new Error('当前处于离线状态')
-    const response = await fetch(url, { cache: 'no-store', signal: abort.signal })
+    const response = await fetch(catalogRequestUrl(url, refresh), { cache: 'no-store', signal: abort.signal })
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
     const catalog = parseCatalog(await response.json(), url)
     signal?.throwIfAborted()
@@ -134,11 +134,11 @@ async function readCatalog(url: string, signal?: AbortSignal): Promise<CatalogRe
   }
 }
 
-function loadCatalog(source: string, signal?: AbortSignal): Promise<CatalogResult> {
+function loadCatalog(source: string, signal?: AbortSignal, refresh = false): Promise<CatalogResult> {
   const url = remoteUrl(source)
   let loading = loadedCatalogs.get(url)
-  if (!loading) {
-    loading = readCatalog(url, signal).catch(error => {
+  if (!loading || refresh) {
+    loading = readCatalog(url, signal, refresh).catch(error => {
       if (loadedCatalogs.get(url) === loading) loadedCatalogs.delete(url)
       throw error
     })
@@ -148,8 +148,7 @@ function loadCatalog(source: string, signal?: AbortSignal): Promise<CatalogResul
 }
 
 export async function loadCatalogs(signal?: AbortSignal, refresh = false): Promise<{ catalogs: ArcadeCatalog[]; errors: string[]; fresh: number; bySource: Record<string, ArcadeCatalog> }> {
-  if (refresh) for (const url of catalogUrls) loadedCatalogs.delete(remoteUrl(url))
-  const results = await Promise.allSettled(catalogUrls.map(url => loadCatalog(url, signal)))
+  const results = await Promise.allSettled(catalogUrls.map(url => loadCatalog(url, signal, refresh)))
   signal?.throwIfAborted()
   return {
     catalogs: results.flatMap(result => result.status === 'fulfilled' ? [result.value.catalog] : []),

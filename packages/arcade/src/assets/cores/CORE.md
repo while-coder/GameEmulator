@@ -21,7 +21,7 @@ FB Alpha's non-commercial license and RetroArch's GPLv3 text are included verbat
 
 ## FinalBurn Neo
 
-The verified Knights of Valour Super Heroes V104 ROM (`kovsh.zip`) uses this core in the WASM player because the FB Alpha 2012 build stalls during boot. The PWA caches the FBNeo WASM when first requested. The core has its own snapshot identity in `packages/shared/saveBuilds.ts`.
+The WASM player selects this core for the verified Knights of Valour 2 V107 ROM (`kov2.zip`) and Knights of Valour Super Heroes V104 ROM (`kovsh.zip`) by SHA-256. These sets can stall during boot on FB Alpha 2012. The PWA caches the FBNeo WASM when first requested. The core has its own snapshot identity in `packages/shared/saveBuilds.ts`.
 
 - Pinned archive: https://raw.githubusercontent.com/arianrhodsandlot/retroarch-emscripten-build/v1.22.2/retroarch/fbneo_libretro.zip
 - Core source and license: https://github.com/finalburnneo/FBNeo

@@ -1,5 +1,5 @@
 import { cacheCatalog, readCatalogCache } from '../../../shared/catalogCache'
-import { catalogDownloadBase } from '../../../shared/romUrl'
+import { catalogDownloadBase, catalogRequestUrl } from '../../../shared/romUrl'
 
 export type RomEntry = {
   name: string
@@ -49,8 +49,8 @@ export function readCachedRomCatalog(url = DEFAULT_CATALOG_URL) {
   return readCatalogCache(cacheKey(url), value => parseCatalog(value, url))
 }
 
-export async function loadRomCatalog(url = DEFAULT_CATALOG_URL, options: { signal?: AbortSignal } = {}): Promise<RomCatalog> {
-  const value = await requestCatalog(url, options.signal)
+export async function loadRomCatalog(url = DEFAULT_CATALOG_URL, options: { signal?: AbortSignal; refresh?: boolean } = {}): Promise<RomCatalog> {
+  const value = await requestCatalog(catalogRequestUrl(url, options.refresh), options.signal)
   const catalog = parseCatalog(value, url)
   options.signal?.throwIfAborted()
   await cacheCatalog(cacheKey(url), value, options.signal)

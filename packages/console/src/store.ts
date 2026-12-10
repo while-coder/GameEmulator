@@ -1,5 +1,5 @@
 import { cacheCatalog, readCatalogCache } from '../../shared/catalogCache'
-import { catalogDownloadBase } from '../../shared/romUrl'
+import { catalogDownloadBase, catalogRequestUrl } from '../../shared/romUrl'
 import { newSaveSlot, type SaveKind } from '../../shared/saveSlots'
 import { romExtension, systems, type ConsoleSystem } from './systems'
 
@@ -106,10 +106,13 @@ export async function readCachedConsoleCatalog(system: ConsoleSystem, source: st
   } catch { /* Continue with a network refresh. */ }
 }
 
-export async function loadCatalog(system: ConsoleSystem, source: string, signal?: AbortSignal): Promise<Game[]> {
+export async function loadCatalog(system: ConsoleSystem, source: string, signal?: AbortSignal, refresh = false): Promise<Game[]> {
   const url = new URL(source)
   if (!['https:', 'http:'].includes(url.protocol)) throw new Error('游戏源需使用 HTTP 或 HTTPS 地址')
-  const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.any([AbortSignal.timeout(10000), ...(signal ? [signal] : [])]) })
+  const response = await fetch(catalogRequestUrl(url.href, refresh), {
+    cache: 'no-store',
+    signal: AbortSignal.any([AbortSignal.timeout(10000), ...(signal ? [signal] : [])]),
+  })
   if (!response.ok) throw new Error(`读取游戏目录失败 (${response.status})`)
   const value: unknown = await response.json()
   const games = parseCatalog(system, value, url.href)

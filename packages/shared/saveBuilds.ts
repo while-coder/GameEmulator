@@ -15,9 +15,13 @@ export const wasmSaveBuilds = {
 
 export const fbneoArcadeSaveBuild = 'fbneo-retroarch-1.22.2-7ad627b5'
 
+const fbneoArcadeGameHashes = new Set([
+  '7461b4e948c591de9479ab8241d253b767fdd679032d9b696a0d02a320ffe041', // kov2.zip
+  'ab6415439489c557e84d08d5f817d7bc9ab3f4c09f28e6275c2ea565c4e592eb', // kovsh.zip
+])
+
 export function arcadeWasmSaveBuild(gameHash?: string) {
-  // The FBA 2012 WASM build stalls on this verified Knights of Valour Super Heroes set.
-  return gameHash?.toLowerCase() === 'ab6415439489c557e84d08d5f817d7bc9ab3f4c09f28e6275c2ea565c4e592eb'
+  return gameHash && fbneoArcadeGameHashes.has(gameHash.toLowerCase())
     ? fbneoArcadeSaveBuild
     : wasmSaveBuilds.arcade
 }

@@ -31,6 +31,19 @@ type Keymap = Record<Action, string> & Partial<Record<StickKey, string>>
 
 export function defaultKeymap(player: number, system?: ConsoleSystem): Keymap {
   if (system === 'psp') return { ...KEYMAP, ...PSP_STICK_KEYS }
+  if (system === 'sfc') {
+    return player === 0
+      ? {
+          up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD',
+          b: 'KeyJ', a: 'KeyK', y: 'KeyU', x: 'KeyI',
+          l: 'KeyQ', r: 'KeyE', start: 'Enter', select: 'Space',
+        }
+      : {
+          up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight',
+          b: 'Numpad1', a: 'Numpad2', y: 'Numpad4', x: 'Numpad5',
+          l: 'Numpad7', r: 'Numpad9', start: 'NumpadEnter', select: 'Numpad0',
+        }
+  }
   return player === 0 ? { ...KEYMAP } : { ...KEYMAP, up: 'KeyI', down: 'KeyK', left: 'KeyJ', right: 'KeyL', a: 'KeyV', b: 'KeyC', x: 'KeyF', y: 'KeyD', l: 'KeyU', r: 'KeyO', start: 'KeyG', select: 'KeyT' }
 }
 export type ConsoleSettings = {

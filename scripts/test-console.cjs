@@ -58,7 +58,7 @@ function inject(fixtures, version) {
   const original = window.fetch.bind(window)
   window.fetch = async (input, options) => {
     const url = String(input instanceof Request ? input.url : input)
-    if (url.endsWith('/catalog.json')) {
+    if (new URL(url, location.href).pathname.endsWith('/catalog.json')) {
       const system = Object.keys(fixtures).find(id => url.includes('/' + id + '-roms/'))
       if (!system) return Response.json({ games: [], dependency_files: [] })
       if (sessionStorage.getItem('console-test-hold-catalog') === system) {

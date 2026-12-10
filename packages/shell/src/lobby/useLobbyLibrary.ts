@@ -144,7 +144,7 @@ function useSystemLibrary<T extends Metadata>(platform: typeof platforms[number]
     }))
   })
   const hasOnlineCatalog = computed(() => online.value.length > 0)
-  return { games, load, refreshLocal, loading: readonly(loading), localLoading: readonly(localLoading), failed: readonly(failed), hasOnlineCatalog, platform }
+  return { games, load, refreshLocal, loading: readonly(loading), localLoading: readonly(localLoading), failed: readonly(failed), hasOnlineCatalog, platform, hasOnlineSource: !!options.loadOnline }
 }
 
 function useConsoleLibrary(system: ConsoleSystem, platform: typeof platforms[number]) {
@@ -159,7 +159,7 @@ function useConsoleLibrary(system: ConsoleSystem, platform: typeof platforms[num
       await acquireGame(system, game, signal, (received, total) => report({ received, total }))
     },
     removeCache: game => removeGame(system, game.hash),
-    loadOnline: source ? async signal => ({ games: await loadCatalog(system, source, signal) }) : undefined,
+    loadOnline: source ? async (signal, force) => ({ games: await loadCatalog(system, source, signal, force) }) : undefined,
   })
 }
 
@@ -177,7 +177,7 @@ export function useLobbyLibrary() {
       }
     },
     readOnlineCache: async () => (await readCachedRomCatalog())?.games,
-    loadOnline: signal => loadRomCatalog(undefined, { signal }),
+    loadOnline: (signal, refresh) => loadRomCatalog(undefined, { signal, refresh }),
     download: async (game, signal, onProgress) => {
       if (!await acquireRomByKey(romKey(game), { signal, onProgress }, game)) throw new Error('找不到游戏文件')
     },

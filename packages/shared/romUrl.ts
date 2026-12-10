@@ -1,3 +1,10 @@
+export function catalogRequestUrl(source: string, refresh = false): string {
+  if (!refresh) return source
+  const url = new URL(source)
+  url.searchParams.set('_refresh', String(Date.now()))
+  return url.href
+}
+
 /** Resolve relative ROM paths once, when loading a catalog. */
 export function catalogDownloadBase(source: string, romUrlBase?: unknown): string {
   const catalogUrl = new URL(source, typeof window === 'undefined' ? undefined : window.location.href)

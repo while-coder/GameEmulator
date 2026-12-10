@@ -58,7 +58,7 @@ const progress = ref<{ received: number; total: number } | null>(null)
 const collection = useGameCollection<Game>(system)
 const catalogKey = `console:${system}:catalog`, settingsKey = `console:${system}:settings`
 type Layout = Record<'portrait' | 'landscape', Partial<Record<string, TouchControlLayout>>>
-const settings = reactive<Settings>({ muted: false, smoothing: false, aspect: 'auto', touch: 'auto', keymaps: [defaultKeymap(0, system), defaultKeymap(1)], touchLayout: { portrait: {}, landscape: {} } })
+const settings = reactive<Settings>({ muted: false, smoothing: false, aspect: 'auto', touch: 'auto', keymaps: [defaultKeymap(0, system), defaultKeymap(1, system)], touchLayout: { portrait: {}, landscape: {} } })
 try {
   const legacySourceKey = `console:${system}:source`
   const legacySource = localStorage.getItem(legacySourceKey)
