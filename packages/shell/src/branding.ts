@@ -5,18 +5,15 @@ export const appLocale = computed(() => {
   if (!/^zh(?:[-_]|$)/i.test(locale.value)) return 'en'
   return /^zh[-_](?:Hant|TW|HK|MO)(?:[-_]|$)/i.test(locale.value) ? 'zh-Hant' : 'zh-Hans'
 })
-export const appName = computed(() => ({
-  en: 'GameEmulator',
-  'zh-Hans': '游戏模拟器',
-  'zh-Hant': '遊戲模擬器',
-})[appLocale.value])
+export const appName = computed(() => appLocale.value === 'en' ? 'GameEmulator' : '游戏模拟器')
 
 export function configureAppLocale(value?: string): void {
   if (value?.trim()) locale.value = value.trim()
 }
 
 export function configureAppBranding(tv = false): void {
-  document.title = `${appName.value}${tv ? ' TV' : ''}`
+  const suffix = tv && appLocale.value === 'en' ? ' TV' : ''
+  document.title = `${appName.value}${suffix}`
   configureAppMetadata()
 }
 

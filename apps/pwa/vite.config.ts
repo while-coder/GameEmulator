@@ -79,7 +79,8 @@ export default defineConfig({
 
 // Keep the install identity and URLs shared across all language variants.
 function localizedManifests(): Plugin {
-  const variants = Object.entries({ 'zh-Hans': '游戏模拟器', 'zh-Hant': '遊戲模擬器' }).map(([lang, name]) => ({
+  const name = '游戏模拟器'
+  const variants = ['zh-Hans', 'zh-Hant'].map(lang => ({
     fileName: `manifest.${lang}.webmanifest`,
     source: JSON.stringify({ ...manifest, name, short_name: name, lang }),
   }))
