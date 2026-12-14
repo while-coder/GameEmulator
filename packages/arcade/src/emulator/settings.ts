@@ -1,4 +1,5 @@
 import { readTouchControl, type TouchControlLayout } from '../../../player-ui/touchLayout'
+import { DEFAULT_KEYMAPS, KEYMAP_VERSION, loadKeymap } from '../../../player-ui/keyboard'
 import { reactive, watch } from 'vue'
 export { GAMEPAD_AXIS_THRESHOLD } from '../../../player-ui/gamepad'
 export const ACTIONS = [
@@ -14,12 +15,13 @@ export type Keymap = Record<Action, string>
 export const ACTION_BUTTONS = [ACTIONS[4], ACTIONS[5], ACTIONS[6], ACTIONS[7], ACTIONS[8], ACTIONS[9]] as const
 export type TouchLayoutGroup = 'dpad' | 'actions' | 'functionsLeft' | 'functionsRight' | 'y' | 'x' | 'l' | 'b' | 'a' | 'r'
 export type TouchLayout = Record<'portrait' | 'landscape', Partial<Record<TouchLayoutGroup, TouchControlLayout>>>
-const DEFAULT_KEYS = [
-  ['KeyW','KeyS','KeyA','KeyD','KeyU','KeyI','KeyO','KeyJ','KeyK','KeyL','Digit2','Digit1'],
-  ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Numpad4','Numpad5','Numpad6','Numpad1','Numpad2','Numpad3','NumpadDecimal','Numpad0'],
+const actionIds = ACTIONS.map(action => action.id)
+const legacyKeymaps: Keymap[] = [
+  { ...DEFAULT_KEYMAPS[0], l: 'KeyO', r: 'KeyL', select: 'Digit2', start: 'Digit1' },
+  { ...DEFAULT_KEYMAPS[1], l: 'Numpad6', r: 'Numpad3', select: 'NumpadDecimal', start: 'Numpad0' },
 ]
 export function defaultKeymap(player: number): Keymap {
-  return Object.fromEntries(ACTIONS.map((a,i)=>[a.id,DEFAULT_KEYS[player][i]])) as Keymap
+  return { ...DEFAULT_KEYMAPS[player] }
 }
 interface Settings {
   players: Keymap[]
@@ -43,7 +45,10 @@ function load(): Settings {
     }
     return {
       touchLayout,
-      players:defaults.players.map((base,i)=>Object.fromEntries(ACTIONS.map(a=>[a.id,typeof value.players?.[i]?.[a.id]==='string'?value.players[i][a.id]:base[a.id]])) as Keymap),
+      players: defaults.players.map((base, player) => loadKeymap(
+        actionIds, base, value.players?.[player],
+        value.keymapVersion === undefined ? legacyKeymaps[player] : undefined,
+      )),
       smoothing:value.smoothing===true,
       aspect:['auto','4:3','3:4'].includes(value.aspect)?value.aspect:'auto',
       touch:['auto','always','never'].includes(value.touch)?value.touch:'auto',
@@ -52,12 +57,13 @@ function load(): Settings {
   } catch { return defaults }
 }
 export const settings = reactive(load())
-watch(settings, value=>{try {localStorage.setItem('arcade.settings',JSON.stringify(value))} catch {}},{deep:true})
+watch(settings, value=>{try {localStorage.setItem('arcade.settings',JSON.stringify({ ...value, keymapVersion: KEYMAP_VERSION }))} catch {}},{deep:true})
 export function bindKey(player: number, action: Action, code: string) {
   for(const a of ACTIONS) if(settings.players[player][a.id]===code)settings.players[player][a.id]=''
   settings.players[player][action]=code
 }
 export function keyLabel(code: string) {
+  if (code === 'Space') return '空格'
   if (/^Digit\d$/.test(code)) return `上方数字 ${code.slice(5)}`
   if (code === 'NumpadDecimal') return '小键盘 .'
   return code ? code.replace(/^Key/,'').replace(/^Numpad/,'小键盘 ').replace('ArrowUp','↑').replace('ArrowDown','↓').replace('ArrowLeft','←').replace('ArrowRight','→') : '未绑定'

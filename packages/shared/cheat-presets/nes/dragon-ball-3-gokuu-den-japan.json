@@ -1,0 +1,30 @@
+{
+  "title": "Dragon Ball 3 - Gokuu Den (Japan)",
+  "roms": [
+    "3b5929ecf790e39bf6dc435e3add5aa6bdbdd3bfec5ce41cffb798bcea1f9da3"
+  ],
+  "libretroRevision": "78e7c2022fae3416dd02092ebe3c8b317f389998",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Dragon Ball 3 - Gokuu Den (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "quick-level-up",
+      "label": "快速升级",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0408:FF"
+          ]
+        }
+      ]
+    }
+  ]
+}

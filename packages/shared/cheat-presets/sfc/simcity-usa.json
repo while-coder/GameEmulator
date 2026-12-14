@@ -1,0 +1,30 @@
+{
+  "title": "SimCity (USA)",
+  "roms": [
+    "e9c0bc05511e05a0d7c3e7cc42e761e1e8e532d46f59b9854b6902e1a2e9dd0a"
+  ],
+  "libretroRevision": "78e7c2022fae3416dd02092ebe3c8b317f389998",
+  "sources": [
+    "cht/Nintendo - Super Nintendo Entertainment System/SimCity (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "money",
+      "label": "金钱不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "E28A-AD61"
+          ]
+        }
+      ]
+    }
+  ]
+}

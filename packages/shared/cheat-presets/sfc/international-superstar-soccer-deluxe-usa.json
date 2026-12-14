@@ -1,0 +1,30 @@
+{
+  "title": "International Superstar Soccer Deluxe (USA)",
+  "roms": [
+    "d2fe66c1ce66c65ce14e478c94be2e616f9e2cad374b5783a6a64d3c1a99cfa9"
+  ],
+  "libretroRevision": "78e7c2022fae3416dd02092ebe3c8b317f389998",
+  "sources": [
+    "cht/Nintendo - Super Nintendo Entertainment System/International Superstar Soccer Deluxe (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "time",
+      "label": "时间不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E16D223"
+          ]
+        }
+      ]
+    }
+  ]
+}

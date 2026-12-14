@@ -1,0 +1,120 @@
+{
+  "title": "Super Turrican (USA)",
+  "roms": [
+    "056ac8160363d577e3ffc2f593801b8bb3d024fe4f3a3331b711dc556204949d"
+  ],
+  "libretroRevision": "78e7c2022fae3416dd02092ebe3c8b317f389998",
+  "sources": [
+    "cht/Nintendo - Super Nintendo Entertainment System/Super Turrican (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E04FB04"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E04FFD0"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E04FF0C"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "time",
+      "label": "时间不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E056C23"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bombs",
+      "label": "炸弹不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E050A04"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "continues",
+      "label": "无限续关",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "C266-DD6F"
+          ]
+        }
+      ]
+    }
+  ]
+}

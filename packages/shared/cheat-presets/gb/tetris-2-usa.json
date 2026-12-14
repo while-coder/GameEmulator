@@ -1,0 +1,32 @@
+{
+  "title": "Tetris 2 (USA)",
+  "roms": [
+    "771d24adf7dd11ff166fc43d3f2be66dd7a24251b8920e813956c62514813051"
+  ],
+  "libretroRevision": "78e7c2022fae3416dd02092ebe3c8b317f389998",
+  "sources": [
+    "cht/Nintendo - Game Boy/Tetris 2 (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "disable-auto-descend",
+      "label": "方块停止自动下落",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "FF0-E38-F71",
+            "B40-E28-B34",
+            "FA0-E18-4C1"
+          ]
+        }
+      ]
+    }
+  ]
+}

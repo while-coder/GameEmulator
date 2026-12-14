@@ -20,9 +20,10 @@ import { nextSaveLabel, type SaveKind } from '../../shared/saveSlots'
 import { enabledCheatCodes, readCheats, type CheatSystem } from '../../shared/cheats'
 import type { TouchControlLayout } from '../../player-ui/touchLayout'
 import { readTouchControl } from '../../player-ui/touchLayout'
+import { KEYMAP_VERSION, loadKeymap } from '../../player-ui/keyboard'
 import { acquireGame, getGame, getState, importGame, listGames, listStates, loadCatalog, readCachedConsoleCatalog, putState, removeState, renameState, type Game, type Snapshot } from './store'
 import { createConsoleRunner, type ConsoleRunner } from './runner'
-import { gameAspect, defaultKeymap, isStickKey, keyboardActions, PADMAP, systems, type ConsoleSystem, type Action, type KeyboardAction, type StickKey, type ConsoleSettings as Settings } from './systems'
+import { gameAspect, defaultKeymap, previousKeymap, isStickKey, keyboardActions, PADMAP, systems, type ConsoleSystem, type Action, type KeyboardAction, type StickKey, type ConsoleSettings as Settings } from './systems'
 import TouchControls from './TouchControls.vue'
 import '../../player-ui/library.css'
 import '../../player-ui/player.css'
@@ -71,9 +72,10 @@ try {
     settings.muted = saved.muted === true; settings.smoothing = saved.smoothing === true
     if (['auto', '4:3', '3:2', '10:9', '1:1', '16:9'].includes(saved.aspect)) settings.aspect = saved.aspect
     if (['auto', 'always', 'never'].includes(saved.touch)) settings.touch = saved.touch
-    for (let player = 0; player < config.players; player++) for (const action of keyActions) {
-      const code = saved.keymaps?.[player]?.[action]
-      if (typeof code === 'string' && code.length < 40) settings.keymaps[player][action] = code
+    for (let player = 0; player < config.players; player++) {
+      const keymap = saved.keymaps?.[player]
+      const previous = saved.keymapVersion === undefined ? previousKeymap(player, system, keymap) : undefined
+      settings.keymaps[player] = loadKeymap(keyActions, settings.keymaps[player], keymap, previous)
     }
     for (const orientation of ['portrait', 'landscape'] as const) for (const [key, value] of Object.entries(saved.touchLayout?.[orientation] ?? {})) {
       const layout = readTouchControl(value)
@@ -81,7 +83,7 @@ try {
     }
   }
 } catch { /* Use defaults if storage is unavailable or damaged. */ }
-watch(settings, value => { try { localStorage.setItem(settingsKey, JSON.stringify(value)) } catch { error.value = '设置无法保存，请检查设备存储空间' } }, { deep: true })
+watch(settings, value => { try { localStorage.setItem(settingsKey, JSON.stringify({ ...value, keymapVersion: KEYMAP_VERSION })) } catch { error.value = '设置无法保存，请检查设备存储空间' } }, { deep: true })
 const busy = computed(() => !!operation.value || busyAction.value || leaving.value)
 const playing = computed(() => !!current.value && !paused.value && !settingsOpen.value && !savesOpen.value && !cheatsOpen.value && !editingLayout.value && !busy.value && visible.value)
 usePlaySession(system, computed(() => current.value?.hash ?? null), playing)
@@ -301,7 +303,7 @@ function keydown(event: KeyboardEvent) {
   if (!current.value || busy.value || settingsOpen.value || savesOpen.value || cheatsOpen.value || editingLayout.value) return
   if (event.code === 'F8' || event.ctrlKey && event.code === 'KeyS') { event.preventDefault(); if (!event.repeat) void save('quick'); return }
   if (event.code === 'F9') { event.preventDefault(); if (!event.repeat) void quickLoad(); return }
-  if (!playing.value) return
+  if (!playing.value || event.ctrlKey || event.altKey || event.metaKey) return
   for (let player = 0; player < config.players; player++) for (const action of keyActions) if (settings.keymaps[player][action] === event.code) { event.preventDefault(); keyboardInput(player, action, true) }
 }
 function keyup(event: KeyboardEvent) { for (let player = 0; player < config.players; player++) for (const action of keyActions) if (settings.keymaps[player][action] === event.code) keyboardInput(player, action, false) }

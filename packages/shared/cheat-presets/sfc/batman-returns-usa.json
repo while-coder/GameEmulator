@@ -1,0 +1,86 @@
+{
+  "title": "Batman Returns (USA)",
+  "roms": [
+    "f8d5c51f74df33edc827fbf8df7aab70160770ab0a896db6e59438ad9208cc6e"
+  ],
+  "libretroRevision": "78e7c2022fae3416dd02092ebe3c8b317f389998",
+  "sources": [
+    "cht/Nintendo - Super Nintendo Entertainment System/Batman Returns (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E008C05"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "2DAA-1FA4",
+            "40A7-4F0D"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "C9A7-C7A4",
+            "C937-3F2F"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "continues",
+      "label": "无限续关",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E007007"
+          ]
+        }
+      ]
+    }
+  ]
+}

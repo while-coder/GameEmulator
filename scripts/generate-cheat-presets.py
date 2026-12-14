@@ -69,6 +69,19 @@ EFFECTS = [
     ('all-levels', '解锁全部关卡', r'(?:unlock|open) all (?:levels|stages)'),
     ('never-fall', '掉落不致死', r"(?:don't|do not|never) die (?:if|when|from) falling(?: (?:into|in) (?:a |the )?pit)?"),
     ('max-exp', '经验值最大', r'max(?:imum)? (?:experience|exp)'),
+    ('quick-level-up', '快速升级', r'quick level up'),
+    ('infinite-fuel', '燃料不减', r'(?:infinite|unlimited) fuel'),
+    ('infinite-balls', '球数不减', r'(?:infinite|unlimited) balls'),
+    ('infinite-turbos', '加速次数不减', r'(?:infinite|unlimited) turbos?'),
+    ('item-usage', '使用道具时数量不减', r'infinite item usage'),
+    ('no-fatigue', '不会疲劳', r'never get tired'),
+    ('unlimited-watering', '浇水用水不减', r'never run out of water'),
+    ('active-pokemon-hp', '出战宝可梦体力不减', r'infinite hp-? ?active pok[eé]mon'),
+    ('pause-board', '暂停时显示棋盘', r"keep stack displayed while paused|screen doesn't blank in pause mode"),
+    ('disable-auto-descend', '方块停止自动下落', r"disable auto descend|pieces don't fall"),
+    ('straight-pieces', '只出现直条方块', r'always get straight pieces'),
+    ('stop-ceiling', '天花板停止下降', r'stop ceiling'),
+    ('all-action-rounds', '开放全部 99 个动作模式回合', r'all 99 action rounds available without the secret code'),
 ]
 
 
@@ -139,6 +152,7 @@ def effect_for(description):
     for matcher, suffix, label in [
         (r'\s*\(side[- ]view levels\)$', '-side', '（横版关卡）'),
         (r'\s*\(top[- ]view levels\)$', '-top', '（俯视关卡）'),
+        (r'\s+-\s+both players$', '-both', '（玩家 1 和 2）'),
         (r'^(?:p1|player 1)\s+|\s+(?:\(p1\)|p1|\(player 1\)|player 1)$', '-p1', '（玩家 1）'),
         (r'^(?:p2|player 2)\s+|\s+(?:\(p2\)|p2|\(player 2\)|player 2)$', '-p2', '（玩家 2）'),
     ]:
@@ -160,7 +174,12 @@ def effect_for(description):
 def options_for(platform, files, database):
     selected = {}
     for source in sorted(files):
-        for row in read_cheat_file(source):
+        rows = read_cheat_file(source)
+        if platform == 'gba' and any(re.search(
+            r'^(?:enable|master) code.*must be on', row.get('desc', ''), re.I,
+        ) for row in rows):
+            continue
+        for row in rows:
             if row.get('handler', '0') != '0' or not row.get('code'):
                 continue
             effect = effect_for(row.get('desc', ''))

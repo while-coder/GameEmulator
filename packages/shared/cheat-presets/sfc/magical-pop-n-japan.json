@@ -1,0 +1,89 @@
+{
+  "title": "Magical Pop'n (Japan)",
+  "roms": [
+    "ed617ad12c865fc9c9c5c75de840d3afeded57d13ca3a3062bf8e30095629414"
+  ],
+  "libretroRevision": "78e7c2022fae3416dd02092ebe3c8b317f389998",
+  "sources": [
+    "cht/Nintendo - Super Nintendo Entertainment System/Magical Pop'n (Japan) (Action Replay).cht",
+    "cht/Nintendo - Super Nintendo Entertainment System/Magical Pop'n (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-lives",
+      "label": "无限生命",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E051609"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E105402"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E051A0E"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jump-in-air",
+      "label": "空中跳跃",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "44CA-0424",
+            "E2CA-07F4",
+            "8DCA-0794",
+            "D0CA-07B4",
+            "3CCA-0724"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "title": "Dr. Mario (World)",
+  "roms": [
+    "3296ce126e2ebf61f99e39d82e20e0f7d7ade84539ddd48f7c0e21fef5f46932"
+  ],
+  "libretroRevision": "78e7c2022fae3416dd02092ebe3c8b317f389998",
+  "sources": [
+    "cht/Nintendo - Game Boy/Dr. Mario (World).cht"
+  ],
+  "presets": [
+    {
+      "id": "pause-board",
+      "label": "暂停时显示棋盘",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "CEE-B5E-D50",
+            "9EE-B7E-911"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "title": "Family Pinball (Japan)",
+  "roms": [
+    "cdf464df4a86aa50f02e5789eeecb2b0e0d6b74926a35e5d328c313f3496b7d4"
+  ],
+  "libretroRevision": "78e7c2022fae3416dd02092ebe3c8b317f389998",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Family Pinball (Japan) (Game Genie).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-balls",
+      "label": "球数不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "SLNXYEVS"
+          ]
+        }
+      ]
+    }
+  ]
+}

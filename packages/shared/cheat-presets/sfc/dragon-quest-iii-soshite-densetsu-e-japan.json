@@ -1,0 +1,86 @@
+{
+  "title": "Dragon Quest III - Soshite Densetsu e... (Japan)",
+  "roms": [
+    "dcf8fde55cec7095bc8b522820ffac65790a60054555f8665d54265d2ac36d8a"
+  ],
+  "libretroRevision": "78e7c2022fae3416dd02092ebe3c8b317f389998",
+  "sources": [
+    "cht/Nintendo - Super Nintendo Entertainment System/Dragon Quest III - Soshite Densetsu e... (Japan) (Game Genie).cht",
+    "cht/Nintendo - Super Nintendo Entertainment System/Dragon Quest III - Soshite Densetsu e... (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "C276-572D"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "magic",
+      "label": "魔法不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "C275-EDBD"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "money",
+      "label": "金钱不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "C29F-EDB4",
+            "C29F-EFB4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "no-encounters",
+      "label": "关闭随机遇敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "6D1C-7FFE"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "title": "Mortal Kombat (USA)",
+  "roms": [
+    "3c6d3e4a9c9af160f1c1cf11ce4ead531d9500c1f58f1cbe682c90a5eaa3efb2"
+  ],
+  "libretroRevision": "78e7c2022fae3416dd02092ebe3c8b317f389998",
+  "sources": [
+    "cht/Nintendo - Super Nintendo Entertainment System/Mortal Kombat (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "40C2-4FDF",
+            "40C2-446F",
+            "3DC2-476F",
+            "55C2-47AF",
+            "F5C3-4DDF",
+            "1DB9-34AF"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health-p1",
+      "label": "体力不减（玩家 1）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E04B9A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health-p2",
+      "label": "体力不减（玩家 2）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E04BBA1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "CF30-CFAF",
+            "6230-C40F",
+            "8B30-C46F"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "time",
+      "label": "时间不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E0122FF"
+          ]
+        }
+      ]
+    }
+  ]
+}

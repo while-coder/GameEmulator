@@ -40,7 +40,7 @@ const frame = ref<InstanceType<typeof PlayerSettingsFrame> | null>(null)
 const player = ref(0), capturing = ref<KeyboardAction | null>(null)
 const actionNames: Partial<Record<KeyboardAction, string>> = { up: '↑ 上', down: '↓ 下', left: '← 左', right: '→ 右', start: '开始 Start', select: '选择 Select', l: 'L 肩键', r: 'R 肩键', stickUp: '摇杆 ↑', stickDown: '摇杆 ↓', stickLeft: '摇杆 ←', stickRight: '摇杆 →' }
 const padNames: Record<number, string> = { 0: 'A / ×', 1: 'B / ○', 2: 'X / □', 3: 'Y / △', 4: 'LB / L1', 5: 'RB / R1', 8: 'Select / Back', 9: 'Start', 12: '↑', 13: '↓', 14: '←', 15: '→' }
-const keyLabel = (code?: string) => code ? code.replace(/^Key/, '').replace(/^Digit/, '').replace('ArrowUp', '↑').replace('ArrowDown', '↓').replace('ArrowLeft', '←').replace('ArrowRight', '→') : '未绑定'
+const keyLabel = (code?: string) => code === 'Space' ? '空格' : code ? code.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Numpad/, '小键盘 ').replace('ArrowUp', '↑').replace('ArrowDown', '↓').replace('ArrowLeft', '←').replace('ArrowRight', '→') : '未绑定'
 
 function cancelEdit() {
   if (capturing.value) { capturing.value = null; return true }

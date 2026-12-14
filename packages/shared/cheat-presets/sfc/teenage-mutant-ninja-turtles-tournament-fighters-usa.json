@@ -1,0 +1,66 @@
+{
+  "title": "Teenage Mutant Ninja Turtles - Tournament Fighters (USA)",
+  "roms": [
+    "849141370f164d6db3e5709da670726f958ce13ffef69319564db3fb0b12c69d"
+  ],
+  "libretroRevision": "78e7c2022fae3416dd02092ebe3c8b317f389998",
+  "sources": [
+    "cht/Nintendo - Super Nintendo Entertainment System/Teenage Mutant Ninja Turtles - Tournament Fighters (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E0EE460"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health-p1",
+      "label": "体力不减（玩家 1）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E1AAE60"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "time",
+      "label": "时间不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E008E99"
+          ]
+        }
+      ]
+    }
+  ]
+}

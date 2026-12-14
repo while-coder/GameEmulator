@@ -1,0 +1,122 @@
+{
+  "title": "Biker Mice from Mars (USA)",
+  "roms": [
+    "91ba5691dea3cdf103177ae5779110fc372fce8229cf91f263073667e7a8b5b7"
+  ],
+  "libretroRevision": "78e7c2022fae3416dd02092ebe3c8b317f389998",
+  "sources": [
+    "cht/Nintendo - Super Nintendo Entertainment System/Biker Mice from Mars (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "ammo",
+      "label": "弹药不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "3CB8-4F63"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ammo-p1",
+      "label": "弹药不减（玩家 1）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E17C60C"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ammo-p2",
+      "label": "弹药不减（玩家 2）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E18160C"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "money",
+      "label": "金钱不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "8E89-C7DB"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "money-p1",
+      "label": "金钱不减（玩家 1）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7EFE3099",
+            "7EFE3199"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "money-p2",
+      "label": "金钱不减（玩家 2）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7EFE3299",
+            "7EFE3399"
+          ]
+        }
+      ]
+    }
+  ]
+}

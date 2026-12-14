@@ -1,0 +1,30 @@
+{
+  "title": "Metal Warriors (USA)",
+  "roms": [
+    "0d7f875877fe856066cfb39b4ecdbbe7d48393a75770720876c94419f809bb1c"
+  ],
+  "libretroRevision": "78e7c2022fae3416dd02092ebe3c8b317f389998",
+  "sources": [
+    "cht/Nintendo - Super Nintendo Entertainment System/Metal Warriors (USA) (Action Replay).cht"
+  ],
+  "presets": [
+    {
+      "id": "continues",
+      "label": "无限续关",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E132005"
+          ]
+        }
+      ]
+    }
+  ]
+}

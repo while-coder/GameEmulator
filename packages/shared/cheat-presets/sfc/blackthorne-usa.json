@@ -1,0 +1,70 @@
+{
+  "title": "Blackthorne (USA)",
+  "roms": [
+    "328c8f57e2ea371f6fd5b8a9834c56e35eb3bfe710502dd80f370739f9ccb7e1"
+  ],
+  "libretroRevision": "78e7c2022fae3416dd02092ebe3c8b317f389998",
+  "sources": [
+    "cht/Nintendo - Super Nintendo Entertainment System/Blackthorne (USA) (Game Genie).cht",
+    "cht/Nintendo - Super Nintendo Entertainment System/Blackthorne (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "invincible",
+      "label": "无敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7FBF-C7D6",
+            "F9B4-C4A6",
+            "F9B4-CFD6",
+            "F9B7-CD66"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E0FC518"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "items",
+      "label": "道具不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "89C6-1FD4"
+          ]
+        }
+      ]
+    }
+  ]
+}

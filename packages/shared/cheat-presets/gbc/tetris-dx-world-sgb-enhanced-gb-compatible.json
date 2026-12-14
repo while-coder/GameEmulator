@@ -1,0 +1,30 @@
+{
+  "title": "Tetris DX (World) (SGB Enhanced) (GB Compatible)",
+  "roms": [
+    "d349dc93423c6abcd775d3b6a8797df715a44a42ec837afb21bf17ae43b40a9e"
+  ],
+  "libretroRevision": "78e7c2022fae3416dd02092ebe3c8b317f389998",
+  "sources": [
+    "cht/Nintendo - Game Boy Color/Tetris DX (World) (SGB Enhanced) (GB Compatible).cht"
+  ],
+  "presets": [
+    {
+      "id": "disable-auto-descend",
+      "label": "方块停止自动下落",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "006-3FA-3BA"
+          ]
+        }
+      ]
+    }
+  ]
+}

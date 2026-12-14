@@ -10,13 +10,14 @@ async function evaluate(expression) { const result=await send('Runtime.evaluate'
 async function until(expression,label,timeout=30000) { const start=Date.now();while(Date.now()-start<timeout){if(await evaluate(expression))return;await delay(100)}throw new Error(label+': '+await evaluate('document.body.innerText')) }
 // Original, generated test cartridges; no commercial ROMs or BIOS required.
 const gba = Buffer.alloc(32768)
-// Show a red backdrop at boot. A and B latch blue and green in palette RAM,
+// Show a red backdrop at boot. A, B and D-pad Up latch blue, green and black in palette RAM,
 // so the rendered frame distinguishes the exact state restored after relaunch.
 const gbaProgram = [
-  0xe59f0034, 0xe3a01000, 0xe1c010b0, // Disable forced blank.
-  0xe59f002c, 0xe59f102c, 0xe3a0201f, 0xe1c120b0, // Load input/palette addresses and set red.
+  0xe59f0040, 0xe3a01000, 0xe1c010b0, // Disable forced blank.
+  0xe59f0038, 0xe59f1038, 0xe3a0201f, 0xe1c120b0, // Load input/palette addresses and set red.
   0xe1d020b0, 0xe3120001, 0x03a03c7c, 0x01c130b0, // A sets blue.
-  0xe3120002, 0x059f3010, 0x01c130b0, 0xeafffff7, // B sets green, then poll again.
+  0xe3120002, 0x059f301c, 0x01c130b0, // B sets green.
+  0xe3120040, 0x03a03000, 0x01c130b0, 0xeafffff4, // D-pad Up sets black, then poll again.
   0x04000000, 0x04000130, 0x05000000, 0x000003e0,
 ]
 gba.writeUInt32LE(0xea00002e, 0) // Branch over the cartridge header.
@@ -54,6 +55,12 @@ function inject(fixtures, version) {
   if (fixtures[playerSystem] && location.search.includes('view=settings') && !sessionStorage.getItem('legacy-source-tested:' + playerSystem)) {
     localStorage.setItem('console:' + playerSystem + ':source', 'https://console.test/catalog.json')
     sessionStorage.setItem('legacy-source-tested:' + playerSystem, '1')
+    if (playerSystem === 'gba') {
+      localStorage.setItem('console:gba:settings', JSON.stringify({ keymaps: [{
+        up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight',
+        a: 'KeyX', b: 'KeyZ', l: 'KeyM', r: 'KeyW', start: 'Enter', select: 'ShiftRight',
+      }] }))
+    }
   }
   const original = window.fetch.bind(window)
   window.fetch = async (input, options) => {
@@ -186,6 +193,12 @@ async function main(){
   await lobbyPlatformSettings(system)
   assert.equal(await evaluate(`localStorage.getItem('console:${system}:source')`), null, 'legacy source override removed')
   assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.console-settings-modal [role=tab]'),el=>el.textContent.trim())"),['按键','显示','音频','其他'])
+  const displayedKeys = () => evaluate("Array.from(document.querySelectorAll('.console-settings-modal .arcade-key-row button'), el => el.textContent.trim())")
+  if (system === 'gba') {
+    assert.deepEqual(await displayedKeys(), ['W', 'S', 'A', 'D', 'K', 'J', 'M', 'E', 'Enter', '空格'], 'legacy defaults migrate while a custom shoulder key is retained')
+  } else {
+    assert.deepEqual((await displayedKeys()).slice(0, 4), ['W', 'S', 'A', 'D'])
+  }
   for(const [width,height]of [[1280,800],[390,844],[844,390],[960,540]]){
    await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<1000});await delay(120)
    if(width===960)await evaluate(`(async()=>{document.documentElement.classList.add('android-tv');await import('/@fs/'+${JSON.stringify(root)}+'/apps/android-tv/src/library.css')})()`)
@@ -203,6 +216,7 @@ async function main(){
   await send('Input.dispatchKeyEvent',{type:'keyDown',key:'n',code:'KeyN',windowsVirtualKeyCode:78});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'n',code:'KeyN',windowsVirtualKeyCode:78})
   await until(`JSON.parse(localStorage.getItem('console:${system}:settings')).keymaps[0].up==='KeyN'`,'keyboard rebinding')
   await click('恢复当前玩家默认按键')
+  await until(`JSON.parse(localStorage.getItem('console:${system}:settings')).keymaps[0].up==='KeyW'`, 'reset restores WASD')
   await evaluate("document.querySelector('.console-settings-modal .arcade-key-row button').click()")
   await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27})
   assert.ok(await evaluate("!!document.querySelector('.console-settings-modal')"),'Esc cancels capture without closing settings')
@@ -259,6 +273,8 @@ async function main(){
   await delay(600);console.log(system,'launched',await evaluate("({w:document.querySelector('canvas').width,h:document.querySelector('canvas').height,notice:document.querySelector('.console-notice')?.textContent})"))
   if (system === 'gba') {
     await assertGameColor([1, 0, 0], 'cold boot renders red')
+    await pressGameKey('w', 'KeyW', 87)
+    await assertGameColor([0, 0, 0], 'W reaches the GBA as D-pad Up')
     await evaluate("document.querySelector('.console-pause').click()")
     await click('金手指')
     await click('添加金手指')
@@ -287,7 +303,7 @@ async function main(){
     await until("document.querySelector('.player-cheats [aria-pressed=false]')", 'cheat disabled')
     await click('返回')
     await click('继续游戏')
-    await pressGameKey('x', 'KeyX', 88)
+    await pressGameKey('k', 'KeyK', 75)
     await assertGameColor([0, 0, 1], 'disabled cheat leaves palette writes to the game')
   }
   await evaluate("document.querySelector('.console-pause').click()")
@@ -303,7 +319,7 @@ async function main(){
   await saveCardPointer();await until("document.body.innerText.includes('进度已读取')",'restore')
   await until("!document.querySelector('.console-pause-overlay, .player-save-list')", 'in-game read restores and automatically resumes')
   if (system === 'gba') {
-    await pressGameKey('z', 'KeyZ', 90)
+    await pressGameKey('j', 'KeyJ', 74)
     await assertGameColor([0, 1, 0], 'quick save position renders green')
   }
   await send('Input.dispatchKeyEvent',{type:'keyDown',key:'F8',code:'F8',windowsVirtualKeyCode:119});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'F8',code:'F8',windowsVirtualKeyCode:119})

@@ -1,0 +1,30 @@
+{
+  "title": "Pop'n TwinBee (Europe)",
+  "roms": [
+    "979572fe92501a409207399817911d04438f4078bc6832cbc851e98eb2f1c2d2"
+  ],
+  "libretroRevision": "78e7c2022fae3416dd02092ebe3c8b317f389998",
+  "sources": [
+    "cht/Nintendo - Super Nintendo Entertainment System/Pop'n TwinBee (Europe).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E009C15"
+          ]
+        }
+      ]
+    }
+  ]
+}

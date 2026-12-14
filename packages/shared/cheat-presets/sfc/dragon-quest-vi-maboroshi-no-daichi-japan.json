@@ -1,0 +1,50 @@
+{
+  "title": "Dragon Quest VI - Maboroshi no Daichi (Japan)",
+  "roms": [
+    "90ba1868f0e75734a19f873401fab515cb945c62cd0ad173f89cf352ab86f29e"
+  ],
+  "libretroRevision": "78e7c2022fae3416dd02092ebe3c8b317f389998",
+  "sources": [
+    "cht/Nintendo - Super Nintendo Entertainment System/Dragon Quest VI - Maboroshi no Daichi (Japan) (Action Replay) (diff).cht",
+    "cht/Nintendo - Super Nintendo Entertainment System/Dragon Quest VI - Maboroshi no Daichi (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力最大",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E403000",
+            "7E403100"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "no-encounters",
+      "label": "关闭随机遇敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E3B90FF"
+          ]
+        }
+      ]
+    }
+  ]
+}

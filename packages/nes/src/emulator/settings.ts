@@ -1,4 +1,5 @@
 import { GAMEPAD_AXIS_THRESHOLD } from '../../../player-ui/gamepad'
+import { DEFAULT_KEYMAPS } from '../../../player-ui/keyboard'
 import { readTouchControl, type TouchControlLayout } from '../../../player-ui/touchLayout'
 /**
  * 全局设置:按键映射(分玩家)、显示效果、音频、杂项。
@@ -156,42 +157,22 @@ export function defaultPadmap(): Padmap {
 function defaultSettings(): Settings {
   return {
     touchLayout: { portrait: {}, landscape: {} },
-    players: [
-      // 玩家1:键盘默认 WASD(方向)+ JK(B/A)+ UI(连发)。
-      {
-        keymap: {
-          [PadButton.Up]: 'KeyW',
-          [PadButton.Down]: 'KeyS',
-          [PadButton.Left]: 'KeyA',
-          [PadButton.Right]: 'KeyD',
-          [PadButton.A]: 'KeyK',
-          [PadButton.B]: 'KeyJ',
-          [PadButton.TurboA]: 'KeyI',
-          [PadButton.TurboB]: 'KeyU',
-          [PadButton.Start]: 'Enter',
-          [PadButton.Select]: 'Space',
-        },
-        padmap: defaultPadmap(),
-        gamepadIndex: null,
+    players: DEFAULT_KEYMAPS.map(keys => ({
+      keymap: {
+        [PadButton.Up]: keys.up,
+        [PadButton.Down]: keys.down,
+        [PadButton.Left]: keys.left,
+        [PadButton.Right]: keys.right,
+        [PadButton.A]: keys.a,
+        [PadButton.B]: keys.b,
+        [PadButton.TurboA]: keys.x,
+        [PadButton.TurboB]: keys.y,
+        [PadButton.Start]: keys.start,
+        [PadButton.Select]: keys.select,
       },
-      // 玩家2:键盘默认方向键(方向)+ 小键盘(A/B/连发/开始)。
-      {
-        keymap: {
-          [PadButton.Up]: 'ArrowUp',
-          [PadButton.Down]: 'ArrowDown',
-          [PadButton.Left]: 'ArrowLeft',
-          [PadButton.Right]: 'ArrowRight',
-          [PadButton.A]: 'Numpad2',
-          [PadButton.B]: 'Numpad1',
-          [PadButton.TurboA]: 'Numpad5',
-          [PadButton.TurboB]: 'Numpad4',
-          [PadButton.Start]: 'NumpadEnter',
-          [PadButton.Select]: 'Numpad0',
-        },
-        padmap: defaultPadmap(),
-        gamepadIndex: null,
-      },
-    ],
+      padmap: defaultPadmap(),
+      gamepadIndex: null,
+    })),
     display: {
       smoothing: false,
       aspect: '1:1',

@@ -1,0 +1,48 @@
+{
+  "title": "Harvest Moon GBC (USA) (SGB Enhanced) (GB Compatible)",
+  "roms": [
+    "54fe95af5ded33631db84b6ba4ecc4a86f9f7528c9c56ca678150a3246d49623"
+  ],
+  "libretroRevision": "78e7c2022fae3416dd02092ebe3c8b317f389998",
+  "sources": [
+    "cht/Nintendo - Game Boy Color/Harvest Moon GBC (USA) (SGB Enhanced) (GB Compatible).cht"
+  ],
+  "presets": [
+    {
+      "id": "no-fatigue",
+      "label": "不会疲劳",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0103EDB8"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unlimited-watering",
+      "label": "浇水用水不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "010208B9"
+          ]
+        }
+      ]
+    }
+  ]
+}

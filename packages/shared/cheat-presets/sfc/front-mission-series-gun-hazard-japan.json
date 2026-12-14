@@ -1,0 +1,49 @@
+{
+  "title": "Front Mission Series - Gun Hazard (Japan)",
+  "roms": [
+    "62f092a58750856189e05f1ae78a1796b8944acbf5f23fba61e87f73586795d2"
+  ],
+  "libretroRevision": "78e7c2022fae3416dd02092ebe3c8b317f389998",
+  "sources": [
+    "cht/Nintendo - Super Nintendo Entertainment System/Front Mission Series - Gun Hazard (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "money",
+      "label": "金钱不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E72F160",
+            "7E72F2EA"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "quick-level-up",
+      "label": "快速升级",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E1BBBFF"
+          ]
+        }
+      ]
+    }
+  ]
+}

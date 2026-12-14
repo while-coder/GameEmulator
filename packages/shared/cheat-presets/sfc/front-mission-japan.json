@@ -1,0 +1,68 @@
+{
+  "title": "Front Mission (Japan)",
+  "roms": [
+    "8aec7b5f528d321d548c0effd877c7821d5231d566ad069e7d2246ac85490b62"
+  ],
+  "libretroRevision": "78e7c2022fae3416dd02092ebe3c8b317f389998",
+  "sources": [
+    "cht/Nintendo - Super Nintendo Entertainment System/Front Mission (Japan) (Game Genie).cht",
+    "cht/Nintendo - Super Nintendo Entertainment System/Front Mission (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "health-p1",
+      "label": "体力不减（玩家 1）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7ED580FF"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health-p2",
+      "label": "体力不减（玩家 2）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7ED60BFF"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "money",
+      "label": "金钱不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "C2EC-5DD5",
+            "C2EC-54D5"
+          ]
+        }
+      ]
+    }
+  ]
+}

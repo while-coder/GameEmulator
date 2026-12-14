@@ -1,0 +1,49 @@
+{
+  "title": "Super Mario Bros. 3 (USA) (Rev 1)",
+  "roms": [
+    "4377a7f5e6eb50bdd2ac6f249bf1a7085500aca8eb41f38545c3a2731c51a579"
+  ],
+  "libretroRevision": "78e7c2022fae3416dd02092ebe3c8b317f389998",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Super Mario Bros. 3 (USA) (Rev 1).cht"
+  ],
+  "presets": [
+    {
+      "id": "starting-lives-both",
+      "label": "起始生命数（75 条）（玩家 1 和 2）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "LKSZOAGE"
+          ]
+        }
+      ],
+      "hint": "开始新游戏时生效。"
+    },
+    {
+      "id": "item-usage",
+      "label": "使用道具时数量不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "OLUXYVOO"
+          ]
+        }
+      ]
+    }
+  ]
+}

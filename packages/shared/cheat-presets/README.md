@@ -11,7 +11,7 @@
 
 ## 从 Libretro 补充预设
 
-使用 [Libretro 数据库](https://github.com/libretro/libretro-database/tree/493bd57d76085920649f3e2e07fb14c766fc638b) 的 `.cht` 和 No-Intro 数据核对游戏版本。生成器逐个校验本地 ROM 的 SHA-256、目录记录及 No-Intro 的版本资料，筛选效果明确并符合项目核心格式的条目。生成的配置保留原始文件路径和修订号。
+使用 [Libretro 数据库](https://github.com/libretro/libretro-database) 的 `.cht` 和 No-Intro 数据核对游戏版本。生成器逐个校验本地 ROM 的 SHA-256、目录记录及 No-Intro 的版本资料，筛选效果明确并符合项目核心格式的条目。每份配置的 `libretroRevision` 和 `sources` 记录生成时用到的数据库修订和原始文件路径。
 
 生成器接受本地 Libretro 检出和含 `nes.json`、`gba.json`、`sfc.json` 的目录。`--dry-run` 只打印统计。正常运行时只添加尚无配置的 ROM。
 

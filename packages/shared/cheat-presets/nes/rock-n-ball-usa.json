@@ -1,0 +1,49 @@
+{
+  "title": "Rock 'n' Ball (USA)",
+  "roms": [
+    "90fcc70632b622e0ea93e86a5c0d506b2dc60064cb8a8d553c8651c83ef611ea"
+  ],
+  "libretroRevision": "78e7c2022fae3416dd02092ebe3c8b317f389998",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Rock 'n' Ball (USA) (Game Genie).cht",
+    "cht/Nintendo - Nintendo Entertainment System/Rock 'n' Ball (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-balls-p1",
+      "label": "球数不减（玩家 1）",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "03D1:09"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "infinite-balls",
+      "label": "球数不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "SLNXYEVS"
+          ]
+        }
+      ]
+    }
+  ]
+}

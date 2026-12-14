@@ -1,0 +1,30 @@
+{
+  "title": "Fire Emblem - Seisen no Keifu (Japan)",
+  "roms": [
+    "9d8d0aab728b90ddeee6da8dbafadd89fceb7c00b0eb432255b427a679f41aab"
+  ],
+  "libretroRevision": "78e7c2022fae3416dd02092ebe3c8b317f389998",
+  "sources": [
+    "cht/Nintendo - Super Nintendo Entertainment System/Fire Emblem - Seisen no Keifu (Japan).cht"
+  ],
+  "presets": [
+    {
+      "id": "health",
+      "label": "体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E2C8600"
+          ]
+        }
+      ]
+    }
+  ]
+}

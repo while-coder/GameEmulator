@@ -1,0 +1,48 @@
+{
+  "title": "Tetris Plus (USA, Europe) (SGB Enhanced)",
+  "roms": [
+    "2526a8d3a5704d6bed3cd5cf64472ce77981f4adf98836066dcc19893c6053ce"
+  ],
+  "libretroRevision": "78e7c2022fae3416dd02092ebe3c8b317f389998",
+  "sources": [
+    "cht/Nintendo - Game Boy/Tetris Plus (USA, Europe) (SGB Enhanced).cht"
+  ],
+  "presets": [
+    {
+      "id": "straight-pieces",
+      "label": "只出现直条方块",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "010486C6"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stop-ceiling",
+      "label": "天花板停止下降",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "0100C6C6"
+          ]
+        }
+      ]
+    }
+  ]
+}

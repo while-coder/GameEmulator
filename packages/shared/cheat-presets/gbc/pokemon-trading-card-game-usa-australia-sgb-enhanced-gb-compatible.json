@@ -1,0 +1,30 @@
+{
+  "title": "Pokemon Trading Card Game (USA, Australia) (SGB Enhanced) (GB Compatible)",
+  "roms": [
+    "a54515bb6b3e364964d3c0226f5a6b0c8c0f7318c9296ef2e321df0bbb8541ce"
+  ],
+  "libretroRevision": "78e7c2022fae3416dd02092ebe3c8b317f389998",
+  "sources": [
+    "cht/Nintendo - Game Boy Color/Pokemon Trading Card Game (USA, Australia) (SGB Enhanced) (GB Compatible).cht"
+  ],
+  "presets": [
+    {
+      "id": "active-pokemon-hp",
+      "label": "出战宝可梦体力不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "01FFC8C2"
+          ]
+        }
+      ]
+    }
+  ]
+}

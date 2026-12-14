@@ -1,0 +1,49 @@
+{
+  "title": "Dragon Quest V - Tenkuu no Hanayome (Japan)",
+  "roms": [
+    "9f9e7b578137a515589d832885dc7d8211feec6888e83550886ff09ada8f448b"
+  ],
+  "libretroRevision": "78e7c2022fae3416dd02092ebe3c8b317f389998",
+  "sources": [
+    "cht/Nintendo - Super Nintendo Entertainment System/Dragon Quest V - Tenkuu no Hanayome (Japan) (Action Replay).cht",
+    "cht/Nintendo - Super Nintendo Entertainment System/Dragon Quest V - Tenkuu no Hanayome (Japan) (Game Genie).cht"
+  ],
+  "presets": [
+    {
+      "id": "no-encounters",
+      "label": "关闭随机遇敌",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "7E1A9A01"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "walk-through-walls",
+      "label": "穿墙",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "DD6D-6FDD"
+          ]
+        }
+      ]
+    }
+  ]
+}

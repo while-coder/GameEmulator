@@ -1,0 +1,30 @@
+{
+  "title": "Yoshi's Cookie (USA)",
+  "roms": [
+    "90ad69a489194aca7ef7b7fd1d30e0105da4934a81ac8b0333ea20f9248df92d"
+  ],
+  "libretroRevision": "78e7c2022fae3416dd02092ebe3c8b317f389998",
+  "sources": [
+    "cht/Nintendo - Super Nintendo Entertainment System/Yoshi's Cookie (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "all-action-rounds",
+      "label": "开放全部 99 个动作模式回合",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "14C6-0436"
+          ]
+        }
+      ]
+    }
+  ]
+}

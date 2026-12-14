@@ -1,0 +1,48 @@
+{
+  "title": "Danny Sullivan's Indy Heat (USA)",
+  "roms": [
+    "f8b9fed5b01772dd9849ae01df92066b513de7591849457ff8535c7381fae1e4"
+  ],
+  "libretroRevision": "78e7c2022fae3416dd02092ebe3c8b317f389998",
+  "sources": [
+    "cht/Nintendo - Nintendo Entertainment System/Danny Sullivan's Indy Heat (USA).cht"
+  ],
+  "presets": [
+    {
+      "id": "infinite-fuel",
+      "label": "燃料不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "SXVASVSO"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "infinite-turbos",
+      "label": "加速次数不减",
+      "choices": [
+        {
+          "id": "",
+          "label": "关闭",
+          "codes": []
+        },
+        {
+          "id": "on",
+          "label": "开启",
+          "codes": [
+            "SZELSOVS"
+          ]
+        }
+      ]
+    }
+  ]
+}
