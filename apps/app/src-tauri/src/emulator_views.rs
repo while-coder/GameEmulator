@@ -3,10 +3,18 @@ use tauri::{AppHandle, Webview};
 #[cfg(desktop)]
 use tauri::{webview::PageLoadEvent, Emitter, LogicalPosition, Manager, WebviewBuilder, WebviewUrl};
 
+const EMULATOR_LABELS: [&str; 5] = [
+    "emulator-nes",
+    "emulator-arcade",
+    "emulator-gba",
+    "emulator-sfc",
+    "emulator-psp",
+];
+
 // Serializes creation/closure. Never create native webviews in a synchronous
 // command: WebView2 creation must be allowed to dispatch to the main thread.
 #[derive(Default)]
-pub struct EmulatorViews(#[cfg(desktop)] pub std::sync::Mutex<()>);
+pub struct EmulatorViews(#[cfg(desktop)] tauri::async_runtime::Mutex<()>);
 
 #[derive(serde::Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -79,8 +87,8 @@ pub async fn open_emulator_with_entry(app: AppHandle, caller: Webview, id: Strin
     {
         let url = child_url(&id, entry)?;
         let state = app.state::<EmulatorViews>();
-        let _guard = state.0.lock().map_err(|e| e.to_string())?;
-        if ["emulator-nes", "emulator-arcade", "emulator-gba", "emulator-sfc", "emulator-psp"]
+        let _guard = state.0.lock().await;
+        if EMULATOR_LABELS
             .iter()
             .any(|label| app.get_webview(label).is_some())
         {
@@ -136,21 +144,30 @@ pub async fn open_emulator_with_entry(app: AppHandle, caller: Webview, id: Strin
 
 #[tauri::command]
 pub async fn close_emulator(app: AppHandle, caller: Webview) -> Result<(), String> {
-    if !["main", "emulator-nes", "emulator-arcade", "emulator-gba", "emulator-sfc", "emulator-psp"].contains(&caller.label()) {
+    if caller.label() != "main" && !EMULATOR_LABELS.contains(&caller.label()) {
         return Err("无效的模拟器视图".into());
     }
     #[cfg(desktop)]
     {
         let state = app.state::<EmulatorViews>();
-        let _guard = state.0.lock().map_err(|e| e.to_string())?;
+        let _guard = state.0.lock().await;
         let main = app.get_webview("main").ok_or("主视图不存在")?;
+        let views: Vec<_> = EMULATOR_LABELS
+            .iter()
+            .filter_map(|label| app.get_webview(label))
+            .collect();
         main.window().set_fullscreen(false).map_err(|e| e.to_string())?;
-        main.show().map_err(|e| e.to_string())?;
-        for label in ["emulator-nes", "emulator-arcade", "emulator-gba", "emulator-sfc", "emulator-psp"] {
-            if let Some(view) = app.get_webview(label) {
-                view.close().map_err(|e| e.to_string())?;
-            }
+        #[cfg(target_os = "macos")]
+        if !views.is_empty() {
+            hide_before_close(&app, views.clone()).await?;
         }
+        #[cfg(not(target_os = "macos"))]
+        main.show().map_err(|e| e.to_string())?;
+        for view in views {
+            view.close().map_err(|e| e.to_string())?;
+        }
+        #[cfg(target_os = "macos")]
+        main.show().map_err(|e| e.to_string())?;
         main.set_focus().map_err(|e| e.to_string())?;
         app.emit_to("main", "emulator-closed", ())
             .map_err(|e| e.to_string())?;
@@ -158,4 +175,27 @@ pub async fn close_emulator(app: AppHandle, caller: Webview) -> Result<(), Strin
     #[cfg(mobile)]
     let _ = app;
     Ok(())
+}
+
+#[cfg(target_os = "macos")]
+async fn hide_before_close(app: &AppHandle, views: Vec<Webview>) -> Result<(), String> {
+    let (hidden, mut completion) = tauri::async_runtime::channel(1);
+    app.run_on_main_thread(move || {
+        let result = views.iter().try_for_each(Webview::hide);
+        let _ = hidden.try_send(result);
+    })
+    .map_err(|error| error.to_string())?;
+    completion
+        .recv()
+        .await
+        .ok_or("未能隐藏模拟器视图")?
+        .map_err(|error| error.to_string())?;
+
+    // WKWebView can still have display-link callbacks queued after it is hidden.
+    // Give WebKit time to drain them before destroying its scrolling tree.
+    tauri::async_runtime::spawn_blocking(|| {
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    })
+    .await
+    .map_err(|error| error.to_string())
 }
