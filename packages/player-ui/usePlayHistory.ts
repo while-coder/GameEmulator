@@ -1,5 +1,5 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch, type Ref, type ShallowRef } from 'vue'
-import { createPlaySession, loadPlayHistory, recordPlay, type GameSystem, type PlayHistory } from '../shared/playHistory'
+import { createPlaySession, loadPlayHistory, recordPlay, removePlayRecord, type GameSystem, type PlayHistory } from '../shared/playHistory'
 
 function storage(): Storage | undefined {
   try { return typeof window === 'undefined' ? undefined : window.localStorage } catch { return undefined }
@@ -15,13 +15,19 @@ export function usePlayHistory(system: GameSystem) {
   function update(key: string, at: number, elapsed: number) {
     state.value = { ...state.value, [key]: recordPlay(storage(), system, key, at, elapsed, state.value[key]) }
   }
+  function remove(key: string) {
+    const saved = storage()
+    if (!saved) throw new Error('无法访问本地存储')
+    removePlayRecord(saved, system, key)
+    state.value = { ...state.value, [key]: null }
+  }
   function reload() { state.value = loadPlayHistory(storage(), system) }
   function refresh(event: StorageEvent) {
     if (!event.key || event.key.startsWith(`game-emulator:play-history:${system}:`)) reload()
   }
   onMounted(() => window.addEventListener('storage', refresh))
   onBeforeUnmount(() => window.removeEventListener('storage', refresh))
-  return { history: state, update, reload }
+  return { history: state, update, remove, reload }
 }
 
 export function usePlaySession(system: GameSystem, gameKey: Ref<string | null>, playing: Ref<boolean>) {

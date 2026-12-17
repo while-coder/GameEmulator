@@ -1,17 +1,18 @@
 <script setup lang="ts">
 import { useCardActionMenu } from './useCardActionMenu'
 
-const props = defineProps<{ name: string; detail: string; disabled: boolean; busy: boolean; canRemove: boolean; canDownload: boolean; favorite: boolean }>()
-const emit = defineEmits<{ play: []; remove: []; download: []; favorite: []; saves: [] }>()
+const props = defineProps<{ name: string; detail: string; disabled: boolean; busy: boolean; canRemove: boolean; canDeleteRecord?: boolean; canDownload: boolean; favorite: boolean }>()
+const emit = defineEmits<{ play: []; remove: []; deleteRecord: []; download: []; favorite: []; saves: [] }>()
 const { trigger, dialog, shown, position, contextMenu, closeMenu, closed, click, pointerDown, pointerMove, pointerUp,
   cancelPointer, cancelPress, keyDown, keyUp, padDown, padUp } = useCardActionMenu(() => props.disabled, () => emit('play'))
 
-function choose(action: 'play' | 'remove' | 'download' | 'favorite' | 'saves') {
+function choose(action: 'play' | 'remove' | 'deleteRecord' | 'download' | 'favorite' | 'saves') {
   closeMenu()
   if (!props.disabled) {
     trigger.value?.focus({ preventScroll: true })
     if (action === 'play') emit('play')
     else if (action === 'remove' && props.canRemove) emit('remove')
+    else if (action === 'deleteRecord' && props.canDeleteRecord) emit('deleteRecord')
     else if (action === 'download' && props.canDownload) emit('download')
     else if (action === 'favorite') emit('favorite')
     else if (action === 'saves') emit('saves')
@@ -36,7 +37,8 @@ function choose(action: 'play' | 'remove' | 'download' | 'favorite' | 'saves') {
       <button v-if="canDownload" type="button" @click="choose('download')">下载游戏</button>
       <button type="button" @click="choose('saves')">查看存档</button>
       <button type="button" :aria-pressed="favorite" @click="choose('favorite')">{{ favorite ? '取消收藏' : '收藏游戏' }}</button>
-      <button v-if="canRemove" type="button" class="remove-cache" @click="choose('remove')">移除下载缓存</button>
+      <button v-if="canDeleteRecord" type="button" class="danger-action" @click="choose('deleteRecord')">删除记录</button>
+      <button v-if="canRemove" type="button" class="danger-action" @click="choose('remove')">移除下载缓存</button>
       <button type="button" class="cancel-menu" @click="closeMenu">取消</button>
     </dialog>
   </Teleport>
@@ -48,6 +50,6 @@ function choose(action: 'play' | 'remove' | 'download' | 'favorite' | 'saves') {
 h2 { margin: 0; padding: 8px; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
 .game-card-menu button { display: block; width: 100%; min-height: 44px; padding: 10px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
 .game-card-menu button:hover { background: #35445a; }
-.game-card-menu .remove-cache { color: #ffb4b4; }
+.game-card-menu .danger-action { color: #ffb4b4; }
 .game-card-menu .cancel-menu { border-top: 1px solid #414751; border-radius: 0 0 6px 6px; color: #b6bfcc; }
 </style>

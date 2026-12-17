@@ -3,16 +3,16 @@ import GameCardActions from '../../../player-ui/GameCardActions.vue'
 import GamePreview from '../../../player-ui/GamePreview.vue'
 import type { LobbyGame } from './useLobbyLibrary'
 
-defineProps<{ game: LobbyGame; focusId: string; disabled: boolean }>()
-defineEmits<{ play: []; saves: []; download: []; remove: [] }>()
+defineProps<{ game: LobbyGame; focusId: string; disabled: boolean; canDeleteRecord: boolean }>()
+defineEmits<{ play: []; saves: []; download: []; remove: []; deleteRecord: [] }>()
 </script>
 
 <template>
   <article class="game-card" data-nav-cell :data-lobby-focus="focusId">
     <GameCardActions :name="game.name" :detail="game.badge" :disabled="disabled" :busy="false"
-      :can-remove="!!game.removeCache" :can-download="!!game.download" :favorite="game.favorite"
+      :can-remove="!!game.removeCache" :can-delete-record="canDeleteRecord" :can-download="!!game.download" :favorite="game.favorite"
       @play="$emit('play')" @saves="$emit('saves')" @favorite="game.toggleFavorite"
-      @download="$emit('download')" @remove="$emit('remove')" />
+      @download="$emit('download')" @remove="$emit('remove')" @delete-record="$emit('deleteRecord')" />
     <div class="card-media">
       <GamePreview :game-key="game.key" :name="game.name" :screenshot="game.screenshot" />
       <span class="card-play" aria-hidden="true"></span>

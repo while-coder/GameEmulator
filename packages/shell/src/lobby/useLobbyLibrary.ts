@@ -30,7 +30,9 @@ export type LobbyGame = {
   local: boolean
   online: boolean
   favorite: boolean
+  inMyGames: boolean
   lastPlayedAt: number
+  removeRecord: () => void
   remember: () => void
   toggleFavorite: () => void
   download?: (signal: AbortSignal, report: (progress: LobbyDownloadProgress) => void) => Promise<void>
@@ -62,7 +64,7 @@ function useSystemLibrary<T extends Metadata>(platform: typeof platforms[number]
 }) {
   const system = platform.value
   const collection = useGameCollection<T>(system)
-  const { history, reload } = usePlayHistory(system)
+  const { history, reload, remove } = usePlayHistory(system)
   const local = shallowRef<LocalGames<T>>({ games: [] })
   const online = shallowRef<T[]>([])
   const loading = ref(false)
@@ -119,29 +121,36 @@ function useSystemLibrary<T extends Metadata>(platform: typeof platforms[number]
       const key = options.key(game)
       if (key && !known.has(key) && (localGames.has(key) || game.download_url)) known.set(key, game)
     }
-    return [...known].map(([key, game]) => ({
-      key,
-      system,
-      name: options.title(game),
-      screenshot: game.screenshot_url,
-      badge: platform.badge,
-      terms: [options.title(game), platform.label, platform.badge, game.genre, game.publisher, ...(game.tags ?? []), ...(options.extraTerms?.(game) ?? [])],
-      local: localGames.has(key),
-      online: onlineKeys.has(key),
-      favorite: collection.isFavorite(key),
-      lastPlayedAt: history.value[key]?.lastPlayedAt ?? local.value.playedAt?.get(key) ?? 0,
-      remember: () => collection.remember(key, game),
-      toggleFavorite: () => collection.toggleFavorite(key, game),
-      download: game.download_url && !localGames.has(key) ? async (signal, report) => {
-        collection.remember(key, game)
-        try { await options.download(game, signal, report) }
-        finally { await refreshLocal() }
-      } : undefined,
-      removeCache: localGames.has(key) ? async () => {
-        await options.removeCache(localGames.get(key)!)
-        await refreshLocal()
-      } : undefined,
-    }))
+    return [...known].map(([key, game]) => {
+      const record = history.value[key]
+      const lastPlayedAt = record === null ? 0 : record?.lastPlayedAt ?? local.value.playedAt?.get(key) ?? 0
+      const localGame = localGames.get(key)
+      return {
+        key,
+        system,
+        name: options.title(game),
+        screenshot: game.screenshot_url,
+        badge: platform.badge,
+        terms: [options.title(game), platform.label, platform.badge, game.genre, game.publisher, ...(game.tags ?? []), ...(options.extraTerms?.(game) ?? [])],
+        local: !!localGame,
+        online: onlineKeys.has(key),
+        favorite: collection.isFavorite(key),
+        inMyGames: record !== null && (!!localGame || lastPlayedAt > 0),
+        lastPlayedAt,
+        removeRecord: () => remove(key),
+        remember: () => collection.remember(key, game),
+        toggleFavorite: () => collection.toggleFavorite(key, game),
+        download: game.download_url && !localGame ? async (signal, report) => {
+          collection.remember(key, game)
+          try { await options.download(game, signal, report) }
+          finally { await refreshLocal() }
+        } : undefined,
+        removeCache: localGame ? async () => {
+          await options.removeCache(localGame)
+          await refreshLocal()
+        } : undefined,
+      }
+    })
   })
   const hasOnlineCatalog = computed(() => online.value.length > 0)
   return { games, load, refreshLocal, loading: readonly(loading), localLoading: readonly(localLoading), failed: readonly(failed), hasOnlineCatalog, platform, hasOnlineSource: !!options.loadOnline }

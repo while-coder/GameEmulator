@@ -97,7 +97,7 @@ const filtered = computed(() => {
     if (!hasQuery.value) return []
     const matches = createGameSearch(searchQuery.value)
     list = games.value.filter(game => matches(game.terms))
-  } else if (selectedTab.value === 'mine') list = games.value.filter(game => game.local || game.lastPlayedAt > 0)
+  } else if (selectedTab.value === 'mine') list = games.value.filter(game => game.inMyGames)
   else if (selectedTab.value === 'favorites') list = games.value.filter(game => game.favorite)
   else list = games.value.filter(game => game.system === selectedTab.value && game.online)
   if (preferences.sort === 'name') list.sort((a, b) => compareGameNames(a.name, b.name))
@@ -298,6 +298,22 @@ async function goToPlayer(system: GameSystem, focus: string, game?: LobbyGame, s
   }
 }
 
+async function deleteRecord(game: LobbyGame) {
+  if (busy.value || searchOpen.value || selectedTab.value !== 'mine') return
+  const index = visibleGames.value.findIndex(item => gameId(item) === gameId(game))
+  if (index < 0) return
+  launchError.value = ''
+  try {
+    game.removeRecord()
+  } catch (reason) {
+    launchError.value = `无法删除记录：${reason instanceof Error ? reason.message : String(reason)}`
+    return
+  }
+  await nextTick()
+  const next = visibleGames.value[Math.min(index, visibleGames.value.length - 1)]
+  if (!next || !focusById(focusId(next), true)) focusDefault()
+}
+
 async function changeCache(game: LobbyGame, action: 'download' | 'remove') {
   if (busy.value) return
   launchError.value = ''
@@ -488,6 +504,7 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
             <div v-if="visibleGames.length" :id="searchOpen ? 'lobby-search-results' : undefined" class="lobby-grid" data-nav-grid
               :data-nav-exit-left="searchOpen ? '#lobby-search-keyboard [data-search-key]' : undefined">
               <LobbyGameCard v-for="game in visibleGames" :key="gameId(game)" :game="game" :focus-id="focusId(game)" :disabled="busy"
+                :can-delete-record="!searchOpen && selectedTab === 'mine'" @delete-record="deleteRecord(game)"
                 @play="goToPlayer(game.system, focusId(game), game)" @saves="saveGame = game"
                 @download="changeCache(game, 'download')" @remove="changeCache(game, 'remove')" />
             </div>
