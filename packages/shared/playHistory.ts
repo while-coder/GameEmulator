@@ -1,4 +1,4 @@
-export type GameSystem = 'nes' | 'arcade' | 'gba' | 'sfc' | 'psp'
+export type GameSystem = 'nes' | 'arcade' | 'gba' | 'sfc' | 'psp' | 'ps1'
 export type PlayRecord = { lastPlayedAt: number; totalPlayTimeMs: number }
 // A null entry keeps a removed game out of My Games until its next play.
 export type PlayHistory = Record<string, PlayRecord | null | undefined>

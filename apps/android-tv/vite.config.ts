@@ -9,7 +9,7 @@ export default defineConfig({
   build: {
     target: 'es2022',
     rollupOptions: {
-      input: Object.fromEntries(['index', 'nes', 'arcade', 'gba', 'sfc', 'psp'].map(name => [
+      input: Object.fromEntries(['index', 'nes', 'arcade', 'gba', 'sfc', 'psp', 'ps1'].map(name => [
         name, fileURLToPath(new URL(`./${name}.html`, import.meta.url)),
       ])),
     },

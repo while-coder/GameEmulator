@@ -23,6 +23,7 @@ export default defineConfig({
         gba: fileURLToPath(new URL('./gba.html', import.meta.url)),
         sfc: fileURLToPath(new URL('./sfc.html', import.meta.url)),
         psp: fileURLToPath(new URL('./psp.html', import.meta.url)),
+        ps1: fileURLToPath(new URL('./ps1.html', import.meta.url)),
       },
     },
   },

@@ -32,3 +32,8 @@ body { overflow: hidden; }
 .console-touch .console-analog { position: absolute; left: max(170px, calc(env(safe-area-inset-left) + 150px)); bottom: max(26px, env(safe-area-inset-bottom)); border-radius: 50%; display: grid; place-items: center; }
 .console-analog span { width: 44%; height: 44%; border-radius: 50%; background: #a6bad5; pointer-events: none; }
 @media (orientation: portrait) { .console-touch .console-analog { left: 56px; bottom: max(24px, env(safe-area-inset-bottom)); } }
+
+.console-touch-button.l2, .console-touch-button.r2 { top: calc(60% - 42px); bottom: auto; width: 64px; height: 36px; border-radius: 12px !important; }
+.console-touch-button.l2 { left: 20px; right: auto; }
+@media (orientation: portrait) { .console-touch-button.l2, .console-touch-button.r2 { top: auto; bottom: 298px; } }
+@media (orientation: landscape) and (max-height: 440px) { .console-touch-button.l2, .console-touch-button.r2 { top: calc(24% - 42px); } }

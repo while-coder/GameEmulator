@@ -803,6 +803,7 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
 .platform-link[data-platform="gba"] { --platform-color: #91d7bb; }
 .platform-link[data-platform="sfc"] { --platform-color: #bbacf5; }
 .platform-link[data-platform="psp"] { --platform-color: #8dc8ed; }
+.platform-link[data-platform="ps1"] { --platform-color: #d5a3e7; }
 .platform-marker {
   flex: none;
   width: 4px;

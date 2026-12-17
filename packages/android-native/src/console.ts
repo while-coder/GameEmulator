@@ -1,4 +1,4 @@
-import { RETRO, PADMAP, type Action, type ConsoleRunner, type ConsoleSystem, type SavedGame } from '@game-emulator/console'
+import { RETRO, PADMAP, systems, type Action, type ConsoleRunner, type NativeConsoleSystem, type SavedGame } from '@game-emulator/console'
 import { NativeSession } from './nes'
 import { httpNativeTransport, type NativeTransport } from './transport'
 
@@ -7,7 +7,7 @@ export class NativeConsoleRunner implements ConsoleRunner {
   readonly build: string
   private readonly session: NativeSession
   onError?: (error: Error) => void
-  constructor(canvas: HTMLCanvasElement, system: Exclude<ConsoleSystem, 'psp'>, transport: NativeTransport = httpNativeTransport) {
+  constructor(canvas: HTMLCanvasElement, private readonly system: NativeConsoleSystem, transport: NativeTransport = httpNativeTransport) {
     this.session = new NativeSession(canvas, transport, system)
     this.build = this.session.saveNamespace
     this.session.onError = error => this.onError?.(error)
@@ -16,7 +16,7 @@ export class NativeConsoleRunner implements ConsoleRunner {
     await this.session.loadRom(new Uint8Array(await game.file.arrayBuffer()), signal, game.fileName)
     this.session.setSpeed(1)
     this.session.setDebug(false)
-    const map = Object.fromEntries(Object.entries(PADMAP).map(([action, button]) => [RETRO[action as Action], `b${button}`]))
+    const map = Object.fromEntries(systems[this.system].actions.map(action => [RETRO[action], `b${PADMAP[action]}`]))
     this.session.configureInput([map, map], 16)
   }
   pause() { this.session.pause() }

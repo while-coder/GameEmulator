@@ -3,12 +3,13 @@ use tauri::{AppHandle, Webview};
 #[cfg(desktop)]
 use tauri::{webview::PageLoadEvent, Emitter, LogicalPosition, Manager, WebviewBuilder, WebviewUrl};
 
-const EMULATOR_LABELS: [&str; 5] = [
+const EMULATOR_LABELS: [&str; 6] = [
     "emulator-nes",
     "emulator-arcade",
     "emulator-gba",
     "emulator-sfc",
     "emulator-psp",
+    "emulator-ps1",
 ];
 
 // Serializes creation/closure. Never create native webviews in a synchronous
@@ -80,7 +81,7 @@ mod tests {
 
 #[tauri::command]
 pub async fn open_emulator_with_entry(app: AppHandle, caller: Webview, id: String, entry: EmulatorEntry) -> Result<(), String> {
-    if caller.label() != "main" || !["nes", "arcade", "gba", "sfc", "psp"].contains(&id.as_str()) {
+    if caller.label() != "main" || !["nes", "arcade", "gba", "sfc", "psp", "ps1"].contains(&id.as_str()) {
         return Err("不支持的模拟器入口".into());
     }
     #[cfg(desktop)]

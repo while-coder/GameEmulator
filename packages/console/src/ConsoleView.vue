@@ -21,7 +21,7 @@ import { enabledCheatCodes, readCheats, type CheatSystem } from '../../shared/ch
 import type { TouchControlLayout } from '../../player-ui/touchLayout'
 import { readTouchControl } from '../../player-ui/touchLayout'
 import { KEYMAP_VERSION, loadKeymap } from '../../player-ui/keyboard'
-import { acquireGame, getGame, getState, importGame, listGames, listStates, loadCatalog, readCachedConsoleCatalog, putState, removeState, renameState, type Game, type Snapshot } from './store'
+import { acquireGame, getGame, getState, importGame, importPs1Games, listGames, listStates, loadCatalog, readCachedConsoleCatalog, putState, removeState, renameState, type Game, type Snapshot } from './store'
 import { createConsoleRunner, type ConsoleRunner } from './runner'
 import { gameAspect, defaultKeymap, previousKeymap, isStickKey, keyboardActions, PADMAP, systems, type ConsoleSystem, type Action, type KeyboardAction, type StickKey, type ConsoleSettings as Settings } from './systems'
 import TouchControls from './TouchControls.vue'
@@ -96,14 +96,21 @@ let messageTimer: ReturnType<typeof setTimeout> | undefined, batteryTimer: Retur
 let disposed = false, raf = 0
 function notify(text: string) { message.value = text; clearTimeout(messageTimer); messageTimer = setTimeout(() => { message.value = '' }, 3500) }
 async function guard(action: () => Promise<void>) { try { error.value = ''; await action() } catch (reason) { error.value = reason instanceof Error ? reason.message : String(reason) } }
-async function syncDownloads() { downloaded.value = (await listGames(system)).map(({ file: _, ...game }) => game) }
+async function syncDownloads() { downloaded.value = (await listGames(system)).map(({ file: _, files: __, ...game }) => game) }
 async function importFiles(event: Event) {
   const input = event.target as HTMLInputElement, files = Array.from(input.files ?? []); input.value = ''
   if (!files.length || busy.value) return
   busyAction.value = true
   await guard(async () => {
-    for (const file of files) { const game = await importGame(system, file); collection.remember(game.hash, game) }
-    await syncDownloads(); notify(`已导入 ${files.length} 个游戏`)
+    let count = files.length
+    if (system === 'ps1') {
+      const games = await importPs1Games(files)
+      for (const game of games) collection.remember(game.hash, game)
+      count = games.length
+    } else {
+      for (const file of files) { const game = await importGame(system, file); collection.remember(game.hash, game) }
+    }
+    await syncDownloads(); notify(`已导入 ${count} 个游戏`)
   })
   busyAction.value = false
 }
@@ -113,7 +120,7 @@ function playByKey(key: string, name: string, saveKey?: string) {
     if (knownGame?.download_url) return knownGame
     const cachedGame = await getGame(system, key)
     if (cachedGame) {
-      const { file: _, ...game } = cachedGame
+      const { file: _, files: __, ...game } = cachedGame
       return game
     }
     const source = config.catalogUrl
@@ -360,7 +367,7 @@ onBeforeUnmount(() => {
       <div v-if="editingLayout" class="layout-edit-tools" data-layout-toolbar><div class="layout-edit-header"><span>拖动调整位置 · 保存后生效</span><SButton @click="resetLayout">重置当前方向</SButton><SButton @click="finishLayout(false)">返回</SButton><SButton class="layout-done" @click="finishLayout(true)">保存</SButton></div></div>
       <div class="console-frame" :style="{ aspectRatio: aspect, '--console-aspect': aspect }"><canvas ref="canvas" :style="{ imageRendering: settings.smoothing ? 'auto' : 'pixelated' }" /></div>
       <button v-if="current && !editingLayout" class="play-menu-button console-pause" @click="paused = true">暂停 · Esc / 返回</button>
-      <TouchControls v-if="(current || editingLayout) && (touchVisible || editingLayout) && (playing || editingLayout)" :actions="config.actions" :psp="system === 'psp'" :editing="editingLayout" :layout="layoutDraft ?? settings.touchLayout" @input="(action, down) => input('touch', 0, action, down)" @analog="touchAnalog" />
+      <TouchControls v-if="(current || editingLayout) && (touchVisible || editingLayout) && (playing || editingLayout)" :actions="config.actions" :psp="system === 'psp'" :ps1="system === 'ps1'" :editing="editingLayout" :layout="layoutDraft ?? settings.touchLayout" @input="(action, down) => input('touch', 0, action, down)" @analog="touchAnalog" />
     </section>
     <PlayerSaveList v-if="savesOpen" ref="savePanel" :game-name="current?.name" :load="loadSaves" :create="current ? createFromList : undefined" @close="savesOpen = false" />
     <PlayerCheats v-if="cheatsOpen && current && currentCheatSystem" ref="cheatPanel" :game-name="current.name" :rom="current.hash" :system="currentCheatSystem" :apply="applyCheats" @close="cheatsOpen = false" />

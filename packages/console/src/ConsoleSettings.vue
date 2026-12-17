@@ -10,6 +10,7 @@ import { useRemoteNav } from '../../player-ui/useRemoteNav'
 import { isStickKey, keyboardActions, PADMAP, PSP_BUTTON_LABELS, systems, type KeyboardAction, type ConsoleSettings, type ConsoleSystem } from './systems'
 import type { Game } from './store'
 import mgbaLicense from './assets/MGBA-LICENSE.txt?raw'
+import ps1License from './assets/ps1/PCSX-ReARMed-COPYING.txt?raw'
 import pspLicense from './assets/psp/PPSSPP-LICENSE.txt?raw'
 import snesLicense from './assets/SNES9X-LICENSE.txt?raw'
 import retroarchLicense from '../../arcade/src/assets/cores/RETROARCH-COPYING.txt?raw'
@@ -39,7 +40,7 @@ const panel = ref<HTMLElement | null>(null)
 const frame = ref<InstanceType<typeof PlayerSettingsFrame> | null>(null)
 const player = ref(0), capturing = ref<KeyboardAction | null>(null)
 const actionNames: Partial<Record<KeyboardAction, string>> = { up: '↑ 上', down: '↓ 下', left: '← 左', right: '→ 右', start: '开始 Start', select: '选择 Select', l: 'L 肩键', r: 'R 肩键', stickUp: '摇杆 ↑', stickDown: '摇杆 ↓', stickLeft: '摇杆 ←', stickRight: '摇杆 →' }
-const padNames: Record<number, string> = { 0: 'A / ×', 1: 'B / ○', 2: 'X / □', 3: 'Y / △', 4: 'LB / L1', 5: 'RB / R1', 8: 'Select / Back', 9: 'Start', 12: '↑', 13: '↓', 14: '←', 15: '→' }
+const padNames: Record<number, string> = { 0: 'A / ×', 1: 'B / ○', 2: 'X / □', 3: 'Y / △', 4: 'LB / L1', 5: 'RB / R1', 6: 'LT / L2', 7: 'RT / R2', 8: 'Select / Back', 9: 'Start', 12: '↑', 13: '↓', 14: '←', 15: '→' }
 const keyLabel = (code?: string) => code === 'Space' ? '空格' : code ? code.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Numpad/, '小键盘 ').replace('ArrowUp', '↑').replace('ArrowDown', '↓').replace('ArrowLeft', '←').replace('ArrowRight', '→') : '未绑定'
 
 function cancelEdit() {
@@ -95,7 +96,7 @@ defineExpose({ cancelEdit, captureKey })
             <SHint>键盘与标准手柄可同时操作。点击键盘列修改绑定，Esc 取消。手柄按连接顺序分配；同时按 L3 + R3 可暂停。{{ system === 'psp' ? '左摇杆控制 PSP 模拟摇杆，方向键独立。' : system === 'gba' ? '掌机当前支持单机游玩。' : '' }}</SHint>
             <div class="key-heading"><span>操作</span><span>键盘</span><span>手柄</span></div>
             <div v-for="action in keyActions" :key="action" class="arcade-key-row">
-              <span>{{ actionNames[action] || (system === 'psp' && !isStickKey(action) && PSP_BUTTON_LABELS[action]) || action.toUpperCase() }}</span>
+              <span>{{ actionNames[action] || ((system === 'psp' || system === 'ps1') && !isStickKey(action) && PSP_BUTTON_LABELS[action]) || action.toUpperCase() }}</span>
               <SButton :data-capturing="capturing === action" @click="capturing = action">{{ capturing === action ? '按下新按键…' : keyLabel(settings.keymaps[player][action]) }}</SButton>
               <span>{{ isStickKey(action) ? actionNames[action]?.replace('摇杆', '左摇杆') : padNames[PADMAP[action]] }}</span>
             </div>
@@ -109,9 +110,9 @@ defineExpose({ cancelEdit, captureKey })
         <section v-else-if="tab === 'audio'" class="display-page settings-card"><label class="row">静音<SSwitch v-model:value="settings.muted" /></label></section>
         <section v-else class="display-page settings-card">
           <label class="row">触屏手柄<RemoteSelect v-model="settings.touch" popup-class="player-settings-options" :options="[{ value: 'auto', label: '默认（桌面隐藏，移动端显示）' }, { value: 'always', label: '显示' }, { value: 'never', label: '隐藏' }]" /></label>
-          <div class="row"><span>本地游戏</span><SButton @click="emit('import')">导入游戏</SButton></div>
+          <div class="row"><span>本地游戏<SHint v-if="system === 'ps1'">选择 CHD，或同时选择 CUE 和它引用的所有 BIN。</SHint></span><SButton @click="emit('import')">导入游戏</SButton></div>
           <div v-if="current" class="row"><span>重新开始当前游戏</span><SButton @click="emit('restart')">重新开始</SButton></div>
-          <details class="core-licenses"><summary tabindex="0">开源许可</summary><h4>{{ config.core }}</h4><pre>{{ system === 'psp' ? pspLicense : system === 'gba' ? mgbaLicense : snesLicense }}</pre><template v-if="system !== 'psp'"><h4>RetroArch</h4><pre>{{ retroarchLicense }}</pre></template></details>
+          <details class="core-licenses"><summary tabindex="0">开源许可</summary><h4>{{ config.core }}</h4><pre>{{ system === 'psp' ? pspLicense : system === 'ps1' ? ps1License : system === 'gba' ? mgbaLicense : snesLicense }}</pre><template v-if="system !== 'psp'"><h4>RetroArch</h4><pre>{{ retroarchLicense }}</pre></template></details>
         </section>
       </fieldset>
     </div>

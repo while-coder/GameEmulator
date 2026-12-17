@@ -7,7 +7,7 @@ import type { GameSystem } from '../../../shared/playHistory'
 import type { SaveListItem } from '../../../player-ui/saveList'
 
 export async function loadLobbySaves(system: GameSystem, gameKey: string, native: boolean, play: (saveKey: string) => Promise<void>): Promise<SaveListItem[]> {
-  const build = native && system !== 'psp' ? nativeSaveBuilds[system] : wasmSaveBuilds[system]
+  const build = native && system in nativeSaveBuilds ? nativeSaveBuilds[system as keyof typeof nativeSaveBuilds] : wasmSaveBuilds[system]
   if (system === 'nes') {
     return (await listSaveStates(gameKey)).map(record => ({
       ...record,

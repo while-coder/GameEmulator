@@ -5,10 +5,10 @@ import TouchLayoutEditor from '../../player-ui/TouchLayoutEditor.vue'
 import type { TouchControlLayout } from '../../player-ui/touchLayout'
 import { PSP_BUTTON_LABELS, type Action } from './systems'
 
-const props = defineProps<{ actions: Action[]; psp?: boolean; editing: boolean; layout: Record<'portrait' | 'landscape', Partial<Record<string, TouchControlLayout>>> }>()
+const props = defineProps<{ actions: Action[]; psp?: boolean; ps1?: boolean; editing: boolean; layout: Record<'portrait' | 'landscape', Partial<Record<string, TouchControlLayout>>> }>()
 const emit = defineEmits<{ input: [action: Action, down: boolean]; analog: [x: number, y: number] }>()
 const settings = computed(() => ({ touchLayout: props.layout }))
-const label = (action: Action) => (props.psp && PSP_BUTTON_LABELS[action]) || action.toUpperCase()
+const label = (action: Action) => ((props.psp || props.ps1) && PSP_BUTTON_LABELS[action]) || action.toUpperCase()
 const buttons = props.actions.filter(action => !['up', 'down', 'left', 'right'].includes(action))
 const controls = [{ id: 'dpad', label: '方向键' }, ...(props.psp ? [{ id: 'analog', label: '模拟摇杆' }] : []), ...buttons.map(action => ({ id: action, label: label(action) }))]
 const stick = ref({ x: 0, y: 0 })

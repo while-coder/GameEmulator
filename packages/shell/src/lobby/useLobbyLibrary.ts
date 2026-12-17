@@ -17,6 +17,7 @@ export const platforms = [
   { value: 'gba', label: 'GB / GBA', badge: 'GB / GBA' },
   { value: 'sfc', label: 'SFC', badge: 'SFC / SNES' },
   { value: 'psp', label: 'PSP', badge: 'PSP' },
+  { value: 'ps1', label: 'PS1', badge: 'PS1' },
 ] as const
 export const onlinePlatforms = platforms.filter(platform => platform.value !== 'psp')
 
@@ -163,7 +164,7 @@ function useConsoleLibrary(system: ConsoleSystem, platform: typeof platforms[num
     title: game => game.name,
     extraTerms: game => [game.fileName],
     readOnlineCache: source ? () => readCachedConsoleCatalog(system, source) : undefined,
-    loadLocal: async () => ({ games: (await listGames(system)).map(({ file: _, ...game }) => game) }),
+    loadLocal: async () => ({ games: (await listGames(system)).map(({ file: _, files: __, ...game }) => game) }),
     download: async (game, signal, report) => {
       await acquireGame(system, game, signal, (received, total) => report({ received, total }))
     },
@@ -227,7 +228,7 @@ export function useLobbyLibrary() {
       if (archive) await removeArchive(archive.id)
     },
   })
-  const sources = [nes, arcade, useConsoleLibrary('gba', platforms[2]), useConsoleLibrary('sfc', platforms[3]), useConsoleLibrary('psp', platforms[4])]
+  const sources = [nes, arcade, useConsoleLibrary('gba', platforms[2]), useConsoleLibrary('sfc', platforms[3]), useConsoleLibrary('psp', platforms[4]), useConsoleLibrary('ps1', platforms[5])]
   const games = computed(() => sources.flatMap(source => source.games.value))
   return { sources, games }
 }

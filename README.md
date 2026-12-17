@@ -1,6 +1,6 @@
 # GameEmulator
 
-GameEmulator 是一款多平台经典游戏模拟器，支持 NES / FC（红白机）、GBA / GB / GBC、SFC / SNES、PSP 和街机游戏，让你在电脑、手机和平板上重温经典，也可通过 Android TV 版本在电视上游玩。
+GameEmulator 是一款多平台经典游戏模拟器，支持 NES / FC（红白机）、GBA / GB / GBC、SFC / SNES、PS1、PSP 和街机游戏，让你在电脑、手机和平板上重温经典，也可通过 Android TV 版本在电视上游玩。
 
 ## 支持的游戏类型
 
@@ -8,6 +8,7 @@ GameEmulator 是一款多平台经典游戏模拟器，支持 NES / FC（红白�
 - **GBA / GB / GBC**：mGBA 内核，支持单机掌机游戏。
 - **SFC / SNES（超级任天堂）**：Snes9x 内核，支持两个标准手柄。
 - **街机**：支持 CPS、Neo Geo 等经典街机游戏，体验投币开局与双人同玩。
+- **PS1**：PCSX ReARMed WASM 内核，支持 CHD 和 CUE/BIN 光盘镜像。
 
 支持浏览在线游戏库，并提供键盘、手柄、触屏操作及即时存档功能。
 
@@ -88,3 +89,13 @@ Esc / 返回键暂停，F11 全屏，Ctrl+S / F8 覆盖快速存档，F9 读取�
 ### PSP
 
 PSP 使用 PPSSPP Web 的多线程 WASM 核心。在「设置 → 其他 → 导入游戏」添加本地 ISO、CSO、CHD、PBP 或 ELF。游戏库、暂停菜单、存档和设置沿用掌机播放器，触屏布局额外提供可独立移动的模拟摇杆。浏览环境需要支持 WebGL 和跨源隔离。镜像载入内存，可运行的文件大小取决于设备。构建来源见 [PPSSPP Web 核心说明](packages/console/src/assets/psp/README.md)。
+
+### PS1
+
+大厅的「PS1」标签页从 PS1 ROM 仓库加载 VoXide 和 Cortex Ignition Tech Demo。点击卡片即可下载并启动，也可以长按或右键选择「下载游戏」。导入本地镜像时，到「设置 → PS1 → 其他 → 导入游戏」，选择一个 CHD，或同时选择 CUE 和它引用的所有 BIN。
+
+默认使用 [ps1-roms 仓库的目录](https://github.com/while-coder/ps1-roms/blob/main/catalog.json)。如需换成自托管目录，在构建时设置 `VITE_PS1_CATALOG_URL`，把目录及镜像部署到允许应用跨域下载的服务器。可用 `rom_url_base` 指定文件的基础目录，省略时相对 `catalog.json` 解析。
+
+- `games` 中每项包含 `name`、`file_name`、`download_url`、`file_size`（字节）和 `sha256`。单文件 CHD 的 `dependencies` 可以为空。
+- CUE 条目的 `dependencies` 列出所需的 BIN 文件名，`dependency_files` 提供各文件的下载地址、大小和 SHA-256，格式与街机目录相同。BIN 文件名须与 CUE 中的 `FILE` 声明一致。
+- 可用 `kind: "bios"` 标记目录中的 BIOS 依赖。默认目录使用核心提供的 HLE BIOS。下载时校验镜像及全部依赖，完整后才缓存游戏。

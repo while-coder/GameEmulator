@@ -10,6 +10,7 @@ export const wasmSaveBuilds = {
   arcade: 'fbalpha2012-retroarch-1.22.2-a19485f4',
   gba: 'mgba-ra1.22.2-wasm-v1',
   sfc: 'snes9x-ra1.22.2-wasm-v1',
+  ps1: 'pcsx-rearmed-ra1.22.2-ecd3a809',
   psp: 'ppsspp-1.20.4-web-21294328-v1',
 } as const
 
