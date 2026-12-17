@@ -2,12 +2,16 @@ export const ps1MaxFileSize = 900 * 1024 * 1024
 export const ps1MaxDiscSize = 1024 * 1024 * 1024
 export type DiscDependency = {
   fileName: string
-  hash: string
+  hash?: string
   file_size: number
   download_url?: string
   kind?: 'bios'
 }
 export type DiscFile = { fileName: string; file: Blob; kind?: 'bios' }
+
+export function ps1FileIdentity(file: DiscDependency): string {
+  return file.hash ?? JSON.stringify([file.download_url, file.fileName, file.file_size])
+}
 
 export function validDiscFileName(name: string): boolean {
   return !!name.trim() && name.length <= 255 && !/[\\/:*?"<>|\p{Cc}]/u.test(name) && name !== '.' && name !== '..'
@@ -32,14 +36,14 @@ export function ps1DependencyResolver(value: unknown, base: string) {
   if (value !== undefined && !Array.isArray(value)) throw new Error('PS1 目录的 dependency_files 需为数组')
   for (const entry of (value ?? []) as Record<string, unknown>[]) {
     if (!entry || typeof entry.file_name !== 'string' || !validDiscFileName(entry.file_name) || !/\.bin$/i.test(entry.file_name) ||
-        typeof entry.sha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(entry.sha256) ||
+        (entry.sha256 !== undefined && (typeof entry.sha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(entry.sha256))) ||
         typeof entry.file_size !== 'number' || !Number.isSafeInteger(entry.file_size) || entry.file_size <= 0 || entry.file_size > ps1MaxFileSize ||
         typeof entry.download_url !== 'string' || !entry.download_url.trim() ||
         (entry.kind !== undefined && entry.kind !== 'bios')) throw new Error('PS1 目录的依赖文件信息无效')
     const fileName = entry.file_name
     if (entries.has(fileName)) throw new Error(`PS1 目录存在同名依赖：${fileName}`)
     entries.set(fileName, {
-      fileName, hash: entry.sha256.toLowerCase(), file_size: entry.file_size,
+      fileName, hash: typeof entry.sha256 === 'string' ? entry.sha256.toLowerCase() : undefined, file_size: entry.file_size,
       download_url: ps1DownloadUrl(entry.download_url, base),
       kind: entry.kind, dependencies: dependencyNames(entry.dependencies),
     })

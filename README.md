@@ -92,10 +92,10 @@ PSP 使用 PPSSPP Web 的多线程 WASM 核心。在「设置 → 其他 → 导
 
 ### PS1
 
-大厅的「PS1」标签页从 PS1 ROM 仓库加载 VoXide 和 Cortex Ignition Tech Demo。点击卡片即可下载并启动，也可以长按或右键选择「下载游戏」。导入本地镜像时，到「设置 → PS1 → 其他 → 导入游戏」，选择一个 CHD，或同时选择 CUE 和它引用的所有 BIN。
+大厅的「PS1」标签页从 PS1 ROM 仓库加载游戏目录。点击卡片即可下载并启动，也可以长按或右键选择「下载游戏」。导入本地镜像时，到「设置 → PS1 → 其他 → 导入游戏」，选择一个 CHD，或同时选择 CUE 和它引用的所有 BIN。
 
 默认使用 [ps1-roms 仓库的目录](https://github.com/while-coder/ps1-roms/blob/main/catalog.json)。如需换成自托管目录，在构建时设置 `VITE_PS1_CATALOG_URL`，把目录及镜像部署到允许应用跨域下载的服务器。可用 `rom_url_base` 指定文件的基础目录，省略时相对 `catalog.json` 解析。
 
-- `games` 中每项包含 `name`、`file_name`、`download_url`、`file_size`（字节）和 `sha256`。单文件 CHD 的 `dependencies` 可以为空。
-- CUE 条目的 `dependencies` 列出所需的 BIN 文件名，`dependency_files` 提供各文件的下载地址、大小和 SHA-256，格式与街机目录相同。BIN 文件名须与 CUE 中的 `FILE` 声明一致。
-- 可用 `kind: "bios"` 标记目录中的 BIOS 依赖。默认目录使用核心提供的 HLE BIOS。下载时校验镜像及全部依赖，完整后才缓存游戏。
+- `games` 和 `size_only_games` 的条目都包含 `name`、`file_name`、`download_url` 和 `file_size`（字节）。`sha256` 可省略，已有值继续用于维持游戏和存档标识。把无哈希的条目放在 `size_only_games` 中，可以让旧版客户端继续读取 `games`。单文件 CHD 的 `dependencies` 可以为空。
+- CUE 条目的 `dependencies` 列出所需的 BIN 文件名，`dependency_files` 提供各文件的下载地址和大小。BIN 文件名须与 CUE 中的 `FILE` 声明一致。
+- 可用 `kind: "bios"` 标记目录中的 BIOS 依赖。默认目录使用核心提供的 HLE BIOS。PS1 下载按文件大小校验，镜像及依赖齐全后才写入缓存。

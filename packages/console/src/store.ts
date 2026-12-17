@@ -2,9 +2,9 @@ import { cacheCatalog, readCatalogCache } from '../../shared/catalogCache'
 import { catalogDownloadBase, catalogRequestUrl } from '../../shared/romUrl'
 import { newSaveSlot, type SaveKind } from '../../shared/saveSlots'
 import { romExtension, systems, type ConsoleSystem } from './systems'
-import { cueTracks, ps1DependencyResolver, ps1DownloadUrl, ps1MaxDiscSize, ps1MaxFileSize, validDiscFileName, validatePs1Disc, type DiscDependency, type DiscFile } from './ps1Discs'
+import { cueTracks, ps1DependencyResolver, ps1DownloadUrl, ps1FileIdentity, ps1MaxDiscSize, ps1MaxFileSize, validDiscFileName, validatePs1Disc, type DiscDependency, type DiscFile } from './ps1Discs'
 
-export type Game = { hash: string; name: string; fileName: string; file_size: number; download_url?: string; screenshot_url?: string; genre?: string; publisher?: string; tags?: string[]; fileHash?: string; dependencies?: DiscDependency[] }
+export type Game = { hash: string; name: string; fileName: string; file_size: number; download_url?: string; screenshot_url?: string; genre?: string; publisher?: string; tags?: string[]; dependencies?: DiscDependency[] }
 export type SavedGame = Game & { file: Blob; files?: DiscFile[] }
 export type Snapshot = { key: string; system: ConsoleSystem; hash: string; build: string; slot: string; kind: SaveKind; label: string; gameName?: string; savedAt: number; data: Uint8Array; preview?: Blob }
 type Battery = { key: string; data: Blob }
@@ -80,9 +80,9 @@ export const putPspSavedata = (files: PspSaveFile[]) => write('battery', { key: 
 
 const maxGameSize = (system: ConsoleSystem) => system === 'ps1' ? ps1MaxFileSize : (system === 'psp' ? 2048 : 64) * 1024 * 1024
 
-async function discHash(fileHash: string, dependencies: DiscDependency[]): Promise<string> {
-  const tracks = dependencies.filter(file => file.kind !== 'bios').map(file => `${file.fileName}:${file.hash}`).sort()
-  return tracks.length ? sha256(new TextEncoder().encode(JSON.stringify([fileHash, ...tracks])).buffer) : fileHash
+async function discHash(fileId: string, dependencies: DiscDependency[]): Promise<string> {
+  const tracks = dependencies.filter(file => file.kind !== 'bios').map(file => `${file.fileName}:${ps1FileIdentity(file)}`).sort()
+  return tracks.length ? sha256(new TextEncoder().encode(JSON.stringify([fileId, ...tracks])).buffer) : fileId
 }
 
 export async function importPs1Games(files: File[]): Promise<Game[]> {
@@ -114,7 +114,7 @@ export async function importPs1Games(files: File[]): Promise<Game[]> {
     const dependencies: DiscDependency[] = []
     for (const track of tracks) dependencies.push({ fileName: track.name, hash: await sha256(await track.arrayBuffer()), file_size: track.size })
     const fileHash = await sha256(await file.arrayBuffer())
-    const game: Game = { hash: await discHash(fileHash, dependencies), name: file.name.replace(/\.[^.]+$/, ''), fileName: file.name, file_size: file.size, fileHash, dependencies }
+    const game: Game = { hash: await discHash(fileHash, dependencies), name: file.name.replace(/\.[^.]+$/, ''), fileName: file.name, file_size: file.size, dependencies }
     const existing = await getGame('ps1', game.hash)
     if (existing) {
       const { file: _, files: __, ...metadata } = existing
@@ -173,18 +173,25 @@ export async function loadCatalog(system: ConsoleSystem, source: string, signal?
 }
 
 async function parseCatalog(system: ConsoleSystem, value: unknown, source: string): Promise<Game[]> {
-  const catalog = value as { games?: unknown[]; rom_url_base?: string; dependency_files?: unknown } | null
+  const catalog = value as { games?: unknown[]; size_only_games?: unknown; rom_url_base?: string; dependency_files?: unknown } | null
   if (!Array.isArray(catalog?.games)) throw new Error('游戏目录缺少 games 数组')
   const base = catalogDownloadBase(source, catalog.rom_url_base)
   const resolveDependencies = system === 'ps1' ? ps1DependencyResolver(catalog.dependency_files, base) : undefined
-  const games: Game[] = await Promise.all(catalog.games.map(async value => {
+  const sizeOnlyGames = system === 'ps1' ? catalog.size_only_games : undefined
+  if (sizeOnlyGames !== undefined && !Array.isArray(sizeOnlyGames)) throw new Error('PS1 目录的 size_only_games 需为数组')
+  // Older clients can still read the games array without rejecting the catalog.
+  const entries = [...catalog.games, ...(sizeOnlyGames ?? [])]
+  const games: Game[] = await Promise.all(entries.map(async value => {
     const entry = value as Record<string, unknown> | null
-    if (!entry || typeof entry.name !== 'string' || typeof entry.download_url !== 'string' || typeof entry.sha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(entry.sha256) || typeof entry.file_size !== 'number' || !Number.isSafeInteger(entry.file_size) || entry.file_size <= 0 || entry.file_size > maxGameSize(system)) throw new Error('游戏目录条目需包含 name、download_url、sha256 和有效的 file_size')
+    if (!entry || typeof entry.name !== 'string' || typeof entry.download_url !== 'string' || !entry.download_url.trim() || typeof entry.file_size !== 'number' || !Number.isSafeInteger(entry.file_size) || entry.file_size <= 0 || entry.file_size > maxGameSize(system)) throw new Error('游戏目录条目需包含 name、download_url 和有效的 file_size')
+    const fileHash = typeof entry.sha256 === 'string' && /^[a-f0-9]{64}$/i.test(entry.sha256) ? entry.sha256.toLowerCase() : undefined
+    if (!fileHash && (system !== 'ps1' || entry.sha256 !== undefined)) throw new Error('游戏目录条目的 SHA-256 无效')
     const download = system === 'ps1' ? ps1DownloadUrl(entry.download_url, base) : new URL(entry.download_url, base).href
     if (system !== 'ps1' && !['https:', 'http:'].includes(new URL(download).protocol)) throw new Error('无效的 ROM 下载地址')
     const fileName = typeof entry.file_name === 'string' ? entry.file_name : decodeURIComponent(new URL(download).pathname.split('/').pop() ?? '')
     romExtension(system, fileName)
-    const metadata: Game = { hash: entry.sha256.toLowerCase(), name: entry.name, fileName, file_size: entry.file_size, download_url: download,
+    const fileId = fileHash ?? await sha256(new TextEncoder().encode(ps1FileIdentity({ fileName, file_size: entry.file_size, download_url: download })).buffer)
+    const metadata: Game = { hash: fileId, name: entry.name, fileName, file_size: entry.file_size, download_url: download,
       screenshot_url: typeof entry.screenshot_url === 'string' ? new URL(entry.screenshot_url, base).href : undefined,
       genre: typeof entry.genre === 'string' ? entry.genre : undefined, publisher: typeof entry.publisher === 'string' ? entry.publisher : undefined,
       tags: Array.isArray(entry.tags) ? entry.tags.filter((tag): tag is string => typeof tag === 'string') : undefined }
@@ -192,7 +199,7 @@ async function parseCatalog(system: ConsoleSystem, value: unknown, source: strin
     if (!validDiscFileName(fileName) || !/\.(cue|chd)$/i.test(fileName)) throw new Error(`PS1 目录条目须使用 CUE 或 CHD：${fileName}`)
     const dependencies = resolveDependencies(fileName, entry.file_size, entry.dependencies)
     if (/\.cue$/i.test(fileName) && !dependencies.some(file => file.kind !== 'bios')) throw new Error(`PS1 目录缺少 CUE 的 BIN 依赖：${fileName}`)
-    return { ...metadata, hash: await discHash(metadata.hash, dependencies), fileHash: metadata.hash, dependencies }
+    return { ...metadata, hash: await discHash(fileId, dependencies), dependencies }
   }))
   return [...new Map(games.map(game => [game.hash, game])).values()]
 }
@@ -202,14 +209,17 @@ export async function acquireGame(system: ConsoleSystem, game: Game, signal: Abo
   if (cached && system !== 'ps1') return cached
   const dependencies = game.dependencies ?? []
   const includesDependencies = dependencies.every(entry => cached?.files?.some(file => file.fileName === entry.fileName && file.kind === entry.kind && file.file.size === entry.file_size)
-    && cached.dependencies?.some(file => file.fileName === entry.fileName && file.hash === entry.hash && file.kind === entry.kind))
-  if (cached && includesDependencies) return cached
+    && cached.dependencies?.some(file => file.fileName === entry.fileName && ps1FileIdentity(file) === ps1FileIdentity(entry) && file.kind === entry.kind))
+  if (cached && cached.file.size === game.file_size && includesDependencies) return cached
   if (!game.download_url) throw new Error('本地 ROM 已移除，请重新导入')
   const total = dependencies.reduce((size, dependency) => size + dependency.file_size, game.file_size)
   let loaded = 0
   const download = async (entry: DiscDependency): Promise<Blob> => {
     try {
-      const file = await downloadFile(entry, signal, received => progress(loaded + received, total), system === 'ps1' ? 30 * 60_000 : 120_000)
+      const file = await downloadFile(entry, signal, received => progress(loaded + received, total), {
+        timeout: system === 'ps1' ? 30 * 60_000 : 120_000,
+        checksum: system === 'ps1' ? undefined : entry.hash,
+      })
       loaded += file.size
       return file
     } catch (error) {
@@ -217,7 +227,7 @@ export async function acquireGame(system: ConsoleSystem, game: Game, signal: Abo
       throw new Error(`${entry.fileName}：${error instanceof Error ? error.message : String(error)}`)
     }
   }
-  const file = await download({ ...game, hash: game.fileHash ?? game.hash })
+  const file = await download(game)
   const files: DiscFile[] = []
   for (const dependency of dependencies) files.push({ fileName: dependency.fileName, file: await download(dependency), kind: dependency.kind })
   if (system === 'ps1') await validatePs1Disc(game.fileName, file, files)
@@ -226,7 +236,7 @@ export async function acquireGame(system: ConsoleSystem, game: Game, signal: Abo
   return { ...game, file, files }
 }
 
-async function downloadFile(game: DiscDependency, signal: AbortSignal, progress: (received: number) => void, timeout: number): Promise<Blob> {
+async function downloadFile(game: DiscDependency, signal: AbortSignal, progress: (received: number) => void, { timeout, checksum }: { timeout: number; checksum?: string }): Promise<Blob> {
   signal.throwIfAborted()
   if (!game.download_url) throw new Error('缺少下载地址')
   const response = await fetch(game.download_url, { signal: AbortSignal.any([signal, AbortSignal.timeout(timeout)]) })
@@ -245,7 +255,8 @@ async function downloadFile(game: DiscDependency, signal: AbortSignal, progress:
   } finally { await reader.cancel().catch(() => {}); reader.releaseLock() }
   signal.throwIfAborted()
   const file = new Blob(chunks as BlobPart[])
-  if (received !== game.file_size || await sha256(await file.arrayBuffer()) !== game.hash) throw new Error('ROM 校验失败，请刷新游戏目录后重试')
+  if (received !== game.file_size) throw new Error('下载大小与游戏目录不一致')
+  if (checksum && await sha256(await file.arrayBuffer()) !== checksum) throw new Error('ROM 校验失败，请刷新游戏目录后重试')
   signal.throwIfAborted()
   return file
 }
