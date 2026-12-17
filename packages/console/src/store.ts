@@ -239,24 +239,56 @@ export async function acquireGame(system: ConsoleSystem, game: Game, signal: Abo
 async function downloadFile(game: DiscDependency, signal: AbortSignal, progress: (received: number) => void, { timeout, checksum }: { timeout: number; checksum?: string }): Promise<Blob> {
   signal.throwIfAborted()
   if (!game.download_url) throw new Error('缺少下载地址')
-  const response = await fetch(game.download_url, { signal: AbortSignal.any([signal, AbortSignal.timeout(timeout)]) })
-  if (!response.ok) throw new Error(`下载失败 (${response.status})`)
-  const reader = response.body?.getReader()
-  if (!reader) throw new Error('浏览器不支持流式下载')
+  const controller = new AbortController()
+  const abort = () => controller.abort(signal.reason)
+  signal.addEventListener('abort', abort, { once: true })
+  const timer = setTimeout(() => controller.abort(new DOMException('下载超时', 'TimeoutError')), timeout)
+  let reader: ReadableStreamDefaultReader<Uint8Array> | undefined
   const chunks: Uint8Array[] = []; let received = 0
   try {
+    const response = await waitForDownload(fetch(game.download_url, { signal: controller.signal }), controller.signal)
+    if (!response.ok) throw new Error(`下载失败 (${response.status})`)
+    reader = response.body?.getReader()
+    if (!reader) throw new Error('浏览器不支持流式下载')
     while (true) {
-      const { value, done } = await reader.read()
+      const { value, done } = await waitForDownload(reader.read(), controller.signal)
       if (done) break
       received += value.length
       if (received > game.file_size) throw new Error('下载大小与游戏目录不一致')
       chunks.push(value); progress(received)
     }
-  } finally { await reader.cancel().catch(() => {}); reader.releaseLock() }
+  } catch (error) {
+    controller.abort()
+    throw error
+  } finally {
+    clearTimeout(timer)
+    signal.removeEventListener('abort', abort)
+    if (reader) {
+      // Some WebViews leave the stream cleanup promise pending after aborting fetch.
+      void reader.cancel().catch(() => {})
+      reader.releaseLock()
+    }
+  }
   signal.throwIfAborted()
   const file = new Blob(chunks as BlobPart[])
   if (received !== game.file_size) throw new Error('下载大小与游戏目录不一致')
   if (checksum && await sha256(await file.arrayBuffer()) !== checksum) throw new Error('ROM 校验失败，请刷新游戏目录后重试')
   signal.throwIfAborted()
   return file
+}
+
+function waitForDownload<T>(pending: Promise<T>, signal: AbortSignal): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const abort = () => reject(signal.reason)
+    const cleanup = () => signal.removeEventListener('abort', abort)
+    if (signal.aborted) abort()
+    else signal.addEventListener('abort', abort, { once: true })
+    void pending.then(value => {
+      cleanup()
+      resolve(value)
+    }, error => {
+      cleanup()
+      reject(error)
+    })
+  })
 }

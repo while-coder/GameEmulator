@@ -78,13 +78,14 @@ function inject(fixtures, version) {
     }
     const game = Object.values(fixtures).flat().find(game => game.download_url === url)
     if (!game) return original(input, options)
-    if (sessionStorage.getItem('console-test-slow-download')) {
-      await new Promise((resolve, reject) => {
-        const timer = setTimeout(resolve, 2500)
-        options?.signal?.addEventListener('abort', () => { clearTimeout(timer); reject(options.signal.reason) }, { once: true })
-      })
+    const bytes = Uint8Array.from(atob(game.data), c => c.charCodeAt(0))
+    if (sessionStorage.getItem('console-test-stalled-download')) {
+      return new Response(new ReadableStream({
+        start(controller) { controller.enqueue(bytes.slice(0, Math.ceil(bytes.length * 0.06))) },
+        cancel() { return new Promise(() => {}) },
+      }))
     }
-    return new Response(Uint8Array.from(atob(game.data), c => c.charCodeAt(0)))
+    return new Response(bytes)
   }
 }
 async function click(text){
@@ -251,12 +252,12 @@ async function main(){
     await evaluate("sessionStorage.removeItem('console-test-invalid-catalog')")
     await click('重试')
     await until("!document.querySelector('.lobby-status')", 'refresh retry')
-    await evaluate("sessionStorage.setItem('console-test-slow-download', '1')")
+    await evaluate("sessionStorage.setItem('console-test-stalled-download', '1')")
     await lobbyGame(system)
-    await until("document.querySelector('.library-loading button')", 'cancellable loading')
+    await until("document.querySelector('.library-loading .loading-detail')?.textContent.trim() === '6%'", 'download stalls after receiving part of the ROM')
     await click('取消')
-    await until("location.pathname === '/index.html' && document.querySelector('.game-lobby')", 'cancel load returns to lobby')
-    await evaluate("sessionStorage.removeItem('console-test-slow-download')")
+    await until("location.pathname === '/index.html' && document.querySelector('.game-lobby')", 'cancelling a stalled download returns to the lobby', 3000)
+    await evaluate("sessionStorage.removeItem('console-test-stalled-download')")
   }
   await lobbyGame(system)
   await until("document.querySelector('.console-player.in-game') || document.querySelector('.player-entry-error')",'first tagged-ROM launch '+system,60000)
