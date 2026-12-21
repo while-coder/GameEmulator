@@ -339,7 +339,7 @@ function keyup(event: KeyboardEvent) { for (let player = 0; player < config.play
 let menuPressed = false
 function poll() {
   const pads = Array.from(navigator.getGamepads?.() ?? []).filter((pad): pad is Gamepad => !!pad)
-  const menu = pads.some(pad => pad.buttons[16]?.pressed || pad.buttons[10]?.pressed && pad.buttons[11]?.pressed)
+  const menu = pads.some(pad => pad.buttons[10]?.pressed && pad.buttons[11]?.pressed)
   if (playing.value && menu && !menuPressed) paused.value = true
   menuPressed = menu
   if (system === 'psp' && playing.value) {

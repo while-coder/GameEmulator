@@ -10,7 +10,6 @@ import { acquireRomByKey } from '../../../nes/src/store/romResolver'
 import { useGameCollection } from '../../../player-ui/useGameCollection'
 import { usePlayHistory } from '../../../player-ui/usePlayHistory'
 import type { GameSystem } from '../../../shared/playHistory'
-import { ps1Screenshot } from './ps1Screenshot'
 
 export const platforms = [
   { value: 'nes', label: '红白机', badge: 'NES / FC' },
@@ -26,7 +25,6 @@ export type LobbyGame = {
   system: GameSystem
   key: string
   name: string
-  screenshot?: string
   badge: string
   terms: Array<string | undefined>
   local: boolean
@@ -47,7 +45,6 @@ export type LobbyDownloadProgress = { received: number; total: number | null; la
 
 type Metadata = {
   name?: string
-  screenshot_url?: string
   genre?: string
   publisher?: string
   tags?: string[]
@@ -139,7 +136,6 @@ function useSystemLibrary<T extends Metadata>(platform: typeof platforms[number]
         key,
         system,
         name: options.title(game),
-        screenshot: game.screenshot_url || (system === 'ps1' ? ps1Screenshot(key, game.fileName) : undefined),
         badge: platform.badge,
         terms: [options.title(game), platform.label, platform.badge, game.genre, game.publisher, ...(game.tags ?? []), ...(options.extraTerms?.(game) ?? [])],
         local: available,

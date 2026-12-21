@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.webkit.WebView
 import android.view.View
 import android.view.ViewGroup
+import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.widget.FrameLayout
@@ -76,6 +77,13 @@ class MainActivity : TauriActivity() {
     })
   }
   override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+    if (playerWebView != null && event.keyCode == KeyEvent.KEYCODE_BUTTON_MODE &&
+      (event.isFromSource(InputDevice.SOURCE_GAMEPAD) || event.isFromSource(InputDevice.SOURCE_JOYSTICK) ||
+        event.device?.supportsSource(InputDevice.SOURCE_GAMEPAD) == true)
+    ) {
+      if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) onBackPressedDispatcher.onBackPressed()
+      return true
+    }
     if (emulator?.key(event) == true) return true
     return super.dispatchKeyEvent(event)
   }

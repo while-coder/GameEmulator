@@ -18,7 +18,7 @@ defineExpose({ panel })
       <button type="button" class="s-button" @click="$emit('exit')">返回游戏库</button>
     </fieldset>
     <p v-if="message" role="status" class="pause-message">{{ message }}</p>
-    <p class="pause-hint">Esc / 返回键可继续游戏</p>
+    <p class="pause-hint">按 Esc、手柄 Home 或返回键继续游戏</p>
   </div>
 </template>
 

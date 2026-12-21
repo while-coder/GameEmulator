@@ -86,6 +86,7 @@ let keepTvFocus = false
 
 // 手柄边沿检测状态与当前接收按键的导航容器绑定。
 const padPrev = { up: false, down: false, left: false, right: false, ok: false, back: false }
+let homePressed: boolean | undefined
 let padNavTarget: NavInstance | null = null
 let padConfirmTarget: HTMLElement | null = null
 function releasePadConfirm(cancel = false) {
@@ -161,6 +162,19 @@ function isMultilineTextEntry(el: Element | null): boolean {
 
 function pollPads(): void {
   rafId = requestAnimationFrame(pollPads)
+  const pads = navigator.getGamepads?.() ?? []
+  const home = Array.from(pads).some(pad => pad?.buttons[16]?.pressed)
+  const homeDown = home && homePressed === false
+  homePressed = home
+  if (homeDown && document.hasFocus()) {
+    // Follow the same capture and modal handling as a physical Escape key.
+    const target = document.activeElement ?? document.body
+    target?.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'Escape', code: 'Escape', bubbles: true, cancelable: true,
+    }))
+    return
+  }
+
   const top = topInstance()
   if (!top) {
     releasePadConfirm(true)
@@ -173,7 +187,6 @@ function pollPads(): void {
     // Gecko can drop focus when Vue removes or disables a focused node.
     if (active === document.body && document.hasFocus()) top.restoreFocus()
   }
-  const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : []
   let up = false
   let down = false
   let left = false
@@ -308,6 +321,7 @@ function teardownGlobalListeners(): void {
   listening = false
   releasePadConfirm(true)
   padNavTarget = null
+  homePressed = undefined
   if (keepTvFocus) window.removeEventListener('focusin', onTvFocusIn)
   window.removeEventListener('keydown', onKeyDown, true)
   window.removeEventListener('tv-text-input-dismissed', onTextInputDismissed)

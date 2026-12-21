@@ -21,7 +21,7 @@ const loadLocalScreenshot = computed(() => {
       @play="$emit('play')" @saves="$emit('saves')" @favorite="game.toggleFavorite"
       @download="$emit('download')" @remove="$emit('remove')" @delete-record="$emit('deleteRecord')" />
     <div class="card-media">
-      <GamePreview :game-key="game.key" :name="game.name" :screenshot="game.screenshot" :load-local-screenshot="loadLocalScreenshot" />
+      <GamePreview :name="game.name" :load-local-screenshot="loadLocalScreenshot" />
       <span v-if="game.system !== 'psp' || game.local" class="card-play" aria-hidden="true"></span>
     </div>
     <div class="card-caption">
