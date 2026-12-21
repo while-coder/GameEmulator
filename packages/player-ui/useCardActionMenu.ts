@@ -98,7 +98,7 @@ export function useCardActionMenu(disabled: () => boolean, activate: () => void)
   onBeforeUnmount(() => { disposed = true; cancelPress(); dialog.value?.close() })
   useRemoteNav({ container: dialog, active: computed(() => shown.value), autoFocus: true, priority: 25, onBack: closeMenu })
 
-  return { trigger, dialog, shown, position, contextMenu, closeMenu, closed, click,
+  return { trigger, dialog, shown, position, openMenu, contextMenu, closeMenu, closed, click,
     pointerDown, pointerMove, pointerUp: () => { hold.release(); origin = null },
     cancelPointer, cancelPress, keyDown, keyUp, padDown, padUp }
 }

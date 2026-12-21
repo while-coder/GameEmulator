@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { useCardActionMenu } from './useCardActionMenu'
 
-const props = defineProps<{ name: string; detail: string; disabled: boolean; busy: boolean; canRemove: boolean; canDeleteRecord?: boolean; canDownload: boolean; favorite: boolean }>()
+const props = withDefaults(defineProps<{ name: string; detail: string; disabled: boolean; busy: boolean; canPlay?: boolean; canRemove: boolean; canDeleteRecord?: boolean; canDownload: boolean; favorite: boolean; removeLabel?: string }>(), { canPlay: true })
 const emit = defineEmits<{ play: []; remove: []; deleteRecord: []; download: []; favorite: []; saves: [] }>()
-const { trigger, dialog, shown, position, contextMenu, closeMenu, closed, click, pointerDown, pointerMove, pointerUp,
-  cancelPointer, cancelPress, keyDown, keyUp, padDown, padUp } = useCardActionMenu(() => props.disabled, () => emit('play'))
+const { trigger, dialog, shown, position, openMenu, contextMenu, closeMenu, closed, click, pointerDown, pointerMove, pointerUp,
+  cancelPointer, cancelPress, keyDown, keyUp, padDown, padUp } = useCardActionMenu(() => props.disabled, () => {
+  if (props.canPlay === false) void openMenu()
+  else emit('play')
+})
 
 function choose(action: 'play' | 'remove' | 'deleteRecord' | 'download' | 'favorite' | 'saves') {
   closeMenu()
@@ -22,7 +25,7 @@ function choose(action: 'play' | 'remove' | 'deleteRecord' | 'download' | 'favor
 
 <template>
   <button ref="trigger" class="game-launch" data-nav-primary data-nav-hold
-    :disabled="disabled" :aria-label="`开始 ${name}；长按或右键打开操作菜单`"
+    :disabled="disabled" :aria-label="canPlay === false ? `${name}：文件缺失，打开操作菜单` : `开始 ${name}；长按或右键打开操作菜单`"
     :title="`${name} · ${detail}\n右键 / 长按 / 菜单键：游戏操作`" :aria-busy="busy"
     aria-haspopup="dialog" :aria-expanded="shown"
     @click="click" @contextmenu.prevent.stop="contextMenu"
@@ -33,12 +36,12 @@ function choose(action: 'play' | 'remove' | 'deleteRecord' | 'download' | 'favor
     <dialog ref="dialog" class="game-card-menu" :style="position" aria-label="游戏操作"
       @cancel.prevent="closeMenu" @close="closed" @click="event => { if (event.target === dialog) closeMenu() }">
       <h2>{{ name }}</h2>
-      <button type="button" @click="choose('play')">开始游戏</button>
+      <button v-if="canPlay !== false" type="button" @click="choose('play')">开始游戏</button>
       <button v-if="canDownload" type="button" @click="choose('download')">下载游戏</button>
       <button type="button" @click="choose('saves')">查看存档</button>
       <button type="button" :aria-pressed="favorite" @click="choose('favorite')">{{ favorite ? '取消收藏' : '收藏游戏' }}</button>
       <button v-if="canDeleteRecord" type="button" class="danger-action" @click="choose('deleteRecord')">删除记录</button>
-      <button v-if="canRemove" type="button" class="danger-action" @click="choose('remove')">移除下载缓存</button>
+      <button v-if="canRemove" type="button" class="danger-action" @click="choose('remove')">{{ removeLabel ?? '移除下载缓存' }}</button>
       <button type="button" class="cancel-menu" @click="closeMenu">取消</button>
     </dialog>
   </Teleport>

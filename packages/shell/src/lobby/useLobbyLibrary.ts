@@ -2,7 +2,7 @@ import { computed, onBeforeUnmount, readonly, ref, shallowRef } from 'vue'
 import { findCachedCatalogGame, findCatalogGame, loadCatalogs, readCachedArcadeCatalogs, type CatalogGame } from '../../../arcade/src/store/catalog'
 import { prepareCatalogGame } from '../../../arcade/src/store/dependencies'
 import { listArchiveSummaries, removeArchive } from '../../../arcade/src/store/library'
-import { acquireGame, loadCatalog, readCachedConsoleCatalog, listGames, removeGame, type Game } from '../../../console/src/store'
+import { acquireGame, hasGameFile, importGame, loadCatalog, readCachedConsoleCatalog, listGames, removeGame, type Game } from '../../../console/src/store'
 import { systems, type ConsoleSystem } from '../../../console/src/systems'
 import { loadRomCatalog, readCachedRomCatalog, romKey, type RomEntry } from '../../../nes/src/store/romCatalog'
 import { deleteCachedRom, listCachedRomSummaries } from '../../../nes/src/store/romLibrary'
@@ -29,6 +29,7 @@ export type LobbyGame = {
   badge: string
   terms: Array<string | undefined>
   local: boolean
+  fileName?: string
   online: boolean
   favorite: boolean
   inMyGames: boolean
@@ -49,8 +50,9 @@ type Metadata = {
   publisher?: string
   tags?: string[]
   download_url?: string
+  fileName?: string
 }
-type LocalGames<T> = { games: T[]; playedAt?: Map<string, number> }
+type LocalGames<T> = { games: T[]; playedAt?: Map<string, number>; availableFiles?: Set<string> }
 type Catalog<T> = { games: T[]; incomplete?: boolean }
 
 function useSystemLibrary<T extends Metadata>(platform: typeof platforms[number], options: {
@@ -76,6 +78,7 @@ function useSystemLibrary<T extends Metadata>(platform: typeof platforms[number]
 
   async function refreshLocal() {
     localLoading.value = true
+    if (!options.loadOnline) failed.value = false
     collection.reload()
     reload()
     try {
@@ -120,12 +123,13 @@ function useSystemLibrary<T extends Metadata>(platform: typeof platforms[number]
     // Keep catalog positions stable when a game is downloaded or remembered.
     for (const game of [...online.value, ...collection.games.value, ...localGames.values()]) {
       const key = options.key(game)
-      if (key && !known.has(key) && (localGames.has(key) || game.download_url)) known.set(key, game)
+      if (key && !known.has(key) && (system === 'psp' || localGames.has(key) || game.download_url)) known.set(key, game)
     }
     return [...known].map(([key, game]) => {
       const record = history.value[key]
       const lastPlayedAt = record === null ? 0 : record?.lastPlayedAt ?? local.value.playedAt?.get(key) ?? 0
       const localGame = localGames.get(key)
+      const available = local.value.availableFiles?.has(key) ?? !!localGame
       return {
         key,
         system,
@@ -133,7 +137,8 @@ function useSystemLibrary<T extends Metadata>(platform: typeof platforms[number]
         screenshot: game.screenshot_url,
         badge: platform.badge,
         terms: [options.title(game), platform.label, platform.badge, game.genre, game.publisher, ...(game.tags ?? []), ...(options.extraTerms?.(game) ?? [])],
-        local: !!localGame,
+        local: available,
+        fileName: system === 'psp' ? localGame?.fileName ?? game.fileName : undefined,
         online: onlineKeys.has(key),
         favorite: collection.isFavorite(key),
         inMyGames: record !== null && (!!localGame || lastPlayedAt > 0),
@@ -146,7 +151,8 @@ function useSystemLibrary<T extends Metadata>(platform: typeof platforms[number]
           try { await options.download(game, signal, report) }
           finally { await refreshLocal() }
         } : undefined,
-        removeCache: localGame ? async () => {
+        removeCache: localGame && available ? async () => {
+          if (system === 'psp') collection.remember(key, localGame)
           await options.removeCache(localGame)
           await refreshLocal()
         } : undefined,
@@ -154,7 +160,7 @@ function useSystemLibrary<T extends Metadata>(platform: typeof platforms[number]
     })
   })
   const hasOnlineCatalog = computed(() => online.value.length > 0)
-  return { games, load, refreshLocal, loading: readonly(loading), localLoading: readonly(localLoading), failed: readonly(failed), hasOnlineCatalog, platform, hasOnlineSource: !!options.loadOnline }
+  return { games, load, refreshLocal, remember: collection.remember, loading: readonly(loading), localLoading: readonly(localLoading), failed: readonly(failed), hasOnlineCatalog, platform, hasOnlineSource: !!options.loadOnline }
 }
 
 function useConsoleLibrary(system: ConsoleSystem, platform: typeof platforms[number]) {
@@ -164,7 +170,11 @@ function useConsoleLibrary(system: ConsoleSystem, platform: typeof platforms[num
     title: game => game.name,
     extraTerms: game => [game.fileName],
     readOnlineCache: source ? () => readCachedConsoleCatalog(system, source) : undefined,
-    loadLocal: async () => ({ games: (await listGames(system)).map(({ file: _, files: __, ...game }) => game) }),
+    loadLocal: async () => {
+      const saved = await listGames(system)
+      const availableFiles = system === 'psp' ? new Set(saved.filter(hasGameFile).map(game => game.hash)) : undefined
+      return { games: saved.map(({ file: _, files: __, ...game }) => game), availableFiles }
+    },
     download: async (game, signal, report) => {
       await acquireGame(system, game, signal, (received, total) => report({ received, total }))
     },
@@ -228,7 +238,12 @@ export function useLobbyLibrary() {
       if (archive) await removeArchive(archive.id)
     },
   })
-  const sources = [nes, arcade, useConsoleLibrary('gba', platforms[2]), useConsoleLibrary('sfc', platforms[3]), useConsoleLibrary('psp', platforms[4]), useConsoleLibrary('ps1', platforms[5])]
+  const psp = useConsoleLibrary('psp', platforms[4])
+  const sources = [nes, arcade, useConsoleLibrary('gba', platforms[2]), useConsoleLibrary('sfc', platforms[3]), psp, useConsoleLibrary('ps1', platforms[5])]
   const games = computed(() => sources.flatMap(source => source.games.value))
-  return { sources, games }
+  async function importPsp(file: File) {
+    const game = await importGame('psp', file)
+    psp.remember(game.hash, game)
+  }
+  return { sources, games, importPsp, refreshPsp: psp.refreshLocal }
 }

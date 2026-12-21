@@ -15,7 +15,14 @@ const EMULATOR_LABELS: [&str; 6] = [
 // Serializes creation/closure. Never create native webviews in a synchronous
 // command: WebView2 creation must be allowed to dispatch to the main thread.
 #[derive(Default)]
-pub struct EmulatorViews(#[cfg(desktop)] tauri::async_runtime::Mutex<()>);
+pub struct EmulatorViews(#[cfg(desktop)] tauri::async_runtime::Mutex<OpenEmulator>);
+
+#[cfg(desktop)]
+#[derive(Default)]
+struct OpenEmulator {
+    #[cfg(target_os = "macos")]
+    psp: Option<crate::psp_server::PspServer>,
+}
 
 #[derive(serde::Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -88,7 +95,8 @@ pub async fn open_emulator_with_entry(app: AppHandle, caller: Webview, id: Strin
     {
         let url = child_url(&id, entry)?;
         let state = app.state::<EmulatorViews>();
-        let _guard = state.0.lock().await;
+        #[cfg_attr(not(target_os = "macos"), allow(unused_mut))]
+        let mut _open = state.0.lock().await;
         if EMULATOR_LABELS
             .iter()
             .any(|label| app.get_webview(label).is_some())
@@ -98,12 +106,29 @@ pub async fn open_emulator_with_entry(app: AppHandle, caller: Webview, id: Strin
         let window = caller.window();
         window.show().map_err(|e| e.to_string())?;
         let size = window.inner_size().map_err(|e| e.to_string())?;
+        #[cfg(target_os = "macos")]
+        let psp = if id == "psp" && !tauri::is_dev() {
+            let WebviewUrl::App(path) = &url else { unreachable!() };
+            let query = path.to_str().and_then(|path| path.split_once('?')).map_or("", |(_, query)| query);
+            Some(crate::psp_server::PspServer::start(app.clone(), query).await?)
+        } else {
+            None
+        };
+        #[cfg(target_os = "macos")]
+        let url = psp.as_ref().map_or(url, |server| WebviewUrl::External(server.page.clone()));
+        let builder = WebviewBuilder::new(format!("emulator-{id}"), url);
+        #[cfg(target_os = "macos")]
+        let builder = if let Some(server) = &psp {
+            let page = server.page.clone();
+            builder.on_navigation(move |url| {
+                url.as_str() == "about:srcdoc" || (url.origin() == page.origin() && url.path() == page.path())
+            })
+        } else {
+            builder
+        };
         let view = window
             .add_child(
-                WebviewBuilder::new(
-                    format!("emulator-{id}"),
-                    url,
-                )
+                builder
                 .on_web_resource_request(|request, response| {
                     let path = request.uri().path();
                     if path.ends_with("/psp.html") || path.contains("/PPSSPPSDL") {
@@ -133,6 +158,8 @@ pub async fn open_emulator_with_entry(app: AppHandle, caller: Webview, id: Strin
                 size,
             )
             .map_err(|e| e.to_string())?;
+        #[cfg(target_os = "macos")]
+        { _open.psp = psp; }
         view.set_focus().map_err(|e| e.to_string())?;
         Ok(())
     }
@@ -151,7 +178,8 @@ pub async fn close_emulator(app: AppHandle, caller: Webview) -> Result<(), Strin
     #[cfg(desktop)]
     {
         let state = app.state::<EmulatorViews>();
-        let _guard = state.0.lock().await;
+        #[cfg_attr(not(target_os = "macos"), allow(unused_mut))]
+        let mut _open = state.0.lock().await;
         let main = app.get_webview("main").ok_or("主视图不存在")?;
         let views: Vec<_> = EMULATOR_LABELS
             .iter()
@@ -167,6 +195,8 @@ pub async fn close_emulator(app: AppHandle, caller: Webview) -> Result<(), Strin
         for view in views {
             view.close().map_err(|e| e.to_string())?;
         }
+        #[cfg(target_os = "macos")]
+        { _open.psp = None; }
         #[cfg(target_os = "macos")]
         main.show().map_err(|e| e.to_string())?;
         main.set_focus().map_err(|e| e.to_string())?;

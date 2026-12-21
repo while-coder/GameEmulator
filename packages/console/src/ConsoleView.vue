@@ -21,9 +21,9 @@ import { enabledCheatCodes, readCheats, type CheatSystem } from '../../shared/ch
 import type { TouchControlLayout } from '../../player-ui/touchLayout'
 import { readTouchControl } from '../../player-ui/touchLayout'
 import { KEYMAP_VERSION, loadKeymap } from '../../player-ui/keyboard'
-import { acquireGame, getGame, getState, importGame, importPs1Games, listGames, listStates, loadCatalog, readCachedConsoleCatalog, putState, removeState, renameState, type Game, type Snapshot } from './store'
+import { acquireGame, getGame, getState, hasGameFile, importGame, importPs1Games, listGames, listStates, loadCatalog, readCachedConsoleCatalog, putState, removeState, renameState, type Game, type SavedGame, type Snapshot } from './store'
 import { createConsoleRunner, type ConsoleRunner } from './runner'
-import { gameAspect, defaultKeymap, previousKeymap, isStickKey, keyboardActions, PADMAP, systems, type ConsoleSystem, type Action, type KeyboardAction, type StickKey, type ConsoleSettings as Settings } from './systems'
+import { gameAspect, defaultKeymap, previousKeymap, isStickKey, keyboardActions, PADMAP, PSP_KEYMAP_VERSION, systems, type ConsoleSystem, type Action, type KeyboardAction, type StickKey, type ConsoleSettings as Settings } from './systems'
 import TouchControls from './TouchControls.vue'
 import '../../player-ui/library.css'
 import '../../player-ui/player.css'
@@ -31,6 +31,7 @@ import '../../player-ui/player.css'
 const props = defineProps<{ system: ConsoleSystem; onLeave: () => void | Promise<void>; entry?: PlayerEntry }>()
 const system = props.system, config = systems[system]
 const keyActions = keyboardActions(system)
+const keymapVersion = system === 'psp' ? PSP_KEYMAP_VERSION : KEYMAP_VERSION
 const canvas = ref<HTMLCanvasElement | null>(null), pausePanel = ref<HTMLElement | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
 const fullscreen = useFullscreen(computed(() => document.documentElement))
@@ -74,7 +75,7 @@ try {
     if (['auto', 'always', 'never'].includes(saved.touch)) settings.touch = saved.touch
     for (let player = 0; player < config.players; player++) {
       const keymap = saved.keymaps?.[player]
-      const previous = saved.keymapVersion === undefined ? previousKeymap(player, system, keymap) : undefined
+      const previous = previousKeymap(player, system, keymap, saved.keymapVersion)
       settings.keymaps[player] = loadKeymap(keyActions, settings.keymaps[player], keymap, previous)
     }
     for (const orientation of ['portrait', 'landscape'] as const) for (const [key, value] of Object.entries(saved.touchLayout?.[orientation] ?? {})) {
@@ -83,7 +84,7 @@ try {
     }
   }
 } catch { /* Use defaults if storage is unavailable or damaged. */ }
-watch(settings, value => { try { localStorage.setItem(settingsKey, JSON.stringify({ ...value, keymapVersion: KEYMAP_VERSION })) } catch { error.value = '设置无法保存，请检查设备存储空间' } }, { deep: true })
+watch(settings, value => { try { localStorage.setItem(settingsKey, JSON.stringify({ ...value, keymapVersion })) } catch { error.value = '设置无法保存，请检查设备存储空间' } }, { deep: true })
 const busy = computed(() => !!operation.value || busyAction.value || leaving.value)
 const playing = computed(() => !!current.value && !paused.value && !settingsOpen.value && !savesOpen.value && !cheatsOpen.value && !editingLayout.value && !busy.value && visible.value)
 usePlaySession(system, computed(() => current.value?.hash ?? null), playing)
@@ -120,6 +121,7 @@ function playByKey(key: string, name: string, saveKey?: string) {
     if (knownGame?.download_url) return knownGame
     const cachedGame = await getGame(system, key)
     if (cachedGame) {
+      if (system === 'psp' && hasGameFile(cachedGame)) return cachedGame
       const { file: _, files: __, ...game } = cachedGame
       return game
     }
@@ -131,7 +133,7 @@ function playByKey(key: string, name: string, saveKey?: string) {
     return game
   }, saveKey)
 }
-async function launch(entry: Game, resolve?: (signal: AbortSignal) => Promise<Game>, saveKey?: string) {
+async function launch(entry: Game, resolve?: (signal: AbortSignal) => Promise<Game | SavedGame>, saveKey?: string) {
   if (busy.value) return false
   error.value = ''; progress.value = null
   try {
@@ -140,9 +142,17 @@ async function launch(entry: Game, resolve?: (signal: AbortSignal) => Promise<Ga
       if (saveKey && (!snapshot || snapshot.system !== system || snapshot.hash !== entry.hash)) {
         throw new Error('找不到此游戏的指定存档')
       }
-      const game = resolve ? await resolve(signal) : entry
+      const resolved = resolve ? await resolve(signal) : entry
       signal.throwIfAborted()
-      const saved = await acquireGame(system, game, signal, (received, total) => { progress.value = { received, total } })
+      let game: Game = resolved
+      let saved: SavedGame
+      if (hasGameFile(resolved)) {
+        saved = resolved
+        const { file: _, files: __, ...metadata } = resolved
+        game = metadata
+      } else {
+        saved = await acquireGame(system, resolved, signal, (received, total) => { progress.value = { received, total } })
+      }
       collection.remember(game.hash, game); await syncDownloads(); signal.throwIfAborted()
       await runner.value?.dispose(); current.value = null
       const next = await createConsoleRunner(canvas.value!, system); runner.value = next

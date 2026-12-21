@@ -1,4 +1,6 @@
 mod emulator_views;
+#[cfg(target_os = "macos")]
+mod psp_server;
 mod updater;
 #[cfg(target_os = "android")]
 mod android_updater;

@@ -30,8 +30,9 @@ const slotFile = /^[^/\\\0]+_0\.ppst$/
 const controls = [
   '[ControlMapping]',
   'Save State = 1-132', 'Load State = 1-134', 'Reset = 1-136',
-  'Cross = 10-96', 'Circle = 10-97', 'Square = 10-99', 'Triangle = 10-100',
-  'L = 10-102', 'R = 10-103', 'Start = 10-108', 'Select = 10-109',
+  // Use the bundled SDL core's NKCODE_BUTTON_* codes for a standard gamepad.
+  'Cross = 10-189', 'Circle = 10-190', 'Square = 10-191', 'Triangle = 10-188',
+  'L = 10-194', 'R = 10-195', 'Start = 10-197', 'Select = 10-196',
   'Up = 10-19', 'Down = 10-20', 'Left = 10-21', 'Right = 10-22',
   'An.Right = 10-4000', 'An.Left = 10-4001', 'An.Up = 10-4003', 'An.Down = 10-4002',
 ].join('\n')
@@ -173,6 +174,14 @@ export class PspRunner implements ConsoleRunner {
     window.addEventListener('pointerdown', this.applyAudio, true)
     window.addEventListener('keydown', this.applyAudio, true)
     await this.waitFor(() => this.renderedFrames > 0, startup)
+    // SDL's first axis change only initializes PPSSPP's stored value.
+    // Move within the analog dead zone and recenter before accepting input.
+    this.analog(0.05, 0.05)
+    const beforeAxisInit = this.renderedFrames
+    await this.waitFor(() => this.renderedFrames > beforeAxisInit, startup)
+    this.analog(0, 0)
+    const beforeRecenter = this.renderedFrames
+    await this.waitFor(() => this.renderedFrames > beforeRecenter, startup)
     this.pause()
   }
 

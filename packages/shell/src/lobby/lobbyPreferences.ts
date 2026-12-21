@@ -1,6 +1,8 @@
-import { onlinePlatforms } from './useLobbyLibrary'
+import { platforms } from './useLobbyLibrary'
 
-export type LobbyTab = 'mine' | 'favorites' | typeof onlinePlatforms[number]['value']
+export type CollectionTab = 'mine' | 'favorites'
+export type PlatformFilter = 'all' | typeof platforms[number]['value']
+export type LobbyTab = CollectionTab | Exclude<PlatformFilter, 'all'>
 export const densityOptions = [
   { value: 'compact', label: '紧凑' },
   { value: 'comfortable', label: '标准' },
@@ -10,6 +12,7 @@ export const densityOptions = [
 export type LobbyPreferences = { tab: LobbyTab; sort: 'default' | 'name' | 'recent'; density: typeof densityOptions[number]['value'] }
 export type LobbyState = {
   tab: LobbyTab
+  platformFilters: Record<CollectionTab, PlatformFilter>
   page: number
   searchOpen: boolean
   searchQuery: string
@@ -25,7 +28,11 @@ const returnKey = 'game-emulator:lobby-return'
 
 function readTab(value: unknown): LobbyTab {
   if (value === 'favorites') return 'favorites'
-  return onlinePlatforms.find(platform => platform.value === value)?.value ?? 'mine'
+  return platforms.find(platform => platform.value === value)?.value ?? 'mine'
+}
+
+function readPlatformFilter(value: unknown): PlatformFilter {
+  return platforms.find(platform => platform.value === value)?.value ?? 'all'
 }
 
 export function loadPreferences(): LobbyPreferences {
@@ -52,6 +59,10 @@ export function readLobbyReturn(): LobbyState | undefined {
     const scroll = (value: number) => Number.isFinite(value) && value > 0 ? value : 0
     return {
       tab: readTab(value.tab ?? (value.favorites ? 'favorites' : value.platform)), page: page(value.page),
+      platformFilters: {
+        mine: readPlatformFilter(value.platformFilters?.mine),
+        favorites: readPlatformFilter(value.platformFilters?.favorites),
+      },
       searchOpen: value.searchOpen === true,
       searchQuery: typeof value.searchQuery === 'string' ? value.searchQuery : '', searchPage: page(value.searchPage),
       browseScroll: scroll(value.browseScroll), browseBeforeSettings: scroll(value.browseBeforeSettings), settingsOpen: value.settingsOpen === true,

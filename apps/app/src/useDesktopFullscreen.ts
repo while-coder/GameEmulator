@@ -4,23 +4,26 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 import type { UnlistenFn } from '@tauri-apps/api/event'
 
 // Child WebViews share the main native window; DOM fullscreen cannot resize it.
-export function provideDesktopFullscreen() {
-  if (!isTauri() || !__TAURI_DESKTOP__) return
+export function provideDesktopFullscreen(remote?: (value?: boolean) => Promise<boolean>) {
+  if (!__TAURI_DESKTOP__ || (!remote && !isTauri())) return
 
-  const window = getCurrentWindow()
+  const nativeWindow = remote ? undefined : getCurrentWindow()
   const isFullscreen = ref(false)
   let disposed = false
   let unlisten: UnlistenFn | undefined
 
   async function sync() {
-    const value = await window.isFullscreen()
+    const value = await (remote ? remote() : nativeWindow!.isFullscreen())
     if (!disposed) isFullscreen.value = value
   }
 
   async function setFullscreen(value: boolean) {
     try {
-      await window.setFullscreen(value)
-      await sync()
+      if (remote) isFullscreen.value = await remote(value)
+      else {
+        await nativeWindow!.setFullscreen(value)
+        await sync()
+      }
     } catch (error) {
       console.warn('无法切换窗口全屏', error)
     }
@@ -33,7 +36,7 @@ export function provideDesktopFullscreen() {
     exit: () => setFullscreen(false),
     toggle: async () => {
       try {
-        await setFullscreen(!await window.isFullscreen())
+        await setFullscreen(!await (remote ? remote() : nativeWindow!.isFullscreen()))
       } catch (error) {
         console.warn('无法读取窗口全屏状态', error)
       }
@@ -42,7 +45,12 @@ export function provideDesktopFullscreen() {
 
   onMounted(async () => {
     try {
-      const off = await window.onResized(() => { void sync().catch(console.warn) })
+      if (remote) {
+        globalThis.addEventListener('resize', syncRemote)
+        await sync()
+        return
+      }
+      const off = await nativeWindow!.onResized(() => { void sync().catch(console.warn) })
       if (disposed) off()
       else {
         unlisten = off
@@ -55,5 +63,7 @@ export function provideDesktopFullscreen() {
   onBeforeUnmount(() => {
     disposed = true
     unlisten?.()
+    if (remote) globalThis.removeEventListener('resize', syncRemote)
   })
+  function syncRemote() { void sync().catch(console.warn) }
 }

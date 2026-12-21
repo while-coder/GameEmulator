@@ -10,18 +10,22 @@ defineEmits<{ play: []; saves: []; download: []; remove: []; deleteRecord: [] }>
 <template>
   <article class="game-card" data-nav-cell :data-lobby-focus="focusId">
     <GameCardActions :name="game.name" :detail="game.badge" :disabled="disabled" :busy="false"
+      :can-play="game.system !== 'psp' || game.local" :remove-label="game.system === 'psp' ? '移除导入文件' : undefined"
       :can-remove="!!game.removeCache" :can-delete-record="canDeleteRecord" :can-download="!!game.download" :favorite="game.favorite"
       @play="$emit('play')" @saves="$emit('saves')" @favorite="game.toggleFavorite"
       @download="$emit('download')" @remove="$emit('remove')" @delete-record="$emit('deleteRecord')" />
     <div class="card-media">
       <GamePreview :game-key="game.key" :name="game.name" :screenshot="game.screenshot" />
-      <span class="card-play" aria-hidden="true"></span>
+      <span v-if="game.system !== 'psp' || game.local" class="card-play" aria-hidden="true"></span>
     </div>
     <div class="card-caption">
       <h3>{{ game.name }}</h3>
+      <div v-if="game.fileName" class="card-filename" :title="game.fileName">{{ game.fileName }}</div>
       <div class="card-meta">
         <span class="platform-mark">{{ game.badge }}</span>
-        <span v-if="game.local" class="local-mark">本地</span>
+        <span v-if="game.system === 'psp'" class="local-mark" :class="{ 'missing-file': !game.local }"
+          :title="game.fileName">{{ game.local ? '文件存在' : '文件缺失' }}</span>
+        <span v-else-if="game.local" class="local-mark">本地</span>
         <span v-if="game.favorite" class="favorite-mark" role="img" aria-label="已收藏">★</span>
       </div>
     </div>
@@ -89,9 +93,11 @@ defineEmits<{ play: []; saves: []; download: []; remove: []; deleteRecord: [] }>
   line-height: 1.35;
 }
 .card-meta { display: flex; align-items: center; gap: 7px; min-height: 17px; margin-top: 4px; font-size: .78em; }
+.card-filename { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--lobby-muted); font-size: .78em; }
 .platform-mark { overflow: hidden; color: var(--lobby-muted); text-overflow: ellipsis; white-space: nowrap; }
 .favorite-mark { margin-left: auto; color: var(--lobby-accent); }
 .local-mark { color: #a0dcc4; white-space: nowrap; }
+.local-mark.missing-file { color: #ffb4a8; }
 .local-mark::before {
   content: '';
   display: inline-block;

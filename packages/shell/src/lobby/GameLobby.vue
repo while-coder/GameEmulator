@@ -11,8 +11,9 @@ import { useRemoteNav } from '../../../player-ui/useRemoteNav'
 import { focusNavigationElement } from '../../../player-ui/remoteNavigation'
 import { compareGameNames, createGameSearch } from '../../../shared/gameText'
 import type { GameSystem } from '../../../shared/playHistory'
+import { systems } from '../../../console/src/systems'
 import { onlinePlatforms, platforms, useLobbyLibrary, type LobbyDownloadProgress, type LobbyGame } from './useLobbyLibrary'
-import { densityOptions, loadPreferences, readLobbyReturn, saveLobbyReturn, savePreferences, type LobbyState, type LobbyTab } from './lobbyPreferences'
+import { densityOptions, loadPreferences, readLobbyReturn, saveLobbyReturn, savePreferences, type LobbyState, type LobbyTab, type PlatformFilter } from './lobbyPreferences'
 import LobbyGameCard from './LobbyGameCard.vue'
 import CurrentReleaseDialog from '../CurrentReleaseDialog.vue'
 import type { UpdateNotice } from './updateNotice'
@@ -40,14 +41,19 @@ const navigating = ref(false)
 const saveGame = shallowRef<LobbyGame | null>(null)
 const savePanel = ref<InstanceType<typeof PlayerSaveList> | null>(null)
 const removing = ref(false)
+const pspInput = ref<HTMLInputElement | null>(null)
+const importingPsp = ref(false)
+const importStatus = ref('')
+const pspAccept = systems.psp.extensions.map(extension => '.' + extension).join(',')
 const { operation, cancelling, cancelOperation, runOperation } = useLibraryOperation()
 const downloadProgress = ref<LobbyDownloadProgress | null>(null)
-const busy = computed(() => navigating.value || removing.value || !!operation.value)
+const busy = computed(() => navigating.value || removing.value || importingPsp.value || !!operation.value)
 const preferences = reactive(loadPreferences())
 watch(preferences, savePreferences)
 
 const saved = readLobbyReturn()
 const selectedTab = ref<LobbyTab>(saved?.tab ?? preferences.tab)
+const platformFilters = reactive<LobbyState['platformFilters']>(saved?.platformFilters ?? { mine: 'all', favorites: 'all' })
 const page = ref(saved?.page ?? 1)
 const searchOpen = ref(saved?.searchOpen ?? false)
 const searchQuery = ref(saved?.searchQuery ?? '')
@@ -65,26 +71,46 @@ let browseBeforeSettings = saved?.browseBeforeSettings ?? 0
 const pendingReturn = ref(saved)
 let launchState: LobbyState | undefined
 
-const tabs = [{ value: 'mine', label: '我的游戏' }, { value: 'favorites', label: '收藏' }, ...onlinePlatforms] as const
+const tabs = [{ value: 'mine', label: '我的游戏' }, { value: 'favorites', label: '收藏' }, ...platforms] as const
 const onlineTab = computed(() => onlinePlatforms.find(platform => platform.value === selectedTab.value))
+const pspTab = computed(() => !searchOpen.value && selectedTab.value === 'psp')
 const sortOptions = [
   { value: 'default', label: '默认排序' },
   { value: 'name', label: '按名称' },
   { value: 'recent', label: '最近游玩优先' },
 ] as const
-const { sources, games } = useLobbyLibrary()
+const { sources, games, importPsp, refreshPsp } = useLobbyLibrary()
+const collectionTab = computed(() => {
+  const tab = selectedTab.value
+  if (!searchOpen.value && (tab === 'mine' || tab === 'favorites')) return tab
+})
+const collectionGames = computed(() => {
+  if (collectionTab.value === 'mine') return games.value.filter(game => game.inMyGames)
+  if (collectionTab.value === 'favorites') return games.value.filter(game => game.favorite)
+  return []
+})
+const collectionPlatforms = computed(() => {
+  const present = new Set(collectionGames.value.map(game => game.system))
+  return platforms.filter(platform => present.has(platform.value))
+})
+const activePlatform = computed<PlatformFilter>(() => {
+  const tab = collectionTab.value
+  const value = tab ? platformFilters[tab] : 'all'
+  return collectionPlatforms.value.some(platform => platform.value === value) ? value : 'all'
+})
 const gameId = (game: LobbyGame) => `${game.system}:${game.key}`
 const currentPage = computed({
   get: () => searchOpen.value ? searchPage.value : page.value,
   set: value => { if (searchOpen.value) searchPage.value = value; else page.value = value },
 })
 const relevantSources = computed(() => searchOpen.value ? sources : sources.filter(source => source.platform.value === selectedTab.value))
-const loading = computed(() => searchOpen.value || onlineTab.value
-  ? relevantSources.value.some(source => source.loading.value)
+const loading = computed(() => searchOpen.value || onlineTab.value || pspTab.value
+  ? relevantSources.value.some(source => source.loading.value || source.localLoading.value)
   : selectedTab.value === 'mine' && sources.some(source => source.localLoading.value))
 const failures = computed(() => relevantSources.value.filter(source => source.failed.value))
 const refreshSources = computed(() => sources.filter(source =>
-  source.hasOnlineSource && (!onlineTab.value || source.platform.value === onlineTab.value.value),
+  pspTab.value ? source.platform.value === 'psp'
+    : source.hasOnlineSource && (!onlineTab.value || source.platform.value === onlineTab.value.value),
 ))
 const refreshing = ref(false)
 const refreshDisabled = computed(() => busy.value || refreshing.value || refreshSources.value.some(source => source.loading.value))
@@ -97,8 +123,10 @@ const filtered = computed(() => {
     if (!hasQuery.value) return []
     const matches = createGameSearch(searchQuery.value)
     list = games.value.filter(game => matches(game.terms))
-  } else if (selectedTab.value === 'mine') list = games.value.filter(game => game.inMyGames)
-  else if (selectedTab.value === 'favorites') list = games.value.filter(game => game.favorite)
+  } else if (collectionTab.value) {
+    const platform = activePlatform.value
+    list = collectionGames.value.filter(game => platform === 'all' || game.system === platform)
+  } else if (pspTab.value) list = games.value.filter(game => game.system === 'psp')
   else list = games.value.filter(game => game.system === selectedTab.value && game.online)
   if (preferences.sort === 'name') list.sort((a, b) => compareGameNames(a.name, b.name))
   if (preferences.sort === 'recent' || (preferences.sort === 'default' && !searchOpen.value && selectedTab.value === 'mine')) {
@@ -114,6 +142,7 @@ const emptyMessage = computed(() => {
   if (searchOpen.value) return '没有找到匹配的游戏'
   if (selectedTab.value === 'mine') return '玩过或下载的游戏会显示在这里，也可以从平台设置导入'
   if (selectedTab.value === 'favorites') return '长按或右键点击游戏卡片即可收藏'
+  if (pspTab.value) return '还没有导入 PSP 游戏。支持 ISO、CSO、PBP、CHD 和 ELF。'
   return '当前没有可显示的在线游戏'
 })
 const showBrowseAction = computed(() => !searchOpen.value && !loading.value && (selectedTab.value === 'mine' || selectedTab.value === 'favorites'))
@@ -161,9 +190,18 @@ function focusDefault() {
 
 function resetScroll() { if (scrollArea.value) scrollArea.value.scrollTop = 0 }
 function selectTab(value: LobbyTab) {
-  if (value === selectedTab.value) return
+  if (busy.value || value === selectedTab.value) return
   pendingReturn.value = undefined
   selectedTab.value = value
+  page.value = 1
+  resetScroll()
+  if (value === 'psp') void refreshPsp()
+}
+function selectPlatform(value: PlatformFilter) {
+  const tab = collectionTab.value
+  if (!tab || busy.value || value === activePlatform.value) return
+  pendingReturn.value = undefined
+  platformFilters[tab] = value
   page.value = 1
   resetScroll()
 }
@@ -278,10 +316,16 @@ function loadSaves() {
 
 async function goToPlayer(system: GameSystem, focus: string, game?: LobbyGame, saveKey?: string) {
   if (!props.active || busy.value) return
+  if (game?.system === 'psp' && !game.local) {
+    const message = 'PSP 游戏文件缺失，请重新导入。'
+    if (saveKey) throw new Error(message)
+    launchError.value = message
+    return
+  }
   const entry: PlayerEntry = game ? { kind: 'play', key: game.key, name: game.name.slice(0, 180), saveKey } : { kind: 'settings' }
   game?.remember()
   launchState = {
-    tab: selectedTab.value, page: page.value,
+    tab: selectedTab.value, page: page.value, platformFilters: { ...platformFilters },
     searchOpen: searchOpen.value, searchQuery: searchQuery.value,
     searchPage: searchPage.value, browseScroll, browseBeforeSettings, settingsOpen: settingsOpen.value,
     focus, scroll: (settingsOpen.value ? settingsArea.value : scrollArea.value)?.scrollTop ?? 0,
@@ -295,6 +339,34 @@ async function goToPlayer(system: GameSystem, focus: string, game?: LobbyGame, s
     launchError.value = `无法打开模拟器：${reason instanceof Error ? reason.message : String(reason)}`
     await resume()
     if (saveKey) throw reason
+  }
+}
+
+async function importPspFiles(event: Event) {
+  const input = event.target as HTMLInputElement
+  const files = Array.from(input.files ?? [])
+  input.value = ''
+  if (busy.value || !files.length) return
+  importingPsp.value = true
+  launchError.value = ''
+  importStatus.value = ''
+  const errors: string[] = []
+  let imported = 0
+  try {
+    for (const file of files) {
+      try {
+        await importPsp(file)
+        imported++
+      } catch (reason) {
+        errors.push(`${file.name}：${reason instanceof Error ? reason.message : String(reason)}`)
+      }
+    }
+    await refreshPsp()
+    if (imported) importStatus.value = `已导入 ${imported} 个游戏文件`
+    if (errors.length) launchError.value = errors.join('；')
+  } finally {
+    importingPsp.value = false
+    void nextTick(() => focusById('import-psp'))
   }
 }
 
@@ -375,7 +447,7 @@ async function refreshCatalogs() {
     await Promise.all(targets.map(source => source.load(true)))
     if (selectedTab.value !== tab) return
     const failed = targets.filter(source => source.failed.value)
-    if (!failed.length) refreshStatus.value = '游戏目录已刷新'
+    if (!failed.length) refreshStatus.value = pspTab.value ? 'PSP 文件状态已刷新' : '游戏目录已刷新'
     else if (!onlineTab.value) refreshStatus.value = `${failed.map(source => source.platform.label).join('、')}目录刷新失败`
   } finally {
     refreshing.value = false
@@ -408,7 +480,7 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
       <h1>{{ aboutOpen ? '关于' : settingsOpen ? '设置' : searchOpen ? '搜索游戏' : '游戏大厅' }}</h1>
       <div v-if="!settingsOpen && !searchOpen" class="lobby-header-actions">
         <button type="button" data-lobby-focus="search" @click="openSearch"><span class="search-icon" aria-hidden="true"></span>搜索</button>
-        <button type="button" data-lobby-focus="refresh" aria-label="刷新游戏目录" :aria-disabled="refreshDisabled" :aria-busy="refreshing"
+        <button type="button" data-lobby-focus="refresh" :aria-label="pspTab ? '刷新 PSP 文件状态' : '刷新游戏目录'" :aria-disabled="refreshDisabled" :aria-busy="refreshing"
           @click="refreshCatalogs">{{ refreshing ? '刷新中' : '刷新' }}</button>
         <button type="button" data-lobby-focus="settings" @click="openSettings">设置</button>
       </div>
@@ -495,9 +567,22 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
         <section class="lobby-tab-content" :id="searchOpen ? undefined : 'lobby-tab-content'"
           :role="searchOpen ? 'region' : 'tabpanel'" :aria-labelledby="searchOpen ? 'lobby-results-title' : `lobby-tab-${selectedTab}`">
           <h2 v-if="searchOpen" id="lobby-results-title">搜索结果</h2>
+          <div v-if="collectionPlatforms.length" class="lobby-platform-filter" role="group" aria-label="按平台筛选" data-nav-row>
+            <button type="button" :aria-pressed="activePlatform === 'all'" @click="selectPlatform('all')">全部</button>
+            <button v-for="platform in collectionPlatforms" :key="platform.value" type="button"
+              :aria-pressed="activePlatform === platform.value" @click="selectPlatform(platform.value)">{{ platform.label }}</button>
+          </div>
+          <div v-if="pspTab" class="psp-import" data-nav-row>
+            <button type="button" data-lobby-focus="import-psp" :disabled="busy" :aria-busy="importingPsp" @click="pspInput?.click()">
+              {{ importingPsp ? '正在导入…' : '导入 PSP 游戏' }}
+            </button>
+            <input ref="pspInput" type="file" :accept="pspAccept" multiple hidden @change="importPspFiles">
+            <span v-if="importStatus" role="status">{{ importStatus }}</span>
+          </div>
           <p v-if="refreshStatus && !searchOpen && !failures.length" class="lobby-refresh-status" role="status">{{ refreshStatus }}</p>
           <div v-if="(!searchOpen || hasQuery) && failures.length" class="lobby-status">
-            <span>{{ failures.map(source => source.platform.label).join('、') }}目录刷新失败{{ failures.every(source => source.hasOnlineCatalog.value) ? '，正在显示上次的目录' : '' }}</span>
+            <span v-if="pspTab">无法读取 PSP 文件状态</span>
+            <span v-else>{{ failures.map(source => source.platform.label).join('、') }}目录刷新失败{{ failures.every(source => source.hasOnlineCatalog.value) ? '，正在显示上次的目录' : '' }}</span>
             <button type="button" @click="retry">重试</button>
           </div>
           <div ref="scrollArea" class="lobby-scroll player-library">
@@ -526,7 +611,7 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
           <span>{{ currentPage }} / {{ totalPages }}</span>
           <button type="button" :disabled="currentPage >= totalPages" @click="changePage(1)">下一页 ›</button>
         </nav>
-        <small v-if="visibleGames.length" class="lobby-help">确定开始 · 长按更多</small>
+        <small v-if="visibleGames.length" class="lobby-help">{{ pspTab && visibleGames.every(game => !game.local) ? '确定查看游戏操作' : '确定开始 · 长按更多' }}</small>
       </footer>
     </template>
     <p v-if="launchError" class="lobby-status" role="alert">{{ launchError }}</p>
@@ -597,7 +682,7 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
 .lobby-header { min-height: 45px; gap: 11px; padding-inline: 5px; }
 .lobby-logo { width: clamp(33px, 4.2vw, 46px); height: auto; flex: none; }
 .lobby-header h1 { flex: 1; margin: 0; font-size: clamp(21px, 3vw, 38px); font-weight: 720; line-height: 1.16; }
-.game-lobby :where(.lobby-header button, .lobby-pagination button, .lobby-status button, .browse-games, .about-actions button) {
+.game-lobby :where(.lobby-header button, .lobby-pagination button, .lobby-status button, .psp-import button, .browse-games, .about-actions button) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -611,7 +696,7 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
   font: inherit;
   cursor: pointer;
 }
-.game-lobby :is(.lobby-header button, .lobby-pagination button, .lobby-status button, .about-actions button:where(:not(.about-check))):hover:not(:disabled) {
+.game-lobby :is(.lobby-header button, .lobby-pagination button, .lobby-status button, .psp-import button, .about-actions button:where(:not(.about-check))):hover:not(:disabled) {
   border-color: var(--lobby-border-hover);
   background: var(--lobby-surface-hover);
 }
@@ -638,6 +723,8 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
 .lobby-header-actions button[aria-disabled="true"] { opacity: .55; cursor: default; }
 .lobby-header-actions button { white-space: nowrap; }
 .lobby-refresh-status { margin: 0 5px 4px; color: var(--lobby-muted); font-size: .9em; }
+.psp-import { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; }
+.psp-import span { color: var(--lobby-muted); font-size: .9em; }
 .lobby-platforms {
   flex-wrap: wrap;
   gap: 5px;
@@ -667,6 +754,30 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
 .lobby-platforms button[aria-selected="true"]:not(:focus) { box-shadow: none !important; }
 .lobby-platforms button[aria-selected="true"]:focus {
   --player-focus-shadow: inset 0 0 0 2px #fff0d7, inset 0 0 0 3px #5b4027;
+}
+.lobby-platform-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 1px 5px 6px;
+}
+.lobby-platform-filter button {
+  min-height: 30px;
+  padding: 3px clamp(8px, 1.3vw, 13px);
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--lobby-muted);
+  font: inherit;
+  font-size: .9em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.lobby-platform-filter button:hover { background: var(--lobby-surface-hover); color: #f4eff8; }
+.lobby-platform-filter button[aria-pressed="true"] {
+  border-color: #745a3d;
+  background: #36291f;
+  color: var(--lobby-accent);
 }
 .lobby-status {
   justify-content: space-between;
