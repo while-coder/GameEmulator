@@ -26,6 +26,7 @@ export class NativeConsoleRunner implements ConsoleRunner {
   setSmoothing(smoothing: boolean) { this.session.syncDisplay(smoothing, false) }
   setMuted(muted: boolean) { this.session.setAudioEnabled(!muted) }
   setCheats(codes: readonly string[]) { return this.session.setCheats(codes) }
+  capturePreview() { return this.session.capturePreview() }
   async save(onPreview?: (preview: Blob) => void) { const state = await this.session.saveState(onPreview); if (!state?.length) throw new Error('内核返回了空存档'); return state }
   async restore(data: Uint8Array) { if (!await this.session.loadState(data)) throw new Error('读取存档失败') }
   async flush() { /* Native host persists SRAM periodically and on pause/unload. */ }

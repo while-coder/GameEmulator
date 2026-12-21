@@ -1,7 +1,8 @@
 import { cacheCatalog, readCatalogCache } from '../../shared/catalogCache'
 import { catalogDownloadBase, catalogRequestUrl } from '../../shared/romUrl'
 import { newSaveSlot, type SaveKind } from '../../shared/saveSlots'
-import { romExtension, systems, type ConsoleSystem } from './systems'
+import type { GameSystem } from '../../shared/playHistory'
+import { DEFAULT_PS1_CATALOG_URL, romExtension, systems, type ConsoleSystem } from './systems'
 import { cueTracks, ps1DependencyResolver, ps1DownloadUrl, ps1FileIdentity, ps1MaxDiscSize, ps1MaxFileSize, validDiscFileName, validatePs1Disc, type DiscDependency, type DiscFile } from './ps1Discs'
 
 export type Game = { hash: string; name: string; fileName: string; file_size: number; download_url?: string; screenshot_url?: string; genre?: string; publisher?: string; tags?: string[]; dependencies?: DiscDependency[] }
@@ -11,7 +12,7 @@ export function hasGameFile(game: Game): game is SavedGame {
 }
 export type Snapshot = { key: string; system: ConsoleSystem; hash: string; build: string; slot: string; kind: SaveKind; label: string; gameName?: string; savedAt: number; data: Uint8Array; preview?: Blob }
 type Battery = { key: string; data: Blob }
-type PspStore = 'games' | 'states' | 'battery'
+type PspStore = 'games' | 'states' | 'battery' | 'previews'
 export type PspStorageRequest =
   | { operation: 'read'; store: PspStore; key: string; prefix?: true }
   | { operation: 'write'; store: PspStore; value: { key: string } }
@@ -29,7 +30,7 @@ export function accessPspStorage(request: PspStorageRequest): Promise<unknown> {
   const key = request.operation === 'write' ? request.value.key : request.key
   if (typeof key !== 'string' || !key.startsWith('psp:')) throw new Error('无效的 PSP 存储键')
   if (request.operation === 'rename') return renameState(key, request.label)
-  if (!['games', 'states', 'battery'].includes(request.store)) throw new Error('无效的 PSP 存储表')
+  if (!['games', 'states', 'battery', 'previews'].includes(request.store)) throw new Error('无效的 PSP 存储表')
   switch (request.operation) {
     case 'read': {
       const range = request.prefix ? IDBKeyRange.bound(key, key + '\uffff') : key
@@ -44,22 +45,30 @@ export function accessPspStorage(request: PspStorageRequest): Promise<unknown> {
 }
 
 let database: Promise<IDBDatabase> | undefined
-function db() {
-  return database ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open('console-library', 1)
+let previewDatabase: Promise<IDBDatabase> | undefined
+function openDatabase(name: string, stores: string[]) {
+  return new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open(name)
     request.onupgradeneeded = () => {
-      for (const store of ['games', 'states', 'battery']) request.result.createObjectStore(store, { keyPath: 'key' })
+      for (const store of stores) request.result.createObjectStore(store, { keyPath: 'key' })
     }
     request.onsuccess = () => resolve(request.result)
-    request.onerror = () => { database = undefined; reject(request.error) }
+    request.onerror = () => reject(request.error)
   })
+}
+function db() {
+  return database ??= openDatabase('console-library', ['games', 'states', 'battery']).catch(error => { database = undefined; throw error })
+}
+function databaseFor(store: string) {
+  if (store !== 'previews') return db()
+  return previewDatabase ??= openDatabase('game-card-previews', ['previews']).catch(error => { previewDatabase = undefined; throw error })
 }
 async function read<T>(store: string, key?: string | IDBKeyRange): Promise<T> {
   const first = key instanceof IDBKeyRange ? key.lower : key
   if (pspStorage && first?.startsWith('psp:')) {
     return await pspStorage({ operation: 'read', store: store as PspStore, key: first, prefix: typeof key === 'string' ? undefined : true }) as T
   }
-  const database = await db()
+  const database = await databaseFor(store)
   return new Promise((resolve, reject) => {
     const tx = database.transaction(store), request = typeof key === 'string' ? tx.objectStore(store).get(key) : tx.objectStore(store).getAll(key)
     request.onsuccess = () => resolve(request.result)
@@ -73,7 +82,7 @@ async function write(store: string, value: unknown, remove = false): Promise<voi
     await pspStorage(remove ? { operation: 'remove', store: store as PspStore, key } : { operation: 'write', store: store as PspStore, value: record })
     return
   }
-  const database = await db()
+  const database = await databaseFor(store)
   return new Promise((resolve, reject) => {
     const tx = database.transaction(store, 'readwrite')
     if (remove) tx.objectStore(store).delete(value as string)
@@ -89,6 +98,28 @@ export async function sha256(bytes: ArrayBuffer): Promise<string> {
 export const listGames = (system: ConsoleSystem) => read<(SavedGame & { key: string })[]>('games', IDBKeyRange.bound(system + ':', system + ':\uffff'))
 export const getGame = (system: ConsoleSystem, hash: string) => read<SavedGame | undefined>('games', `${system}:${hash}`)
 export const removeGame = (system: ConsoleSystem, hash: string) => write('games', `${system}:${hash}`, true)
+type GamePreview = { key: string; image: Blob }
+export const getGamePreview = async (system: GameSystem, hash: string) =>
+  (await read<GamePreview | undefined>('previews', `${system}:${hash}`))?.image
+export async function putGamePreview(system: GameSystem, hash: string, image: Blob | undefined) {
+  if (!image?.size) throw new Error('无法获取当前游戏画面')
+  if (image.size > 512 * 1024) {
+    const frame = await createImageBitmap(image)
+    try {
+      const scale = Math.min(1, 512 / Math.max(frame.width, frame.height))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.max(1, Math.round(frame.width * scale))
+      canvas.height = Math.max(1, Math.round(frame.height * scale))
+      const context = canvas.getContext('2d')
+      if (!context) throw new Error('无法生成游戏封面')
+      context.drawImage(frame, 0, 0, canvas.width, canvas.height)
+      const resized = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.85))
+      if (!resized?.size) throw new Error('无法生成游戏封面')
+      image = resized
+    } finally { frame.close() }
+  }
+  await write('previews', { key: `${system}:${hash}`, image } satisfies GamePreview)
+}
 export async function listStates(system: ConsoleSystem, hash?: string, build?: string) {
   const prefix = hash ? `${system}:${hash}:` : `${system}:`
   const states = await read<Snapshot[]>('states', IDBKeyRange.bound(prefix, `${prefix}\uffff`))
@@ -208,13 +239,20 @@ export async function readCachedConsoleCatalog(system: ConsoleSystem, source: st
 export async function loadCatalog(system: ConsoleSystem, source: string, signal?: AbortSignal, refresh = false): Promise<Game[]> {
   const url = new URL(source)
   if (!['https:', 'http:'].includes(url.protocol)) throw new Error('游戏源需使用 HTTP 或 HTTPS 地址')
-  const response = await fetch(catalogRequestUrl(url.href, refresh), {
-    cache: 'no-store',
-    signal: AbortSignal.any([AbortSignal.timeout(10000), ...(signal ? [signal] : [])]),
+  async function requestCatalog(endpoint: string) {
+    const response = await fetch(catalogRequestUrl(endpoint, refresh), {
+      cache: 'no-store',
+      signal: AbortSignal.any([AbortSignal.timeout(10000), ...(signal ? [signal] : [])]),
+    })
+    if (!response.ok) throw new Error(`读取游戏目录失败 (${response.status})`)
+    const value: unknown = await response.json()
+    return { value, games: await parseCatalog(system, value, url.href) }
+  }
+  const { value, games } = await requestCatalog(url.href).catch(error => {
+    signal?.throwIfAborted()
+    if (system !== 'ps1' || url.href !== DEFAULT_PS1_CATALOG_URL) throw error
+    return requestCatalog('https://cdn.jsdelivr.net/gh/while-coder/ps1-roms@main/catalog.json')
   })
-  if (!response.ok) throw new Error(`读取游戏目录失败 (${response.status})`)
-  const value: unknown = await response.json()
-  const games = await parseCatalog(system, value, url.href)
   signal?.throwIfAborted()
   await cacheCatalog(catalogKey(system, url.href), value, signal)
   signal?.throwIfAborted()

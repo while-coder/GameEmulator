@@ -5,6 +5,7 @@ import type { ConsoleRunner } from './runner'
 import { PADMAP, romExtension, type Action } from './systems'
 import { getPspSavedata, putPspSavedata, type SavedGame, type PspSaveFile } from './store'
 import { wasmSaveBuilds } from '../../shared/saveBuilds'
+import { captureGameFrame, copyGameFrame, preserveGameFrame } from '../../shared/gameFrame'
 
 type FileSystem = {
   mkdirTree(path: string): void
@@ -99,6 +100,7 @@ export class PspRunner implements ConsoleRunner {
     const doc = frame.contentDocument!
     if (!win.crossOriginIsolated) throw new Error('当前 WebView 无法在游戏画面中启用 WASM 多线程')
     const screen = this.screen = doc.querySelector('canvas')!
+    preserveGameFrame(screen)
     win.addEventListener('error', this.coreError)
     const pad: Gamepad = {
       id: 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', index: 0, connected: true,
@@ -270,6 +272,10 @@ export class PspRunner implements ConsoleRunner {
     }
   }
 
+  async capturePreview() {
+    if (this.started && this.screen) return captureGameFrame(this.screen)
+  }
+
   async save(onPreview?: (preview: Blob) => void) {
     return this.stateOperation(async (fs, signal) => {
       fs.mkdirTree(statesDirectory)
@@ -279,17 +285,7 @@ export class PspRunner implements ConsoleRunner {
       let canvas: HTMLCanvasElement | undefined
       this.copySaveFrame = onPreview ? () => {
         this.copySaveFrame = undefined
-        const screen = this.screen
-        if (!screen?.width || !screen.height) return
-        try {
-          const copy = document.createElement('canvas')
-          copy.width = screen.width
-          copy.height = screen.height
-          const context = copy.getContext('2d')
-          if (!context) return
-          context.drawImage(screen, 0, 0)
-          if (context.getImageData(copy.width >> 1, copy.height >> 1, 1, 1).data[3]) canvas = copy
-        } catch { /* The core's own thumbnail can still be used. */ }
+        try { canvas = this.screen ? copyGameFrame(this.screen) : undefined } catch { /* The core's own thumbnail can still be used. */ }
       } : undefined
       try {
         this.shortcut(2)

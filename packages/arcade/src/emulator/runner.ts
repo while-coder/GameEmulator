@@ -1,6 +1,7 @@
 /// <reference path="../env.d.ts" />
 import { Nostalgist } from 'nostalgist'
 import { RetroArchStateLoader } from '../../../shared/retroArchState'
+import { captureGameFrame, preserveGameFrame } from '../../../shared/gameFrame'
 import { arcadeWasmSaveBuild, fbneoArcadeSaveBuild } from '../../../shared/saveBuilds'
 import coreJs from '../assets/cores/fbalpha2012_libretro.js?url'
 import coreWasm from '../assets/cores/fbalpha2012_libretro.wasm?url'
@@ -23,6 +24,7 @@ export interface ArcadeRunnerApi {
   resume(): void
   reset(): void
   setMuted(value: boolean): void
+  capturePreview(): Promise<Blob | undefined>
   save(onPreview?: (preview: Blob) => void): Promise<Blob>
   restore(state: Blob, signal?: AbortSignal): Promise<void>
   dispose(): void | Promise<void>
@@ -47,6 +49,7 @@ export class ArcadeRunner {
   private rotation=0
   private geometryAspect=4/3
   constructor(private canvas: HTMLCanvasElement) {
+    preserveGameFrame(canvas)
     this.css=canvas.style.cssText
     this.removeProperty=canvas.style.removeProperty.bind(canvas.style)
   }
@@ -140,6 +143,7 @@ export class ArcadeRunner {
     this.desiredMute=value
     if(this.instance&&this.muted!==value){this.instance.sendCommand('MUTE');this.muted=value}
   }
+  capturePreview() { return this.instance ? captureGameFrame(this.canvas) : Promise.resolve(undefined) }
   async save(onPreview?: (preview: Blob) => void): Promise<Blob> {
     if(!this.instance)throw new Error('请先启动游戏')
     const {state,thumbnail}=await this.instance.saveState()

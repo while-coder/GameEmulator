@@ -1,10 +1,16 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { getGamePreview } from '../../../console/src/store'
 import GameCardActions from '../../../player-ui/GameCardActions.vue'
 import GamePreview from '../../../player-ui/GamePreview.vue'
 import type { LobbyGame } from './useLobbyLibrary'
 
-defineProps<{ game: LobbyGame; focusId: string; disabled: boolean; canDeleteRecord: boolean }>()
+const props = defineProps<{ game: LobbyGame; focusId: string; disabled: boolean; canDeleteRecord: boolean }>()
 defineEmits<{ play: []; saves: []; download: []; remove: []; deleteRecord: [] }>()
+const loadLocalScreenshot = computed(() => {
+  const { system, key } = props.game
+  return () => getGamePreview(system, key)
+})
 </script>
 
 <template>
@@ -15,7 +21,7 @@ defineEmits<{ play: []; saves: []; download: []; remove: []; deleteRecord: [] }>
       @play="$emit('play')" @saves="$emit('saves')" @favorite="game.toggleFavorite"
       @download="$emit('download')" @remove="$emit('remove')" @delete-record="$emit('deleteRecord')" />
     <div class="card-media">
-      <GamePreview :game-key="game.key" :name="game.name" :screenshot="game.screenshot" />
+      <GamePreview :game-key="game.key" :name="game.name" :screenshot="game.screenshot" :load-local-screenshot="loadLocalScreenshot" />
       <span v-if="game.system !== 'psp' || game.local" class="card-play" aria-hidden="true"></span>
     </div>
     <div class="card-caption">
@@ -23,8 +29,8 @@ defineEmits<{ play: []; saves: []; download: []; remove: []; deleteRecord: [] }>
       <div v-if="game.fileName" class="card-filename" :title="game.fileName">{{ game.fileName }}</div>
       <div class="card-meta">
         <span class="platform-mark">{{ game.badge }}</span>
-        <span v-if="game.system === 'psp'" class="local-mark" :class="{ 'missing-file': !game.local }"
-          :title="game.fileName">{{ game.local ? '文件存在' : '文件缺失' }}</span>
+      <span v-if="game.system === 'psp'" class="local-mark" :class="{ 'missing-file': !game.local && !game.localStatusUnknown }"
+          :title="game.fileName">{{ game.local ? '文件存在' : game.localStatusUnknown ? '文件状态待确认' : '文件缺失' }}</span>
         <span v-else-if="game.local" class="local-mark">本地</span>
         <span v-if="game.favorite" class="favorite-mark" role="img" aria-label="已收藏">★</span>
       </div>

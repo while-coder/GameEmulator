@@ -39,6 +39,7 @@ export class NativeArcadeRunner implements ArcadeRunnerApi {
   reset() { this.session.reset() }
   setMuted(value: boolean) { this.muted = value; if (!this.closed) this.session.setAudioEnabled(!value) }
   syncDisplay(smoothing: boolean) { this.session.syncDisplay(smoothing, false) }
+  capturePreview() { return this.session.capturePreview() }
   async save(onPreview?: (preview: Blob) => void) {
     const state = await this.session.saveState(onPreview)
     if (!state) throw new Error('请先启动游戏')

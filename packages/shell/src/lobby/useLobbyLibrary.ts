@@ -10,6 +10,7 @@ import { acquireRomByKey } from '../../../nes/src/store/romResolver'
 import { useGameCollection } from '../../../player-ui/useGameCollection'
 import { usePlayHistory } from '../../../player-ui/usePlayHistory'
 import type { GameSystem } from '../../../shared/playHistory'
+import { ps1Screenshot } from './ps1Screenshot'
 
 export const platforms = [
   { value: 'nes', label: '红白机', badge: 'NES / FC' },
@@ -29,6 +30,7 @@ export type LobbyGame = {
   badge: string
   terms: Array<string | undefined>
   local: boolean
+  localStatusUnknown: boolean
   fileName?: string
   online: boolean
   favorite: boolean
@@ -73,18 +75,21 @@ function useSystemLibrary<T extends Metadata>(platform: typeof platforms[number]
   const loading = ref(false)
   const localLoading = ref(false)
   const failed = ref(false)
+  const localFailed = ref(false)
   let pending: AbortController | undefined
   let disposed = false
 
   async function refreshLocal() {
     localLoading.value = true
-    if (!options.loadOnline) failed.value = false
     collection.reload()
     reload()
     try {
       const games = await options.loadLocal()
-      if (!disposed) local.value = games
-    } catch { if (!disposed) failed.value = true }
+      if (!disposed) {
+        local.value = games
+        localFailed.value = false
+      }
+    } catch { if (!disposed) localFailed.value = true }
     finally { if (!disposed) localLoading.value = false }
   }
 
@@ -134,10 +139,11 @@ function useSystemLibrary<T extends Metadata>(platform: typeof platforms[number]
         key,
         system,
         name: options.title(game),
-        screenshot: game.screenshot_url,
+        screenshot: game.screenshot_url || (system === 'ps1' ? ps1Screenshot(key, game.fileName) : undefined),
         badge: platform.badge,
         terms: [options.title(game), platform.label, platform.badge, game.genre, game.publisher, ...(game.tags ?? []), ...(options.extraTerms?.(game) ?? [])],
         local: available,
+        localStatusUnknown: system === 'psp' && !available && (localFailed.value || localLoading.value),
         fileName: system === 'psp' ? localGame?.fileName ?? game.fileName : undefined,
         online: onlineKeys.has(key),
         favorite: collection.isFavorite(key),
@@ -160,7 +166,7 @@ function useSystemLibrary<T extends Metadata>(platform: typeof platforms[number]
     })
   })
   const hasOnlineCatalog = computed(() => online.value.length > 0)
-  return { games, load, refreshLocal, remember: collection.remember, loading: readonly(loading), localLoading: readonly(localLoading), failed: readonly(failed), hasOnlineCatalog, platform, hasOnlineSource: !!options.loadOnline }
+  return { games, load, refreshLocal, remember: collection.remember, loading: readonly(loading), localLoading: readonly(localLoading), failed: computed(() => options.loadOnline ? failed.value : localFailed.value), hasOnlineCatalog, platform, hasOnlineSource: !!options.loadOnline }
 }
 
 function useConsoleLibrary(system: ConsoleSystem, platform: typeof platforms[number]) {

@@ -68,6 +68,11 @@ export class NativeSession {
       if (frame.size && frame.type === 'image/png') return frame
     } catch { /* A missing surface must not interrupt the emulator. */ }
   }
+  capturePreview() {
+    return this.enqueue(async () => {
+      if (this.ready && !this.disposed) return this.pausedPreview ?? await this.captureFrame()
+    })
+  }
   private enqueue<T>(action: () => Promise<T>): Promise<T> {
     const result = this.tail.then(action)
     this.tail = result.catch(() => {})

@@ -11,6 +11,7 @@
 import { Nostalgist } from 'nostalgist'
 import { RetroArchStateLoader, retroArchStateLogging } from '../../../shared/retroArchState'
 import { setRetroArchCheats } from '../../../shared/retroArchCheats'
+import { captureGameFrame, preserveGameFrame } from '../../../shared/gameFrame'
 import fceummCoreJsUrl from '../assets/cores/fceumm_libretro.js?url'
 import fceummCoreWasmUrl from '../assets/cores/fceumm_libretro.wasm?url'
 
@@ -37,6 +38,7 @@ export interface NesRunnerApi {
   setCheats(codes: readonly string[]): void | Promise<void>
   press(button: Button): void
   release(button: Button): void
+  capturePreview(): Promise<Blob | undefined>
   saveState(onPreview?: (preview: Blob) => void): Promise<SaveState | null>
   loadState(state: SaveState, signal?: AbortSignal): Promise<boolean>
   configureInput?(maps: Record<number, string>[], turboHz: number): void
@@ -146,6 +148,7 @@ export class NesRunner {
   private readonly originalRemoveProperty: (property: string) => string
 
   constructor(canvas: HTMLCanvasElement) {
+    preserveGameFrame(canvas)
     this.canvas = canvas
     this.originalCssText = canvas.style.cssText
     this.originalRemoveProperty = canvas.style.removeProperty.bind(canvas.style)
@@ -303,6 +306,7 @@ export class NesRunner {
     if (!this.instance) throw new Error('请先启动游戏')
     setRetroArchCheats(this.instance.getEmscripten().Module, codes)
   }
+  capturePreview() { return this.instance ? captureGameFrame(this.canvas) : Promise.resolve(undefined) }
 
   /** 导出当前引擎状态为存档快照;未载入 ROM 时返回 null。 */
   async saveState(onPreview?: (preview: Blob) => void): Promise<SaveState | null> {

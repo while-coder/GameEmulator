@@ -21,7 +21,7 @@ import { enabledCheatCodes, readCheats, type CheatSystem } from '../../shared/ch
 import type { TouchControlLayout } from '../../player-ui/touchLayout'
 import { readTouchControl } from '../../player-ui/touchLayout'
 import { KEYMAP_VERSION, loadKeymap } from '../../player-ui/keyboard'
-import { acquireGame, getGame, getState, hasGameFile, importGame, importPs1Games, listGames, listStates, loadCatalog, readCachedConsoleCatalog, putState, removeState, renameState, type Game, type SavedGame, type Snapshot } from './store'
+import { acquireGame, getGame, getState, hasGameFile, importGame, importPs1Games, listGames, listStates, loadCatalog, readCachedConsoleCatalog, putGamePreview, putState, removeState, renameState, type Game, type SavedGame, type Snapshot } from './store'
 import { createConsoleRunner, type ConsoleRunner } from './runner'
 import { gameAspect, defaultKeymap, previousKeymap, isStickKey, keyboardActions, PADMAP, PSP_KEYMAP_VERSION, systems, type ConsoleSystem, type Action, type KeyboardAction, type StickKey, type ConsoleSettings as Settings } from './systems'
 import TouchControls from './TouchControls.vue'
@@ -215,6 +215,18 @@ function releaseInputs() {
   touchStick = [0, 0]; padStick = [0, 0]
   runner.value?.analog?.(0, 0); lastStick = [0, 0]
 }
+async function setGameCover() {
+  const game = current.value, active = runner.value
+  if (!game || !active || busy.value) return
+  busyAction.value = true
+  message.value = ''
+  try {
+    await guard(async () => {
+      await putGamePreview(system, game.hash, await active.capturePreview())
+      notify('游戏封面已更新')
+    })
+  } finally { busyAction.value = false }
+}
 watch(playing, value => {
   releaseInputs()
   if (value) runner.value?.resume()
@@ -381,7 +393,7 @@ onBeforeUnmount(() => {
     </section>
     <PlayerSaveList v-if="savesOpen" ref="savePanel" :game-name="current?.name" :load="loadSaves" :create="current ? createFromList : undefined" @close="savesOpen = false" />
     <PlayerCheats v-if="cheatsOpen && current && currentCheatSystem" ref="cheatPanel" :game-name="current.name" :rom="current.hash" :system="currentCheatSystem" :apply="applyCheats" @close="cheatsOpen = false" />
-    <SModal v-model:show="pauseOpen" class="player-pause-modal" :title="current?.name || '游戏已暂停'" subtitle="游戏已暂停" width="400px" :closable="false" :mask-closable="!busy" :close-on-esc="false"><div ref="pausePanel" class="console-pause-overlay"><PauseMenu :busy="busy" :message="error || message" :cheats="!!currentCheatSystem" @resume="paused = false" @save="save()" @load="savesOpen = true" @cheats="cheatsOpen = true" @settings="showSettings()" @exit="leave" /></div></SModal>
+    <SModal v-model:show="pauseOpen" class="player-pause-modal" :title="current?.name || '游戏已暂停'" subtitle="游戏已暂停" width="400px" :closable="false" :mask-closable="!busy" :close-on-esc="false"><div ref="pausePanel" class="console-pause-overlay"><PauseMenu :busy="busy" :message="error || message" :cheats="!!currentCheatSystem" @resume="paused = false" @save="save()" @load="savesOpen = true" @cover="setGameCover" @cheats="cheatsOpen = true" @settings="showSettings()" @exit="leave" /></div></SModal>
     <div v-if="current && (error || message) && !settingsOpen && !pauseOpen" class="console-notice" :role="error ? 'alert' : 'status'"><span>{{ error || message }}</span><SButton v-if="error" aria-label="关闭提示" @click="error = ''">×</SButton></div>
     <LibraryLoading v-if="operation" :name="operation.name" :action="operation.action" :progress="progress" :cancelling="cancelling" @cancel="cancelOperation" />
     <ConsoleSettings ref="settingsPanel" v-model:show="settingsOpen" v-model:tab="settingsTab" :system="system" :settings="settings"

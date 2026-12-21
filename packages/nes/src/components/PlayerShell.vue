@@ -3,6 +3,7 @@ import { finishTextEditing } from '../../../player-ui/remoteNavigation'
 import { useSettingsTab } from '../../../player-ui/useSettingsTab'
 import PlayerSaveList from '../../../player-ui/PlayerSaveList.vue'
 import type { SaveListItem } from '../../../player-ui/saveList'
+import { putGamePreview } from '../../../console/src/store'
 import PauseMenu from '../../../player-ui/PauseMenu.vue'
 import PlayerCheats from '../../../player-ui/PlayerCheats.vue'
 import { enabledCheatCodes, readCheats } from '../../../shared/cheats'
@@ -52,13 +53,13 @@ const cheatsOpen = ref(false)
 const savePanel = ref<InstanceType<typeof PlayerSaveList> | null>(null)
 const cheatPanel = ref<InstanceType<typeof PlayerCheats> | null>(null)
 const pauseMenu = ref<InstanceType<typeof PauseMenu> | null>(null)
-useRemoteNav({ container: computed(() => pauseMenu.value?.panel ?? null), active: computed(() => navEnabled.value && pauseOpen.value && !savesOpen.value && !cheatsOpen.value && !creatingSave.value && !loading.value), autoFocus: true, priority: 10, onBack: resumeGame })
+useRemoteNav({ container: computed(() => pauseMenu.value?.panel ?? null), active: computed(() => navEnabled.value && pauseOpen.value && !savesOpen.value && !cheatsOpen.value && !pauseActionBusy.value && !loading.value), autoFocus: true, priority: 10, onBack: resumeGame })
 function applyCheats(codes: readonly string[]) {
   if (!screen.value) throw new Error('请先启动游戏')
   return screen.value.applyCheats(codes)
 }
 function resumeGame() {
-  if (creatingSave.value || loading.value || leaving.value) return
+  if (pauseActionBusy.value || loading.value || leaving.value) return
   paused.value = false
   pauseOpen.value = false
 }
@@ -77,7 +78,7 @@ const loadingMessage = ref('')
 
 function openMenu() {
   if (romName.value) {
-    saveMessage.value = ''
+    pauseMessage.value = ''
     pauseOpen.value = true
   } else settingsOpen.value = true
 }
@@ -113,7 +114,7 @@ async function launchGame(entry: Extract<PlayerEntry, { kind: 'play' }>) {
 }
 
 async function leaveEmulator() {
-  if (leaving.value || loading.value || creatingSave.value || operation.value) return
+  if (leaving.value || loading.value || pauseActionBusy.value || operation.value) return
   leaving.value = true
   leaveError.value = ''
   try {
@@ -215,24 +216,37 @@ async function loadRomBytes(name: string, bytes: Uint8Array, key: string, signal
   }
 }
 
-const creatingSave = ref(false)
-const saveMessage = ref('')
-watch(settingsOpen, (open) => { if (open) saveMessage.value = '' })
+const pauseActionBusy = ref(false)
+const pauseMessage = ref('')
+watch(settingsOpen, (open) => { if (open) pauseMessage.value = '' })
 async function newSave() {
-  if (creatingSave.value) return
-  creatingSave.value = true
-  saveMessage.value = ''
+  if (pauseActionBusy.value) return
+  pauseActionBusy.value = true
+  pauseMessage.value = ''
   try {
     const saved = await screen.value?.quickNewSave()
     if (saved) {
-      saveMessage.value = '已新建存档'
+      pauseMessage.value = '已新建存档'
     } else {
-      saveMessage.value = '新建失败，请重试'
+      pauseMessage.value = '新建失败，请重试'
     }
   } finally {
     syncPlayback()
-    creatingSave.value = false
+    pauseActionBusy.value = false
   }
+}
+
+async function setGameCover() {
+  const key = romKey.value
+  if (!key || pauseActionBusy.value || loading.value || leaving.value) return
+  pauseActionBusy.value = true
+  pauseMessage.value = ''
+  try {
+    await putGamePreview('nes', key, await screen.value?.capturePreview())
+    pauseMessage.value = '游戏封面已更新'
+  } catch (error) {
+    pauseMessage.value = error instanceof Error ? error.message : '无法保存游戏封面'
+  } finally { pauseActionBusy.value = false }
 }
 
 async function loadSaves(): Promise<SaveListItem[]> {
@@ -255,7 +269,7 @@ async function loadSaves(): Promise<SaveListItem[]> {
 }
 async function createFromList() {
   await newSave()
-  if (saveMessage.value !== '已新建存档') throw new Error(saveMessage.value || '新建存档失败')
+  if (pauseMessage.value !== '已新建存档') throw new Error(pauseMessage.value || '新建存档失败')
 }
 
 watch(settingsOpen, open => {
@@ -284,7 +298,7 @@ function handleBack(): 'handled' {
   if (operation.value) { cancelOperation(); return 'handled' }
   if (savesOpen.value) { savePanel.value?.back(); return 'handled' }
   if (cheatsOpen.value) { cheatPanel.value?.back(); return 'handled' }
-  if (loading.value || leaving.value || creatingSave.value) return 'handled'
+  if (loading.value || leaving.value || pauseActionBusy.value) return 'handled'
   const filter = document.querySelector<HTMLElement>('.rs-backdrop')
   if (filter) { filter.click(); return 'handled' }
   if (layoutEditing.value) finishTouchLayout()
@@ -348,8 +362,8 @@ onBeforeUnmount(() => {
 
     <PlayerSaveList v-if="savesOpen" ref="savePanel" :game-name="romName" :load="loadSaves" :create="romName ? createFromList : undefined" @close="savesOpen = false" />
     <PlayerCheats v-if="cheatsOpen && romKey && romName" ref="cheatPanel" :game-name="romName" :rom="romKey" system="nes" :apply="applyCheats" @close="cheatsOpen = false" />
-    <SModal v-if="!savesOpen && !cheatsOpen" v-model:show="pauseOpen" class="player-pause-modal" :title="romName || '游戏已暂停'" subtitle="游戏已暂停" width="400px" :closable="false" :mask-closable="!loading && !creatingSave && !leaving" :close-on-esc="false">
-      <PauseMenu ref="pauseMenu" :busy="loading || creatingSave || leaving" :message="saveMessage" :cheats="!!romKey" @resume="resumeGame" @save="newSave" @load="savesOpen = true" @cheats="cheatsOpen = true" @settings="showSettings()" @exit="leaveEmulator" />
+    <SModal v-if="!savesOpen && !cheatsOpen" v-model:show="pauseOpen" class="player-pause-modal" :title="romName || '游戏已暂停'" subtitle="游戏已暂停" width="400px" :closable="false" :mask-closable="!loading && !pauseActionBusy && !leaving" :close-on-esc="false">
+      <PauseMenu ref="pauseMenu" :busy="loading || pauseActionBusy || leaving" :message="pauseMessage" :cheats="!!romKey" @resume="resumeGame" @save="newSave" @cover="setGameCover" @load="savesOpen = true" @cheats="cheatsOpen = true" @settings="showSettings()" @exit="leaveEmulator" />
     </SModal>
     <button v-if="romName && !layoutEditing" class="play-menu-button" @click="openMenu">暂停 · Esc / 返回</button>
   </div>

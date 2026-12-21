@@ -10,6 +10,7 @@ import { useLibraryOperation } from '../../player-ui/useLibraryOperation'
 import { usePlaySession } from '../../player-ui/usePlayHistory'
 import type { PlayerEntry } from '../../player-ui/playerEntry'
 import { nextSaveLabel, type SaveKind } from '../../shared/saveSlots'
+import { putGamePreview } from '../../console/src/store'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import fbaLicense from './assets/cores/FBA-LICENSE.txt?raw'
 import fbneoLicense from './assets/cores/FBNEO-LICENSE.txt?raw'
@@ -171,6 +172,18 @@ async function launchGame(entry: Extract<PlayerEntry, { kind: 'play' }>) {
   }
 }
 async function newSave(){await save('normal')}
+async function setGameCover() {
+  const game = current.value, active = runner.value
+  if (!game || !active?.loaded || busy.value || leaving.value) return
+  busy.value = true
+  message.value = ''
+  try {
+    await putGamePreview('arcade', game.hash, await active.capturePreview())
+    notify('游戏封面已更新')
+  } catch (error) {
+    notify(error instanceof Error ? error.message : '无法保存游戏封面')
+  } finally { busy.value = false }
+}
 async function save(kind:SaveKind='quick'){
   const game=current.value
   if(!game||!runner.value?.loaded)throw new Error('请先启动游戏')
@@ -343,7 +356,7 @@ const PAD_LABELS:Record<number,string>={0:'A / ×',1:'B / ○',2:'X / □',3:'Y 
     </main>
     <PlayerSaveList v-if="savesOpen" ref="savePanel" :game-name="currentGameName" :load="loadSaves" :create="loaded ? newSave : undefined" @close="savesOpen = false" />
     <SModal v-if="!savesOpen" v-model:show="pauseOpen" class="player-pause-modal" :title="currentGameName || '游戏已暂停'" subtitle="游戏已暂停" width="400px" :closable="false" :mask-closable="!busy && !leaving" :close-on-esc="false">
-      <PauseMenu ref="pauseMenu" :busy="busy || leaving" :message="message" @resume="resumeGame" @save="task(newSave)" @load="savesOpen = true" @settings="showSettings()" @exit="leave" />
+      <PauseMenu ref="pauseMenu" :busy="busy || leaving" :message="message" @resume="resumeGame" @save="task(newSave)" @load="savesOpen = true" @cover="setGameCover" @settings="showSettings()" @exit="leave" />
     </SModal>
     <button v-if="loaded && !layoutEditing" class="play-menu-button" @click="openMenu">暂停 · Esc / 返回</button>
     <div v-if="message" class="arcade-toast" role="status">{{message}}</div>

@@ -12,10 +12,11 @@ export type StickKey = keyof typeof PSP_STICK_KEYS
 export type KeyboardAction = Action | StickKey
 export function isStickKey(action: KeyboardAction): action is StickKey { return Object.hasOwn(PSP_STICK_KEYS, action) }
 export const PSP_BUTTON_LABELS: Partial<Record<Action, string>> = { a: '○', b: '×', x: '△', y: '□' }
+export const DEFAULT_PS1_CATALOG_URL = 'https://raw.githubusercontent.com/while-coder/ps1-roms/main/catalog.json'
 export const systems = {
   gba: { name: 'GBA / GB / GBC', catalogUrl: 'https://raw.githubusercontent.com/while-coder/gba-roms/main/catalog.json', core: 'mgba', extensions: ['gba', 'gb', 'gbc'], players: 1, aspect: 3 / 2, actions: ['up', 'down', 'left', 'right', 'a', 'b', 'l', 'r', 'start', 'select'] as Action[] },
   sfc: { name: 'SFC / SNES', catalogUrl: 'https://raw.githubusercontent.com/while-coder/sfc-roms/main/catalog.json', core: 'snes9x', extensions: ['sfc', 'smc'], players: 2, aspect: 4 / 3, actions: ['up', 'down', 'left', 'right', 'a', 'b', 'x', 'y', 'l', 'r', 'start', 'select'] as Action[] },
-  ps1: { name: 'PS1', catalogUrl: import.meta.env.VITE_PS1_CATALOG_URL?.trim() || 'https://raw.githubusercontent.com/while-coder/ps1-roms/main/catalog.json', core: 'pcsx_rearmed', extensions: ['chd', 'cue', 'bin'], players: 2, aspect: 4 / 3, actions: ['up', 'down', 'left', 'right', 'a', 'b', 'x', 'y', 'l', 'r', 'l2', 'r2', 'start', 'select'] as Action[] },
+  ps1: { name: 'PS1', catalogUrl: import.meta.env.VITE_PS1_CATALOG_URL?.trim() || DEFAULT_PS1_CATALOG_URL, core: 'pcsx_rearmed', extensions: ['chd', 'cue', 'bin'], players: 2, aspect: 4 / 3, actions: ['up', 'down', 'left', 'right', 'a', 'b', 'x', 'y', 'l', 'r', 'l2', 'r2', 'start', 'select'] as Action[] },
   psp: { name: 'PSP', catalogUrl: null, core: 'PPSSPP', extensions: ['iso', 'cso', 'pbp', 'chd', 'elf'], players: 1, aspect: 480 / 272, actions: ['up', 'down', 'left', 'right', 'a', 'b', 'x', 'y', 'l', 'r', 'start', 'select'] as Action[] },
 } as const
 export function keyboardActions(system: ConsoleSystem): KeyboardAction[] {

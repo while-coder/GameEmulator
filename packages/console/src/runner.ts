@@ -11,6 +11,7 @@ import { getBattery, putBattery, type SavedGame } from './store'
 import { RetroArchStateLoader, retroArchStateLogging } from '../../shared/retroArchState'
 import { wasmSaveBuilds } from '../../shared/saveBuilds'
 import { setRetroArchCheats } from '../../shared/retroArchCheats'
+import { captureGameFrame, preserveGameFrame } from '../../shared/gameFrame'
 
 export interface ConsoleRunner {
   readonly build: string
@@ -25,6 +26,7 @@ export interface ConsoleRunner {
   setSmoothing?(smoothing: boolean): void
   setMuted(muted: boolean): void
   setCheats?(codes: readonly string[]): void | Promise<void>
+  capturePreview(): Promise<Blob | undefined>
   save(onPreview?: (preview: Blob) => void): Promise<Uint8Array>
   restore(data: Uint8Array, signal?: AbortSignal): Promise<void>
   flush(): Promise<void>
@@ -57,6 +59,7 @@ class WasmConsoleRunner implements ConsoleRunner {
   private readonly removeProperty: (name: string) => string
   private flushing: Promise<void> = Promise.resolve()
   constructor(private canvas: HTMLCanvasElement, private system: ConsoleSystem) {
+    preserveGameFrame(canvas)
     this.build = wasmSaveBuilds[system]
     this.css = canvas.style.cssText; this.removeProperty = canvas.style.removeProperty.bind(canvas.style)
   }
@@ -106,6 +109,7 @@ class WasmConsoleRunner implements ConsoleRunner {
     if (!this.instance) throw new Error('请先启动游戏')
     setRetroArchCheats(this.instance.getEmscripten().Module, codes)
   }
+  capturePreview() { return this.instance ? captureGameFrame(this.canvas) : Promise.resolve(undefined) }
   async save(onPreview?: (preview: Blob) => void) {
     if (!this.instance) throw new Error('请先启动游戏')
     const { state, thumbnail } = await this.instance.saveState()

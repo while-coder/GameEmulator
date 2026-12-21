@@ -561,6 +561,7 @@ defineExpose({
   quickSave,
   quickLoad,
   quickNewSave,
+  capturePreview: () => runner?.capturePreview(),
   captureState,
   getSaveNamespace: () => runner?.saveNamespace,
   applyState,

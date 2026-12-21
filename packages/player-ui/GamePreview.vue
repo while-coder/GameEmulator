@@ -3,7 +3,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import screenshots from './data/game-screenshots.json'
 import { cacheScreenshot, MAX_SCREENSHOT_BYTES, readScreenshot } from './screenshotCache'
 
-const props = defineProps<{ gameKey: string; name: string; system?: string; screenshot?: string }>()
+const props = defineProps<{ gameKey: string; name: string; system?: string; screenshot?: string; loadLocalScreenshot?: () => Promise<Blob | undefined> }>()
 const playlists: Record<string, string> = {
   nes: 'Nintendo - Nintendo Entertainment System',
   arcade: 'FBNeo - Arcade Games',
@@ -22,6 +22,7 @@ const nearViewport = ref(false)
 const imageSource = ref('')
 let observer: IntersectionObserver | undefined
 let cachedImage: { url: string; blob: Blob; objectUrl: string } | undefined
+let localImageUrl = ''
 
 onMounted(() => {
   if (typeof IntersectionObserver !== 'function' || !preview.value) {
@@ -37,17 +38,28 @@ onMounted(() => {
 })
 onUnmounted(() => observer?.disconnect())
 
-watch([source, nearViewport], async ([url, visible], _, onCleanup) => {
+watch([source, nearViewport, () => props.loadLocalScreenshot], async ([url, visible, loadLocal], _, onCleanup) => {
   loaded.value = false
   failed.value = false
   imageSource.value = ''
-  if (!url || !visible) return
+  if (!visible) return
 
   const controller = new AbortController()
   onCleanup(() => {
     controller.abort()
     releaseImage()
+    if (localImageUrl) URL.revokeObjectURL(localImageUrl)
+    localImageUrl = ''
   })
+  if (loadLocal) {
+    const image = await loadLocal?.().catch(() => undefined)
+    if (controller.signal.aborted) return
+    if (image?.size) {
+      imageSource.value = localImageUrl = URL.createObjectURL(image)
+      return
+    }
+  }
+  if (!url) return
   try {
     const remote = new URL(url, document.baseURI)
     if (remote.protocol === 'http:' || remote.protocol === 'https:') {
@@ -91,6 +103,10 @@ function imageLoaded() {
 function imageFailed() {
   if (cachedImage) {
     releaseImage()
+    imageSource.value = source.value
+  } else if (localImageUrl && source.value) {
+    URL.revokeObjectURL(localImageUrl)
+    localImageUrl = ''
     imageSource.value = source.value
   } else {
     failed.value = true

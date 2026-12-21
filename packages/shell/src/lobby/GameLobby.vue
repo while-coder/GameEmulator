@@ -317,7 +317,7 @@ function loadSaves() {
 async function goToPlayer(system: GameSystem, focus: string, game?: LobbyGame, saveKey?: string) {
   if (!props.active || busy.value) return
   if (game?.system === 'psp' && !game.local) {
-    const message = 'PSP 游戏文件缺失，请重新导入。'
+    const message = game.localStatusUnknown ? '暂时无法确认 PSP 文件状态，请重试读取。' : 'PSP 游戏文件缺失，请重新导入。'
     if (saveKey) throw new Error(message)
     launchError.value = message
     return
