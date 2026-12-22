@@ -15,7 +15,8 @@ class RomStorage(private val filesDir: File) {
         private const val CHUNK = 1024 * 1024
         private const val PREFIX = 36
         private const val MAX_ROM = 2L * 1024 * 1024 * 1024 + CHUNK
-        private val collections = setOf("nes", "arcade", "gba", "sfc", "ps1", "psp", "covers")
+        private val platforms = setOf("nes", "arcade", "gba", "sfc", "ps1", "psp")
+        private val extensions = mapOf("roms" to "rom", "saver" to "sav", "catalog" to "catalog", "covers" to "cover")
         private val keyPattern = Regex("[0-9a-f]{64}")
         private val revisionPattern = Regex("[0-9a-f]{32}")
     }
@@ -43,19 +44,18 @@ class RomStorage(private val filesDir: File) {
     fun request(method: String, path: String, bytes: ByteArray): ByteArray {
         require(path.startsWith("/native/roms/") && bytes.size <= CHUNK) { "无效的游戏存储请求" }
         val parts = path.removePrefix("/native/roms/").split('/')
-        require(parts[0] in collections) { "无效的游戏平台" }
-        val covers = parts[0] == "covers"
-        val directory = File(filesDir, if (covers) "covers" else "roms/${parts[0]}")
-        val extension = if (covers) "cover" else "rom"
-        if (parts.size == 1 && method == "GET") return list(directory, extension)
-        require(parts.size >= 3 && keyPattern.matches(parts[1])) { "无效的游戏存储键" }
-        val key = parts[1]
+        require(parts.size >= 2 && parts[0] in platforms) { "无效的游戏平台" }
+        val extension = requireNotNull(extensions[parts[1]]) { "无效的游戏存储表" }
+        val directory = File(filesDir, "${parts[0]}-library/${parts[1]}")
+        if (parts.size == 2 && method == "GET") return list(directory, extension)
+        require(parts.size >= 4 && keyPattern.matches(parts[2])) { "无效的游戏存储键" }
+        val key = parts[2]
         val saved = File(directory, "$key.$extension")
-        fun revision(): String = parts[3].also { require(revisionPattern.matches(it)) }
+        fun revision(): String = parts[4].also { require(revisionPattern.matches(it)) }
         fun staged(value: String) = File(directory, "$key-$value.part")
-        when (parts[2]) {
+        when (parts[3]) {
             "header" -> {
-                require(method == "GET" && parts.size == 3)
+                require(method == "GET" && parts.size == 4)
                 return try { RandomAccessFile(saved, "r").use { readHeader(it) } }
                 catch (error: FileNotFoundException) {
                     if (saved.exists()) throw error
@@ -63,10 +63,10 @@ class RomStorage(private val filesDir: File) {
                 }
             }
             "read" -> {
-                require(method == "GET" && parts.size == 6)
+                require(method == "GET" && parts.size == 7)
                 val version = revision()
-                val offset = parts[4].toLong()
-                val length = parts[5].toInt()
+                val offset = parts[5].toLong()
+                val length = parts[6].toInt()
                 require(offset in 0..MAX_ROM && length in 0..CHUNK)
                 return RandomAccessFile(saved, "r").use { file ->
                     val actual = ByteArray(32).also { file.readFully(it) }
@@ -76,9 +76,9 @@ class RomStorage(private val filesDir: File) {
                 }
             }
             "upload" -> {
-                require(method == "POST" && parts.size == 5 && bytes.isNotEmpty())
+                require(method == "POST" && parts.size == 6 && bytes.isNotEmpty())
                 val version = revision()
-                val offset = parts[4].toLong()
+                val offset = parts[5].toLong()
                 require(offset in 0..MAX_ROM - bytes.size)
                 val pathToWrite = staged(version)
                 if (offset == 0L) {
@@ -94,8 +94,8 @@ class RomStorage(private val filesDir: File) {
                 }
             }
             "commit" -> {
-                require(method == "POST" && parts.size == 5)
-                val length = parts[4].toLong()
+                require(method == "POST" && parts.size == 6)
+                val length = parts[5].toLong()
                 require(length in 1..MAX_ROM)
                 val temp = staged(revision())
                 check(temp.isFile) { "游戏缓存任务已关闭" }
@@ -114,11 +114,11 @@ class RomStorage(private val filesDir: File) {
                 Os.rename(temp.path, saved.path)
             }
             "discard" -> {
-                require(method == "POST" && parts.size == 4)
+                require(method == "POST" && parts.size == 5)
                 delete(staged(revision()))
             }
             "remove" -> {
-                require(method == "POST" && parts.size == 3)
+                require(method == "POST" && parts.size == 4)
                 delete(saved)
             }
             else -> error("无效的游戏存储操作")

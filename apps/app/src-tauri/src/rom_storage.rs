@@ -89,14 +89,19 @@ fn list(directory: &Path, extension: &str) -> io::Result<Vec<u8>> {
 
 fn serve(root: &Path, method: &str, path: &str, data: &[u8]) -> io::Result<Vec<u8>> {
     let path = path.strip_prefix("/native/roms/").ok_or_else(invalid)?;
-    let (collection, rest) = path.split_once('/').unwrap_or((path, ""));
-    let (directory, extension) = match collection {
-        "covers" => (root.join("covers"), "cover"),
-        "nes" | "arcade" | "gba" | "sfc" | "ps1" | "psp" => {
-            (root.join("roms").join(collection), "rom")
-        }
+    let (system, path) = path.split_once('/').ok_or_else(invalid)?;
+    if !matches!(system, "nes" | "arcade" | "gba" | "sfc" | "ps1" | "psp") {
+        return Err(invalid());
+    }
+    let (store, rest) = path.split_once('/').unwrap_or((path, ""));
+    let extension = match store {
+        "roms" => "rom",
+        "saver" => "sav",
+        "catalog" => "catalog",
+        "covers" => "cover",
         _ => return Err(invalid()),
     };
+    let directory = root.join(format!("{system}-library")).join(store);
     if method == "GET" && rest.is_empty() {
         return list(&directory, extension);
     }
@@ -221,17 +226,21 @@ pub async fn rom_storage_request(app: AppHandle, request: Request<'_>) -> Result
 mod tests {
     use super::{serve, CHUNK, PREFIX};
 
-    #[test]
-    fn multi_file_rom_is_only_visible_after_commit() {
-        let root = std::env::temp_dir().join(format!(
+    fn test_directory() -> std::path::PathBuf {
+        std::env::temp_dir().join(format!(
             "gameemulator-rom-storage-{}-{:?}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .unwrap()
                 .as_nanos()
-        ));
-        let path = format!("/native/roms/ps1/{}", "a".repeat(64));
+        ))
+    }
+
+    #[test]
+    fn multi_file_rom_is_only_visible_after_commit() {
+        let root = test_directory();
+        let path = format!("/native/roms/ps1/roms/{}", "a".repeat(64));
         let revision = "b".repeat(32);
         let request = |method, suffix: &str, body: &[u8]| {
             serve(&root, method, &format!("{path}/{suffix}"), body)
@@ -261,7 +270,7 @@ mod tests {
             request("GET", "header", &[]).unwrap()[PREFIX..],
             *header.as_bytes()
         );
-        let list = serve(&root, "GET", "/native/roms/ps1", &[]).unwrap();
+        let list = serve(&root, "GET", "/native/roms/ps1/roms", &[]).unwrap();
         assert_eq!(
             serde_json::from_slice::<serde_json::Value>(&list).unwrap(),
             serde_json::from_str::<serde_json::Value>(&format!("[{header}]")).unwrap()
@@ -275,6 +284,55 @@ mod tests {
 
         request("POST", "remove", &[]).unwrap();
         assert!(request("GET", "header", &[]).unwrap().is_empty());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn stores_use_platform_directories() {
+        let root = test_directory();
+        let key = "a".repeat(64);
+        let revision = "b".repeat(32);
+        let header = br#"{"metadata":{"key":"same"},"files":[{"size":1}]}"#;
+
+        for (system, store, extension, value) in [
+            ("nes", "saver", "sav", b'S'),
+            ("nes", "catalog", "catalog", b'C'),
+            ("arcade", "saver", "sav", b'A'),
+            ("arcade", "covers", "cover", b'I'),
+        ] {
+            let path = format!("/native/roms/{system}/{store}/{key}");
+            let mut record = revision.as_bytes().to_vec();
+            record.extend((header.len() as u32).to_be_bytes());
+            record.extend(header);
+            record.push(value);
+            serve(
+                &root,
+                "POST",
+                &format!("{path}/upload/{revision}/0"),
+                &record,
+            )
+            .unwrap();
+            serve(
+                &root,
+                "POST",
+                &format!("{path}/commit/{revision}/{}", record.len()),
+                &[],
+            )
+            .unwrap();
+            let saved = root.join(format!("{system}-library/{store}/{key}.{extension}"));
+            assert_eq!(std::fs::read(saved).unwrap(), record);
+        }
+        for (system, store, expected) in [
+            ("nes", "saver", b'S'),
+            ("nes", "catalog", b'C'),
+            ("arcade", "saver", b'A'),
+            ("arcade", "covers", b'I'),
+        ] {
+            let offset = PREFIX + header.len();
+            let path = format!("/native/roms/{system}/{store}/{key}/read/{revision}/{offset}/1");
+            assert_eq!(serve(&root, "GET", &path, &[]).unwrap(), [expected]);
+        }
+
         std::fs::remove_dir_all(root).unwrap();
     }
 }

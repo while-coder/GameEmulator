@@ -1,4 +1,7 @@
-type FileCollection = 'nes' | 'arcade' | 'gba' | 'sfc' | 'ps1' | 'psp' | 'covers'
+import type { GameSystem } from './playHistory'
+import type { LibraryStore } from './platformLibrary'
+
+type FileCollection = `${GameSystem}/${LibraryStore | 'covers'}`
 type Transport = (path: string, method: string, body?: Blob) => Promise<Response>
 type RecordData<T> = { metadata: T; files: Blob[] }
 type Header<T> = { metadata: T; files: { size: number; type: string }[] }

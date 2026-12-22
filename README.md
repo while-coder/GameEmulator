@@ -37,7 +37,9 @@ iOS SideStore 统一订阅源：[while-coder Store](https://while-coder.github.i
 
 Tauri 应用和 PWA 启动时会展示当前版本的更新内容，内容来自 `CHANGELOG.md` 中对应版本的段落；点击“知道了”后，同一版本不再重复展示。Tauri 应用发现新版本时优先显示更新提示。PWA 在加载新版页面后展示对应版本的内容，离线时也可查看已缓存版本的说明。
 
-游戏卡片默认显示目录提供的封面，目录无封面时显示占位图。App 会将封面缓存到应用的 `covers/` 目录。玩家也可在暂停菜单选「用当前画面作封面」，将截图保存为这款游戏的优先封面。Web/PWA 直接显示在线目录封面。
+游戏卡片默认显示目录提供的封面，目录无封面时显示占位图。App 会将封面缓存到对应平台的 `<平台>-library/covers/` 目录。玩家也可在暂停菜单选「用当前画面作封面」，将截图保存为这款游戏的优先封面。Web/PWA 直接显示在线目录封面。
+
+ROM、存档和游戏目录按平台存储，库名为 `nes-library`、`arcade-library`、`gba-library`、`sfc-library`、`ps1-library`、`psp-library`。Web/PWA 使用各库的 IndexedDB 对象仓库，App 和 Android TV 使用应用数据目录下的同名子目录。每个库使用 `roms` 保存 ROM 及依赖、`saver` 保存即时存档与游戏内存档、`catalog` 缓存游戏目录 JSON。旧版缓存和存档不迁移。
 
 游戏目录的 `download_url` 可保存相对于 `rom_url_base` 的路径（例如 `2020bb.zip`），游戏和依赖文件在读取目录时统一解析为完整地址；旧的完整 URL 仍然兼容。未指定 `rom_url_base` 时，相对路径按 `catalog.json` 所在目录解析。
 

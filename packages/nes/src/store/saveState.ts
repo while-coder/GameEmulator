@@ -3,7 +3,7 @@
  *
  * 快速存档使用固定槽，普通存档使用独立槽。
  */
-import { openPlatformLibrary, requestResult, transactionDone } from '../../../shared/platformLibrary'
+import { createSaveLibrary } from '../../../shared/saveLibrary'
 import type { SaveState } from '../emulator/runner'
 import { newSaveSlot } from '../../../shared/saveSlots'
 export { saveKindOf } from '../../../shared/saveSlots'
@@ -31,7 +31,7 @@ export type SaveStateRecord = {
 /** 快速存档固定占用的槽名(覆盖式单槽)。 */
 export const QUICK_SLOT = 'quick'
 
-const STORE_NAME = 'saver'
+const saves = createSaveLibrary<SaveStateRecord>('nes')
 
 function recordKey(romKey: string, slot: string): string {
   return `${romKey}:${slot}`
@@ -47,9 +47,6 @@ export async function putSaveState(
   coreBuild?: string,
   preview?: Blob,
 ): Promise<void> {
-  const db = await openPlatformLibrary('nes')
-  const tx = db.transaction(STORE_NAME, 'readwrite')
-  const done = transactionDone(tx)
   const record: SaveStateRecord = {
     key: recordKey(romKey, slot),
     romKey,
@@ -62,8 +59,7 @@ export async function putSaveState(
     preview,
     savedAt: Date.now(),
   }
-  await requestResult(tx.objectStore(STORE_NAME).put(record))
-  await done
+  await saves.put(record)
 }
 
 /** 新建一条多存档列表用的存档(自动分配唯一 slot),返回新记录。 */
@@ -75,9 +71,6 @@ export async function createSaveState(
   coreBuild?: string,
   preview?: Blob,
 ): Promise<SaveStateRecord> {
-  const db = await openPlatformLibrary('nes')
-  const tx = db.transaction(STORE_NAME, 'readwrite')
-  const done = transactionDone(tx)
   const slot = newSaveSlot()
   const record: SaveStateRecord = {
     key: recordKey(romKey, slot),
@@ -91,52 +84,22 @@ export async function createSaveState(
     preview,
     savedAt: Date.now(),
   }
-  await requestResult(tx.objectStore(STORE_NAME).put(record))
-  await done
+  await saves.put(record)
   return record
 }
 
 /** 修改某条存档的显示名(label)。 */
-export async function renameSaveState(key: string, label: string): Promise<void> {
-  const db = await openPlatformLibrary('nes')
-  const tx = db.transaction(STORE_NAME, 'readwrite')
-  const done = transactionDone(tx)
-  const store = tx.objectStore(STORE_NAME)
-  const record = await requestResult<SaveStateRecord | undefined>(store.get(key))
-  if (record) {
-    record.label = label
-    await requestResult(store.put(record))
-  }
-  await done
-}
+export const renameSaveState = saves.rename
 
 /** 按主键删除一条存档。 */
-export async function deleteSaveStateByKey(key: string): Promise<void> {
-  const db = await openPlatformLibrary('nes')
-  const tx = db.transaction(STORE_NAME, 'readwrite')
-  const done = transactionDone(tx)
-  await requestResult(tx.objectStore(STORE_NAME).delete(key))
-  await done
-}
+export const deleteSaveStateByKey = saves.remove
 
 export async function getSaveState(romKey: string, slot: string): Promise<SaveStateRecord | null> {
-  const db = await openPlatformLibrary('nes')
-  const tx = db.transaction(STORE_NAME, 'readonly')
-  const done = transactionDone(tx)
-  const record = await requestResult<SaveStateRecord | undefined>(
-    tx.objectStore(STORE_NAME).get(recordKey(romKey, slot)),
-  )
-  await done
-  return record ?? null
+  return await saves.get(recordKey(romKey, slot)) ?? null
 }
 
 /** 列出某卡带的全部存档点(按存档时间倒序)。 */
 export async function listSaveStates(romKey: string): Promise<SaveStateRecord[]> {
-  const db = await openPlatformLibrary('nes')
-  const tx = db.transaction(STORE_NAME, 'readonly')
-  const done = transactionDone(tx)
-  const range = IDBKeyRange.bound(`${romKey}:`, `${romKey}:\uffff`)
-  const all = await requestResult<SaveStateRecord[]>(tx.objectStore(STORE_NAME).getAll(range))
-  await done
-  return all.filter((r) => r.romKey === romKey).sort((a, b) => b.savedAt - a.savedAt)
+  const all = await saves.list(`${romKey}:`)
+  return all.filter((record) => record.romKey === romKey).sort((a, b) => b.savedAt - a.savedAt)
 }

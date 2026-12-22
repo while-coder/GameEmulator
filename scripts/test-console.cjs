@@ -52,9 +52,8 @@ function inject(fixtures, version) {
   window.__consoleCatalogRequests = []
   localStorage.setItem('game-emulator.version', version)
   const playerSystem = location.pathname.split('/').pop().replace('.html', '')
-  if (fixtures[playerSystem] && location.search.includes('view=settings') && !sessionStorage.getItem('legacy-source-tested:' + playerSystem)) {
-    localStorage.setItem('console:' + playerSystem + ':source', 'https://console.test/catalog.json')
-    sessionStorage.setItem('legacy-source-tested:' + playerSystem, '1')
+  if (fixtures[playerSystem] && location.search.includes('view=settings') && !sessionStorage.getItem('legacy-keymap-tested:' + playerSystem)) {
+    sessionStorage.setItem('legacy-keymap-tested:' + playerSystem, '1')
     if (playerSystem === 'gba') {
       localStorage.setItem('console:gba:settings', JSON.stringify({ keymaps: [{
         up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight',
@@ -192,7 +191,6 @@ async function main(){
     await click('‹ 返回')
   }
   await lobbyPlatformSettings(system)
-  assert.equal(await evaluate(`localStorage.getItem('console:${system}:source')`), null, 'legacy source override removed')
   assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.console-settings-modal [role=tab]'),el=>el.textContent.trim())"),['按键','显示','音频','其他'])
   const displayedKeys = () => evaluate("Array.from(document.querySelectorAll('.console-settings-modal .arcade-key-row button'), el => el.textContent.trim())")
   if (system === 'gba') {
@@ -342,9 +340,9 @@ async function main(){
   await evaluate("window.dispatchEvent(new KeyboardEvent('keydown',{key:'BrowserBack',code:'BrowserBack',bubbles:true,cancelable:true}))")
   await until("!document.querySelector('.player-save-list') && location.pathname === '/index.html'", 'Back closes save modal without navigation')
   await evaluate(`new Promise((resolve,reject)=>{
-    const request=indexedDB.open('console-library')
+    const request=indexedDB.open('${system}-library')
     request.onsuccess=()=>{
-      const db=request.result, tx=db.transaction('states','readwrite'), store=tx.objectStore('states')
+      const db=request.result, tx=db.transaction('saver','readwrite'), store=tx.objectStore('saver')
       const records=store.getAll()
       records.onsuccess=()=>{
         const oldSave=records.result.find(state=>state.system===${JSON.stringify(system)} && state.kind==='quick')
@@ -418,8 +416,20 @@ async function main(){
   if(system==='sfc'){
    await lobbyGame(system, 1);await until("document.querySelector('.console-player.in-game') && !document.querySelector('.library-loading')",'battery launch');await delay(500)
    await evaluate("document.querySelector('.console-pause').click()");await click('返回游戏库');await until("location.pathname === '/index.html' && document.querySelector('.game-lobby')",'battery return')
-   const battery=await evaluate(`new Promise((resolve,reject)=>{const r=indexedDB.open('console-library');r.onsuccess=()=>{const q=r.result.transaction('battery').objectStore('battery').getAll();q.onsuccess=()=>resolve(q.result.map(entry=>({key:entry.key,size:entry.data.size})));q.onerror=()=>reject(q.error)}})`)
-   assert.ok(battery.some(entry=>entry.key.startsWith('sfc:')&&entry.size>0),'SFC battery persistence')
+   const battery = await evaluate(`new Promise((resolve, reject) => {
+     const open = indexedDB.open('sfc-library')
+     open.onsuccess = () => {
+       const db = open.result
+       const tx = db.transaction('saver')
+       const range = IDBKeyRange.bound('battery:', 'battery:' + String.fromCharCode(65535))
+       const request = tx.objectStore('saver').getAll(range)
+       request.onsuccess = () => resolve(request.result.map(({ key, data }) => ({ key, size: data.size })))
+       tx.oncomplete = () => db.close()
+       tx.onabort = () => { db.close(); reject(tx.error) }
+     }
+     open.onerror = () => reject(open.error)
+   })`)
+   assert.ok(battery.some(entry=>entry.key.startsWith('battery:sfc:')&&entry.size>0),'SFC battery persistence')
    await lobbyPlatformSettings(system);await click('其他')
    await evaluate("const input=document.querySelector('input[type=file]'),data=new DataTransfer(),fixture=window.__consoleFixtures.sfc[0];const bytes=Uint8Array.from(atob(fixture.data),c=>c.charCodeAt(0));bytes[0x7fc0]^=1;data.items.add(new File([bytes],'imported.sfc'));input.files=data.files;input.dispatchEvent(new Event('change',{bubbles:true}))")
    await until("document.querySelector('.console-settings-modal [role=status]')?.textContent.includes('已导入')",'local import')

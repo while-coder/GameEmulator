@@ -2,16 +2,16 @@ import type { GameSystem } from './playHistory'
 import { createFileLibrary, hasNativeFileStorage } from './romStorage'
 
 type Cover = { key: string; image: Blob; source?: string }
-const covers = createFileLibrary<Cover, string, Omit<Cover, 'image'>>('covers', undefined, {
+const coverLibrary = (system: GameSystem) => createFileLibrary<Cover, string, Omit<Cover, 'image'>>(`${system}/covers`, undefined, {
   key: cover => cover.key,
   split: ({ image, ...metadata }) => ({ metadata, files: [image] }),
   join: (metadata, [image]) => ({ ...metadata, image }),
   summary: metadata => metadata.key,
 })
 
-export const getLocalCover = async (key: string) => (await covers.get(key))?.image
+export const getLocalCover = async (system: GameSystem, key: string) => (await coverLibrary(system).get(key))?.image
 
-export async function putLocalCover(key: string, image: Blob) {
+export async function putLocalCover(system: GameSystem, key: string, image: Blob) {
   if (!image?.size) throw new Error('无法获取当前游戏画面')
   if (image.size > 512 * 1024) {
     const frame = await createImageBitmap(image)
@@ -28,15 +28,16 @@ export async function putLocalCover(key: string, image: Blob) {
       image = resized
     } finally { frame.close() }
   }
-  await covers.put({ key, image })
+  await coverLibrary(system).put({ key, image })
 }
 
 export async function getGameCover(system: GameSystem, hash: string, screenshot?: string): Promise<Blob | undefined> {
   if (!hasNativeFileStorage()) return undefined
   const key = `${system}:${hash}`
-  const local = await getLocalCover(key)
+  const local = await getLocalCover(system, key)
   if (local || !screenshot) return local
 
+  const covers = coverLibrary(system)
   const catalogKey = `catalog:${key}`
   const saved = await covers.get(catalogKey)
   if (saved?.source === screenshot) return saved.image

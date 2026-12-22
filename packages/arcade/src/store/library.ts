@@ -1,6 +1,8 @@
 import { createFileLibrary } from '../../../shared/romStorage'
 import type { ArcadeCatalog } from './catalog'
-import { openPlatformLibrary, requestResult, transactionDone as done, type LibraryStore } from '../../../shared/platformLibrary'
+import { openPlatformLibrary, requestResult, transactionDone as done } from '../../../shared/platformLibrary'
+import { createSaveLibrary } from '../../../shared/saveLibrary'
+import { listCachedCatalogs } from '../../../shared/catalogCache'
 import { newSaveSlot, saveKindOf, type SaveKind } from '../../../shared/saveSlots'
 import { wasmSaveBuilds } from '../../../shared/saveBuilds'
 export { saveKindOf } from '../../../shared/saveSlots'
@@ -36,19 +38,18 @@ export interface Snapshot {
 }
 const db = () => openPlatformLibrary('arcade')
 
-async function read<T>(store: LibraryStore, key?: string): Promise<T> {
+const saves = createSaveLibrary<Snapshot>('arcade')
+
+async function writeWebArchive(value: StoredArchive | string) {
   const database = await db()
-  const records = database.transaction(store).objectStore(store)
-  return requestResult<T>(key === undefined ? records.getAll() : records.get(key))
-}
-async function write(store: LibraryStore, value: StoredArchive | Snapshot | string, remove=false) {
-  const d=await db(),tx=d.transaction(store,'readwrite'), completion=done(tx)
-  if(remove)tx.objectStore(store).delete(value as string)
-  else tx.objectStore(store).put(value)
-  await completion
+  const tx = database.transaction('roms', 'readwrite')
+  const records = tx.objectStore('roms')
+  if (typeof value === 'string') records.delete(value)
+  else records.put(value)
+  await done(tx)
 }
 async function archiveNames() {
-  const catalogs=await read<ArcadeCatalog[]>('catalog')
+  const catalogs=await listCachedCatalogs<ArcadeCatalog>('arcade').catch(() => [])
   // Older downloads only stored the ZIP name. Recover their display names
   // from local catalogs without waiting for a network refresh.
   return new Map(catalogs.flatMap(catalog=>catalog.games.flatMap(game=>{
@@ -80,15 +81,7 @@ async function listWebArchives(): Promise<Omit<Archive, 'file'>[]> {
   return summaries
 }
 export async function listSnapshots(): Promise<Snapshot[]> {
-  const snapshots = await read<Snapshot[]>('saver')
-  const quickGroups = new Set<string>()
-  return snapshots.sort((a,b)=>b.savedAt-a.savedAt).filter(snapshot=>{
-    if(saveKindOf(snapshot)==='normal')return true
-    const group=`${snapshot.coreBuild}:${snapshot.gameHash}`
-    if(quickGroups.has(group))return false
-    quickGroups.add(group)
-    return true
-  })
+  return (await saves.list()).sort((a,b)=>b.savedAt-a.savedAt)
 }
 export function snapshotBundleKey(snapshot: Snapshot): string {
   return snapshot.bundleKey ?? snapshot.key
@@ -98,43 +91,25 @@ export async function createSnapshot(snapshot: Snapshot, label: string): Promise
   await putSnapshot(record)
   return record
 }
-export async function renameSnapshot(key: string, label: string): Promise<void> {
-  const d=await db(),tx=d.transaction('saver','readwrite'),completion=done(tx)
-  const store=tx.objectStore('saver'),request=store.getAll()
-  request.onsuccess=()=>{
-    const selected=(request.result as Snapshot[]).find(snapshot=>snapshot.key===key)
-    if(selected)store.put({...selected,label})
-  }
-  await completion
-}
+export const renameSnapshot = saves.rename
 export const removeArchive = (id: string) => archives.remove(id)
-export async function removeSnapshot(key: string): Promise<void> {
-  const d=await db(),tx=d.transaction('saver','readwrite'),completion=done(tx)
-  const store=tx.objectStore('saver'),request=store.getAll()
-  request.onsuccess=()=>{
-    const snapshots=request.result as Snapshot[]
-    const selected=snapshots.find(snapshot=>snapshot.key===key)
-    for(const snapshot of snapshots) {
-      if(snapshot.key===key||selected&&saveKindOf(selected)==='quick'&&saveKindOf(snapshot)==='quick'&&snapshot.gameHash===selected.gameHash&&snapshot.coreBuild===selected.coreBuild)store.delete(snapshot.key)
-    }
-  }
-  await completion
-}
+export const removeSnapshot = saves.remove
 async function putWebArchive(archive: Archive): Promise<void> {
   // Read before opening the transaction; awaiting Blob IO inside it can let
   // IndexedDB auto-commit before put() runs.
   const file=await archive.file.arrayBuffer()
-  await write('roms',{...archive,file})
+  await writeWebArchive({ ...archive, file })
 }
-const archives = createFileLibrary('arcade', {
+const archives = createFileLibrary('arcade/roms', {
   list: listWebArchives,
   async get(key) {
-    const archive = await read<StoredArchive | undefined>('roms', key)
+    const database = await db()
+    const archive = await requestResult<StoredArchive | undefined>(database.transaction('roms').objectStore('roms').get(key))
     if (!archive) return undefined
     return { ...archive, file: archive.file instanceof Blob ? archive.file : new Blob([archive.file], { type: 'application/zip' }) }
   },
   put: putWebArchive,
-  remove: id => write('roms', id, true),
+  remove: writeWebArchive,
 }, {
   key: archive => archive.id,
   split: ({ file, ...metadata }) => ({ metadata, files: [file] }),
@@ -145,19 +120,12 @@ const archives = createFileLibrary('arcade', {
 export const getArchive = archives.get
 export const putArchive = (archive: Archive, signal?: AbortSignal) => archives.put(archive, signal)
 
-export async function putSnapshot(snapshot: Snapshot): Promise<void> {
-  const d=await db(),tx=d.transaction('saver','readwrite'),completion=done(tx)
-  const store=tx.objectStore('saver')
-  const request=store.getAll()
-  request.onsuccess=()=>{
-    for(const previous of request.result as Snapshot[]) {
-      if(saveKindOf(snapshot)==='quick'&&saveKindOf(previous)==='quick'&&previous.gameHash===snapshot.gameHash&&previous.coreBuild===snapshot.coreBuild)store.delete(previous.key)
-    }
-    store.put(snapshot)
-  }
-  await completion
+export function putSnapshot(snapshot: Snapshot): Promise<void> {
+  if (saveKindOf(snapshot) === 'normal') return saves.put(snapshot)
+  const key = `quick:${snapshot.coreBuild}:${snapshot.gameHash}`
+  return saves.put({ ...snapshot, key, bundleKey: snapshotBundleKey(snapshot) })
 }
-export const getSnapshot=(key:string)=>read<Snapshot|undefined>('saver',key)
+export const getSnapshot = saves.get
 export async function hashBlob(file: Blob): Promise<string> {
   if(!crypto.subtle)throw new Error('当前环境不支持文件校验')
   const hash=await crypto.subtle.digest('SHA-256',await file.arrayBuffer())

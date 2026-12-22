@@ -77,7 +77,7 @@ async function removeWebRom(key: string): Promise<void> {
   await done
 }
 
-const roms = createFileLibrary('nes', {
+const roms = createFileLibrary('nes/roms', {
   list: listWebRoms,
   get: getWebRom,
   put: putWebRom,
