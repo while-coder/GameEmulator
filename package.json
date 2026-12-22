@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "pnpm run dev:pwa",
     "dev:pwa": "pnpm --filter @game-emulator/pwa run dev",
+    "debug:pwa": "node scripts/kill-port.cjs 1800 && pnpm run dev:pwa",
     "dev:app": "pnpm --filter @game-emulator/app run dev",
     "build:pwa": "pnpm --filter @game-emulator/pwa run build",
     "build:app": "pnpm --filter @game-emulator/app run build",

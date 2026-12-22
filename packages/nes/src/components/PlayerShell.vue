@@ -3,7 +3,7 @@ import { finishTextEditing } from '../../../player-ui/remoteNavigation'
 import { useSettingsTab } from '../../../player-ui/useSettingsTab'
 import PlayerSaveList from '../../../player-ui/PlayerSaveList.vue'
 import type { SaveListItem } from '../../../player-ui/saveList'
-import { putGamePreview } from '../../../console/src/store'
+import { canSaveGamePreview, putGamePreview } from '../../../console/src/store'
 import PauseMenu from '../../../player-ui/PauseMenu.vue'
 import PlayerCheats from '../../../player-ui/PlayerCheats.vue'
 import { enabledCheatCodes, readCheats } from '../../../shared/cheats'
@@ -363,7 +363,7 @@ onBeforeUnmount(() => {
     <PlayerSaveList v-if="savesOpen" ref="savePanel" :game-name="romName" :load="loadSaves" :create="romName ? createFromList : undefined" @close="savesOpen = false" />
     <PlayerCheats v-if="cheatsOpen && romKey && romName" ref="cheatPanel" :game-name="romName" :rom="romKey" system="nes" :apply="applyCheats" @close="cheatsOpen = false" />
     <SModal v-if="!savesOpen && !cheatsOpen" v-model:show="pauseOpen" class="player-pause-modal" :title="romName || '游戏已暂停'" subtitle="游戏已暂停" width="400px" :closable="false" :mask-closable="!loading && !pauseActionBusy && !leaving" :close-on-esc="false">
-      <PauseMenu ref="pauseMenu" :busy="loading || pauseActionBusy || leaving" :message="pauseMessage" :cheats="!!romKey" @resume="resumeGame" @save="newSave" @cover="setGameCover" @load="savesOpen = true" @cheats="cheatsOpen = true" @settings="showSettings()" @exit="leaveEmulator" />
+      <PauseMenu ref="pauseMenu" :busy="loading || pauseActionBusy || leaving" :message="pauseMessage" :cheats="!!romKey" @resume="resumeGame" @save="newSave" :cover="canSaveGamePreview()" @cover="setGameCover" @load="savesOpen = true" @cheats="cheatsOpen = true" @settings="showSettings()" @exit="leaveEmulator" />
     </SModal>
     <button v-if="romName && !layoutEditing" class="play-menu-button" @click="openMenu">暂停 · Esc / 返回</button>
   </div>

@@ -1,7 +1,10 @@
+import { createFileLibrary, hasNativeFileStorage } from '../../shared/romStorage'
 import { cacheCatalog, readCatalogCache } from '../../shared/catalogCache'
-import { catalogDownloadBase, catalogRequestUrl } from '../../shared/romUrl'
+import { openPlatformLibrary, requestResult, transactionDone } from '../../shared/platformLibrary'
+import { catalogDownloadBase, catalogRequestUrl, catalogScreenshotUrl } from '../../shared/romUrl'
 import { newSaveSlot, type SaveKind } from '../../shared/saveSlots'
 import type { GameSystem } from '../../shared/playHistory'
+import { getLocalCover, putLocalCover } from '../../shared/gameCovers'
 import { DEFAULT_PS1_CATALOG_URL, romExtension, systems, type ConsoleSystem } from './systems'
 import { cueTracks, ps1DependencyResolver, ps1DownloadUrl, ps1FileIdentity, ps1MaxDiscSize, ps1MaxFileSize, validDiscFileName, validatePs1Disc, type DiscDependency, type DiscFile } from './ps1Discs'
 
@@ -11,11 +14,15 @@ export function hasGameFile(game: Game): game is SavedGame {
   return 'file' in game && game.file instanceof Blob && game.file.size > 0
 }
 export type Snapshot = { key: string; system: ConsoleSystem; hash: string; build: string; slot: string; kind: SaveKind; label: string; gameName?: string; savedAt: number; data: Uint8Array; preview?: Blob }
+type StoredGame = SavedGame & { key: string }
+type GameSummary = Game & { fileAvailable: boolean }
+type GameMetadata = Game & { key: string; tracks?: Omit<DiscFile, 'file'>[] }
 type Battery = { key: string; data: Blob }
-type PspStore = 'games' | 'states' | 'battery' | 'previews'
+type PspStore = 'roms' | 'saver' | 'battery' | 'previews'
 export type PspStorageRequest =
   | { operation: 'read'; store: PspStore; key: string; prefix?: true }
-  | { operation: 'write'; store: PspStore; value: { key: string } }
+  | { operation: 'write'; store: Exclude<PspStore, 'previews'>; value: { key: string } }
+  | { operation: 'write'; store: 'previews'; value: { key: string; image: Blob } }
   | { operation: 'remove'; store: PspStore; key: string }
   | { operation: 'rename'; key: string; label: string }
 let pspStorage: ((request: PspStorageRequest) => Promise<unknown>) | undefined
@@ -24,119 +31,152 @@ export function registerPspStorage(access: NonNullable<typeof pspStorage>) {
   pspStorage = access
 }
 
-// The desktop PSP player may run at a different origin. Its library and saves
-// still belong to the lobby's IndexedDB, including data from older releases.
+// The isolated desktop PSP player uses the lobby's ROM library and save storage.
 export function accessPspStorage(request: PspStorageRequest): Promise<unknown> {
   const key = request.operation === 'write' ? request.value.key : request.key
   if (typeof key !== 'string' || !key.startsWith('psp:')) throw new Error('无效的 PSP 存储键')
   if (request.operation === 'rename') return renameState(key, request.label)
-  if (!['games', 'states', 'battery', 'previews'].includes(request.store)) throw new Error('无效的 PSP 存储表')
-  switch (request.operation) {
-    case 'read': {
-      const range = request.prefix ? IDBKeyRange.bound(key, key + '\uffff') : key
-      if (request.store === 'games' && request.prefix) {
-        return read<SavedGame[]>('games', range).then(games => games.map(({ file: _, files: __, ...game }) => game))
-      }
-      return read(request.store, range)
+  if (!['roms', 'saver', 'battery', 'previews'].includes(request.store)) throw new Error('无效的 PSP 存储表')
+  if (request.store === 'previews') {
+    if (request.operation === 'write') return putLocalCover(key, request.value.image)
+    if (request.operation === 'read') return getLocalCover(key)
+    throw new Error('无效的 PSP 封面操作')
+  }
+  if (request.store === 'roms') {
+    switch (request.operation) {
+      case 'read': return request.prefix ? gameLibraries.psp.list() : gameLibraries.psp.get(key)
+      case 'write': return gameLibraries.psp.put(request.value as StoredGame)
+      case 'remove': return gameLibraries.psp.remove(key)
     }
-    case 'write': return write(request.store, request.value)
-    case 'remove': return write(request.store, key, true)
+  }
+  switch (request.operation) {
+    case 'read': return read('psp', request.store, request.prefix ? IDBKeyRange.bound(key, key + '\uffff') : key)
+    case 'write': return write('psp', request.store, request.value)
+    case 'remove': return write('psp', request.store, key)
   }
 }
 
-let database: Promise<IDBDatabase> | undefined
-let previewDatabase: Promise<IDBDatabase> | undefined
-function openDatabase(name: string, stores: string[]) {
-  return new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open(name)
-    request.onupgradeneeded = () => {
-      for (const store of stores) request.result.createObjectStore(store, { keyPath: 'key' })
-    }
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error)
-  })
+type RecordStore = Exclude<PspStore, 'previews'>
+
+function systemForKey(key: string): ConsoleSystem {
+  const system = key.split(':', 1)[0]
+  if (!Object.hasOwn(systems, system)) throw new Error('无效的游戏存储键')
+  return system as ConsoleSystem
 }
-function db() {
-  return database ??= openDatabase('console-library', ['games', 'states', 'battery']).catch(error => { database = undefined; throw error })
-}
-function databaseFor(store: string) {
-  if (store !== 'previews') return db()
-  return previewDatabase ??= openDatabase('game-card-previews', ['previews']).catch(error => { previewDatabase = undefined; throw error })
-}
-async function read<T>(store: string, key?: string | IDBKeyRange): Promise<T> {
-  const first = key instanceof IDBKeyRange ? key.lower : key
-  if (pspStorage && first?.startsWith('psp:')) {
-    return await pspStorage({ operation: 'read', store: store as PspStore, key: first, prefix: typeof key === 'string' ? undefined : true }) as T
+
+async function read<T>(system: ConsoleSystem, store: RecordStore, key: string | IDBKeyRange): Promise<T> {
+  if (pspStorage && system === 'psp') {
+    return await pspStorage({
+      operation: 'read', store,
+      key: typeof key === 'string' ? key : key.lower,
+      prefix: typeof key === 'string' ? undefined : true,
+    }) as T
   }
-  const database = await databaseFor(store)
-  return new Promise((resolve, reject) => {
-    const tx = database.transaction(store), request = typeof key === 'string' ? tx.objectStore(store).get(key) : tx.objectStore(store).getAll(key)
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error)
-  })
+  const database = await openPlatformLibrary(system)
+  const storeName = store === 'battery' ? 'saver' : store
+  const records = database.transaction(storeName).objectStore(storeName)
+  return requestResult<T>(typeof key === 'string' ? records.get(store === 'battery' ? `battery:${key}` : key) : records.getAll(key))
 }
-async function write(store: string, value: unknown, remove = false): Promise<void> {
-  const record = value as { key: string }
-  const key = remove ? value as string : record.key
-  if (pspStorage && key.startsWith('psp:')) {
-    await pspStorage(remove ? { operation: 'remove', store: store as PspStore, key } : { operation: 'write', store: store as PspStore, value: record })
+
+async function write<T extends { key: string }>(system: ConsoleSystem, store: RecordStore, value: T | string): Promise<void> {
+  if (pspStorage && system === 'psp') {
+    await pspStorage(typeof value === 'string' ? { operation: 'remove', store, key: value } : { operation: 'write', store, value })
     return
   }
-  const database = await databaseFor(store)
-  return new Promise((resolve, reject) => {
-    const tx = database.transaction(store, 'readwrite')
-    if (remove) tx.objectStore(store).delete(value as string)
-    else tx.objectStore(store).put(value)
-    tx.oncomplete = () => resolve()
-    tx.onerror = () => reject(tx.error)
-    tx.onabort = () => reject(tx.error ?? new Error('保存失败，请检查设备存储空间'))
-  })
+  const storeName = store === 'battery' ? 'saver' : store
+  const database = await openPlatformLibrary(system)
+  const tx = database.transaction(storeName, 'readwrite')
+  const records = tx.objectStore(storeName)
+  if (typeof value === 'string') records.delete(store === 'battery' ? `battery:${value}` : value)
+  else records.put(store === 'battery' ? { ...value, key: `battery:${value.key}` } : value)
+  await transactionDone(tx)
 }
 export async function sha256(bytes: ArrayBuffer): Promise<string> {
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), byte => byte.toString(16).padStart(2, '0')).join('')
 }
-export const listGames = (system: ConsoleSystem) => read<(SavedGame & { key: string })[]>('games', IDBKeyRange.bound(system + ':', system + ':\uffff'))
-export const getGame = (system: ConsoleSystem, hash: string) => read<SavedGame | undefined>('games', `${system}:${hash}`)
-export const removeGame = (system: ConsoleSystem, hash: string) => write('games', `${system}:${hash}`, true)
-type GamePreview = { key: string; image: Blob }
-export const getGamePreview = async (system: GameSystem, hash: string) =>
-  (await read<GamePreview | undefined>('previews', `${system}:${hash}`))?.image
+async function listWebGames(system: ConsoleSystem): Promise<GameSummary[]> {
+  const database = await openPlatformLibrary(system)
+  return new Promise((resolve, reject) => {
+    const games: GameSummary[] = []
+    const range = IDBKeyRange.bound(system + ':', system + ':\uffff')
+    const request = database.transaction('roms').objectStore('roms').openCursor(range)
+    request.onsuccess = () => {
+      const cursor = request.result
+      if (!cursor) { resolve(games); return }
+      const record = cursor.value as StoredGame
+      const { file: _, files: __, key: ___, ...game } = record
+      games.push({ ...game, fileAvailable: hasGameFile(record) })
+      cursor.continue()
+    }
+    request.onerror = () => reject(request.error)
+  })
+}
+
+function gameLibrary(system: ConsoleSystem) {
+  return createFileLibrary<StoredGame, GameSummary, GameMetadata>(system, {
+    list: () => listWebGames(system),
+    get: key => read(system, 'roms', key),
+    put: record => write(system, 'roms', record),
+    remove: key => write(system, 'roms', key),
+  }, {
+    key: record => record.key,
+    split: ({ file, files, ...game }) => ({
+      metadata: { ...game, tracks: files?.map(({ file: _, ...track }) => track) },
+      files: [file, ...(files?.map(track => track.file) ?? [])],
+    }),
+    join: ({ tracks, ...game }, [file, ...data]) => ({
+      ...game, file, files: tracks?.map((track, index) => ({ ...track, file: data[index] })),
+    }),
+    summary: ({ tracks: _, key: __, ...game }) => ({ ...game, fileAvailable: true }),
+  })
+}
+
+const gameLibraries = {
+  gba: gameLibrary('gba'), sfc: gameLibrary('sfc'), ps1: gameLibrary('ps1'), psp: gameLibrary('psp'),
+}
+export const listGames = async (system: ConsoleSystem): Promise<GameSummary[]> =>
+  system === 'psp' && pspStorage
+    ? await pspStorage({ operation: 'read', store: 'roms', key: 'psp:', prefix: true }) as GameSummary[]
+    : gameLibraries[system].list()
+export const getGame = async (system: ConsoleSystem, hash: string): Promise<SavedGame | undefined> => {
+  const key = `${system}:${hash}`
+  return system === 'psp' && pspStorage
+    ? await pspStorage({ operation: 'read', store: 'roms', key }) as SavedGame | undefined
+    : gameLibraries[system].get(key)
+}
+export const removeGame = async (system: ConsoleSystem, hash: string): Promise<void> => {
+  const key = `${system}:${hash}`
+  if (system === 'psp' && pspStorage) await pspStorage({ operation: 'remove', store: 'roms', key })
+  else await gameLibraries[system].remove(key)
+}
+export function canSaveGamePreview() {
+  return hasNativeFileStorage() || !!pspStorage
+}
+
 export async function putGamePreview(system: GameSystem, hash: string, image: Blob | undefined) {
   if (!image?.size) throw new Error('无法获取当前游戏画面')
-  if (image.size > 512 * 1024) {
-    const frame = await createImageBitmap(image)
-    try {
-      const scale = Math.min(1, 512 / Math.max(frame.width, frame.height))
-      const canvas = document.createElement('canvas')
-      canvas.width = Math.max(1, Math.round(frame.width * scale))
-      canvas.height = Math.max(1, Math.round(frame.height * scale))
-      const context = canvas.getContext('2d')
-      if (!context) throw new Error('无法生成游戏封面')
-      context.drawImage(frame, 0, 0, canvas.width, canvas.height)
-      const resized = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.85))
-      if (!resized?.size) throw new Error('无法生成游戏封面')
-      image = resized
-    } finally { frame.close() }
-  }
-  await write('previews', { key: `${system}:${hash}`, image } satisfies GamePreview)
+  const key = `${system}:${hash}`
+  if (system === 'psp' && pspStorage) await pspStorage({ operation: 'write', store: 'previews', value: { key, image } })
+  else await putLocalCover(key, image)
 }
 export async function listStates(system: ConsoleSystem, hash?: string, build?: string) {
   const prefix = hash ? `${system}:${hash}:` : `${system}:`
-  const states = await read<Snapshot[]>('states', IDBKeyRange.bound(prefix, `${prefix}\uffff`))
+  const states = await read<Snapshot[]>(system, 'saver', IDBKeyRange.bound(prefix, `${prefix}\uffff`))
   return states.filter(state => state.system === system && (!hash || state.hash === hash) && (!build || state.build === build))
     .sort((a, b) => b.savedAt - a.savedAt)
 }
-export const getState = (key: string) => read<Snapshot | undefined>('states', key)
-export const removeState = (state: Snapshot) => write('states', state.key, true)
+export const getState = (key: string) => read<Snapshot | undefined>(systemForKey(key), 'saver', key)
+export const removeState = (state: Snapshot) => write(state.system, 'saver', state.key)
 export async function renameState(key: string, label: string): Promise<void> {
-  if (pspStorage && key.startsWith('psp:')) {
+  const system = systemForKey(key)
+  if (pspStorage && system === 'psp') {
     await pspStorage({ operation: 'rename', key, label })
     return
   }
-  const database = await db()
+  const database = await openPlatformLibrary(system)
   return new Promise((resolve, reject) => {
-    const tx = database.transaction('states', 'readwrite')
-    const store = tx.objectStore('states')
+    const tx = database.transaction('saver', 'readwrite')
+    const store = tx.objectStore('saver')
     const request = store.get(key)
     request.onsuccess = () => {
       const current = request.result as Snapshot | undefined
@@ -149,14 +189,14 @@ export async function renameState(key: string, label: string): Promise<void> {
 export async function putState(system: ConsoleSystem, hash: string, build: string, kind: SaveKind, label: string, data: Uint8Array, gameName?: string, preview?: Blob) {
   if (!data.length) throw new Error('内核返回了空存档')
   const slot = kind === 'quick' ? 'quick' : newSaveSlot()
-  await write('states', { key: `${system}:${hash}:${build}:${slot}`, system, hash, build, slot, kind, label, gameName, data, preview, savedAt: Date.now() } satisfies Snapshot)
+  await write(system, 'saver', { key: `${system}:${hash}:${build}:${slot}`, system, hash, build, slot, kind, label, gameName, data, preview, savedAt: Date.now() } satisfies Snapshot)
 }
-export const getBattery = async (key: string) => (await read<Battery | undefined>('battery', key))?.data
-export const putBattery = (key: string, data: Blob) => write('battery', { key, data })
+export const getBattery = async (key: string) => (await read<Battery | undefined>(systemForKey(key), 'battery', key))?.data
+export const putBattery = (key: string, data: Blob) => write(systemForKey(key), 'battery', { key, data } satisfies Battery)
 export type PspSaveFile = { path: string; data: Uint8Array }
 const pspSavedataKey = 'psp:memory-stick'
-export const getPspSavedata = async () => (await read<{ files: PspSaveFile[] } | undefined>('battery', pspSavedataKey))?.files ?? []
-export const putPspSavedata = (files: PspSaveFile[]) => write('battery', { key: pspSavedataKey, files })
+export const getPspSavedata = async () => (await read<{ files: PspSaveFile[] } | undefined>('psp', 'battery', pspSavedataKey))?.files ?? []
+export const putPspSavedata = (files: PspSaveFile[]) => write('psp', 'battery', { key: pspSavedataKey, files } satisfies { key: string; files: PspSaveFile[] })
 
 const maxGameSize = (system: ConsoleSystem) => system === 'ps1' ? ps1MaxFileSize : (system === 'psp' ? 2048 : 64) * 1024 * 1024
 
@@ -214,26 +254,21 @@ export async function importGame(system: ConsoleSystem, file: File): Promise<Gam
   await cacheGame(system, game, file)
   return game
 }
-export const cacheGame = (system: ConsoleSystem, game: Game, file: Blob, files?: DiscFile[]) => write('games', {
-  ...game,
-  // Catalog entries can contain Vue proxies. IndexedDB cannot clone a proxied
-  // tags array, even after spreading the outer entry into a plain object.
-  tags: game.tags ? [...game.tags] : undefined,
-  dependencies: game.dependencies?.map(dependency => ({ ...dependency })),
-  key: `${system}:${game.hash}`,
-  file,
-  files,
-})
-const catalogKey = (system: ConsoleSystem, source: string) => `${system}:${new URL(source).href}`
-
-export async function readCachedConsoleCatalog(system: ConsoleSystem, source: string): Promise<Game[] | undefined> {
-  const catalog = await readCatalogCache(catalogKey(system, source), value => parseCatalog(system, value, source).catch(() => undefined))
-  if (catalog !== undefined || source !== systems[system].catalogUrl) return catalog
-  try {
-    // Older versions kept a normalized copy in localStorage.
-    const cached: unknown = JSON.parse(localStorage.getItem(`console:${system}:catalog`) ?? 'null')
-    if (Array.isArray(cached)) return cached.filter(game => typeof game?.hash === 'string' && typeof game.name === 'string')
-  } catch { /* Continue with a network refresh. */ }
+export async function cacheGame(system: ConsoleSystem, game: Game, file: Blob, files?: DiscFile[], signal?: AbortSignal) {
+  const record: StoredGame = {
+    ...game,
+    // Catalog entries can contain Vue proxies, which IndexedDB cannot clone.
+    tags: game.tags ? [...game.tags] : undefined,
+    dependencies: game.dependencies?.map(dependency => ({ ...dependency })),
+    key: `${system}:${game.hash}`,
+    file,
+    files,
+  }
+  if (system === 'psp' && pspStorage) await pspStorage({ operation: 'write', store: 'roms', value: record })
+  else await gameLibraries[system].put(record, signal)
+}
+export function readCachedConsoleCatalog(system: ConsoleSystem, source: string): Promise<Game[] | undefined> {
+  return readCatalogCache(system, new URL(source).href, value => parseCatalog(system, value, source))
 }
 
 export async function loadCatalog(system: ConsoleSystem, source: string, signal?: AbortSignal, refresh = false): Promise<Game[]> {
@@ -254,7 +289,7 @@ export async function loadCatalog(system: ConsoleSystem, source: string, signal?
     return requestCatalog('https://cdn.jsdelivr.net/gh/while-coder/ps1-roms@main/catalog.json')
   })
   signal?.throwIfAborted()
-  await cacheCatalog(catalogKey(system, url.href), value, signal)
+  await cacheCatalog(system, url.href, value, signal)
   signal?.throwIfAborted()
   return games
 }
@@ -279,7 +314,7 @@ async function parseCatalog(system: ConsoleSystem, value: unknown, source: strin
     romExtension(system, fileName)
     const fileId = fileHash ?? await sha256(new TextEncoder().encode(ps1FileIdentity({ fileName, file_size: entry.file_size, download_url: download })).buffer)
     const metadata: Game = { hash: fileId, name: entry.name, fileName, file_size: entry.file_size, download_url: download,
-      screenshot_url: typeof entry.screenshot_url === 'string' ? new URL(entry.screenshot_url, base).href : undefined,
+      screenshot_url: catalogScreenshotUrl(entry.screenshot_url, base),
       genre: typeof entry.genre === 'string' ? entry.genre : undefined, publisher: typeof entry.publisher === 'string' ? entry.publisher : undefined,
       tags: Array.isArray(entry.tags) ? entry.tags.filter((tag): tag is string => typeof tag === 'string') : undefined }
     if (!resolveDependencies) return metadata
@@ -319,7 +354,7 @@ export async function acquireGame(system: ConsoleSystem, game: Game, signal: Abo
   for (const dependency of dependencies) files.push({ fileName: dependency.fileName, file: await download(dependency), kind: dependency.kind })
   if (system === 'ps1') await validatePs1Disc(game.fileName, file, files)
   signal.throwIfAborted()
-  await cacheGame(system, game, file, system === 'ps1' ? files : undefined)
+  await cacheGame(system, game, file, system === 'ps1' ? files : undefined, signal)
   return { ...game, file, files }
 }
 

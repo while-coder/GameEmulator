@@ -44,6 +44,6 @@ export async function acquireRomByKey(
 
   const bytes = await downloadRom(entry, options)
   options.signal?.throwIfAborted()
-  await saveCachedRom(entry, bytes)
+  await saveCachedRom(entry, bytes, options.signal)
   return { name: entry.name, bytes }
 }

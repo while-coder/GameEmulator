@@ -15,3 +15,11 @@ export function catalogDownloadBase(source: string, romUrlBase?: unknown): strin
   base.pathname = `${base.pathname.replace(/\/+$/, '')}/`
   return base.href
 }
+
+export function catalogScreenshotUrl(value: unknown, base: string): string | undefined {
+  if (typeof value !== 'string' || !value.trim()) return
+  try {
+    const url = new URL(value, base)
+    if (['https:', 'http:'].includes(url.protocol) && !url.username && !url.password) return url.href
+  } catch { /* A missing or invalid screenshot must not prevent loading the catalog. */ }
+}

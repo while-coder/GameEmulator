@@ -14,6 +14,7 @@ import java.util.concurrent.TimeUnit
 /** Tauri WebView adapter. It neither replaces Wry's WebViewClient nor opens a server. */
 class NativeWebViewBridge(private val webView: WebView, private val emulator: NativeEmulator,
                           debug: Boolean) : Closeable {
+    private val romStorage = RomStorage(webView.context.filesDir)
     private val worker = ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS, ArrayBlockingQueue(32))
     @Volatile private var closed = false
     init {
@@ -32,8 +33,15 @@ class NativeWebViewBridge(private val webView: WebView, private val emulator: Na
                         response.put("id", request.getLong("id"))
                         val data = Base64.decode(request.optString("body", ""), Base64.DEFAULT)
                         check(!closed) { "游戏页面已关闭" }
-                        val result = emulator.request(request.getString("method"), request.getString("path"), data)
-                        response.put("body", Base64.encodeToString(result.bytes, Base64.NO_WRAP)).put("mime", result.mime)
+                        val method = request.getString("method")
+                        val path = request.getString("path")
+                        if (path.startsWith("/native/roms/")) {
+                            val bytes = romStorage.request(method, path, data)
+                            response.put("body", Base64.encodeToString(bytes, Base64.NO_WRAP)).put("mime", "application/octet-stream")
+                        } else {
+                            val result = emulator.request(method, path, data)
+                            response.put("body", Base64.encodeToString(result.bytes, Base64.NO_WRAP)).put("mime", result.mime)
+                        }
                     } catch (error: Exception) { response.put("error", (error.message ?: "原生模拟器操作失败").take(300)) }
                     webView.post { if (!closed) reply.postMessage(response.toString()) }
                 }

@@ -1,16 +1,15 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { getGamePreview } from '../../../console/src/store'
+import { getGameCover } from '../../../shared/gameCovers'
 import GameCardActions from '../../../player-ui/GameCardActions.vue'
 import GamePreview from '../../../player-ui/GamePreview.vue'
 import type { LobbyGame } from './useLobbyLibrary'
 
 const props = defineProps<{ game: LobbyGame; focusId: string; disabled: boolean; canDeleteRecord: boolean }>()
 defineEmits<{ play: []; saves: []; download: []; remove: []; deleteRecord: [] }>()
-const loadLocalScreenshot = computed(() => {
-  const { system, key } = props.game
-  return () => getGamePreview(system, key)
-})
+function loadLocalScreenshot() {
+  const { system, key, screenshot } = props.game
+  return getGameCover(system, key, screenshot)
+}
 </script>
 
 <template>
@@ -21,7 +20,7 @@ const loadLocalScreenshot = computed(() => {
       @play="$emit('play')" @saves="$emit('saves')" @favorite="game.toggleFavorite"
       @download="$emit('download')" @remove="$emit('remove')" @delete-record="$emit('deleteRecord')" />
     <div class="card-media">
-      <GamePreview :name="game.name" :load-local-screenshot="loadLocalScreenshot" />
+      <GamePreview :name="game.name" :screenshot="game.screenshot" :load-local-screenshot="loadLocalScreenshot" />
       <span v-if="game.system !== 'psp' || game.local" class="card-play" aria-hidden="true"></span>
     </div>
     <div class="card-caption">

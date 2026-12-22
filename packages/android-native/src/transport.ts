@@ -24,7 +24,12 @@ function decode(value: string): Uint8Array {
 }
 
 /** Origin-scoped WebMessage transport for the ordinary Android APK. */
+let webViewTransport: NativeTransport | undefined
 export function createWebViewTransport(): NativeTransport {
+  return webViewTransport ??= connectWebViewTransport()
+}
+
+function connectWebViewTransport(): NativeTransport {
   let sequence = 0
   const pending = new Map<number, { resolve: (value: Response) => void; reject: (error: Error) => void; timer: number }>()
   let attached: WebMessageBridge | undefined

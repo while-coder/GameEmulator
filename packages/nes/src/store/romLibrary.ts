@@ -1,3 +1,5 @@
+import { openPlatformLibrary, requestResult, transactionDone } from '../../../shared/platformLibrary'
+import { createFileLibrary } from '../../../shared/romStorage'
 import { romKey, type RomEntry } from './romCatalog'
 
 export type CachedRom = {
@@ -15,16 +17,12 @@ export type CachedRom = {
   lastPlayedAt?: number
 }
 
-const DB_NAME = 'nes-rom-library'
-const DB_VERSION = 2
 const STORE_NAME = 'roms'
 
-let dbPromise: Promise<IDBDatabase> | null = null
-
-export async function listCachedRomSummaries(): Promise<Omit<CachedRom, 'bytes'>[]> {
-  const db = await openDb()
+async function listWebRoms(): Promise<Omit<CachedRom, 'bytes'>[]> {
+  const db = await openPlatformLibrary('nes')
   const tx = db.transaction(STORE_NAME, 'readonly')
-  const done = txDone(tx)
+  const done = transactionDone(tx)
   const summaries: Omit<CachedRom, 'bytes'>[] = []
   const request = tx.objectStore(STORE_NAME).openCursor()
   request.onsuccess = () => {
@@ -38,20 +36,17 @@ export async function listCachedRomSummaries(): Promise<Omit<CachedRom, 'bytes'>
   return summaries
 }
 
-export async function getCachedRom(key: string): Promise<CachedRom | null> {
-  const db = await openDb()
+async function getWebRom(key: string): Promise<CachedRom | undefined> {
+  const db = await openPlatformLibrary('nes')
   const tx = db.transaction(STORE_NAME, 'readonly')
-  const done = txDone(tx)
-  const rom = await requestToPromise<CachedRom | undefined>(tx.objectStore(STORE_NAME).get(key))
+  const done = transactionDone(tx)
+  const rom = await requestResult<CachedRom | undefined>(tx.objectStore(STORE_NAME).get(key))
   await done
-  return rom ?? null
+  return rom
 }
 
-export async function saveCachedRom(entry: RomEntry, bytes: Uint8Array): Promise<void> {
-  const db = await openDb()
-  const tx = db.transaction(STORE_NAME, 'readwrite')
-  const done = txDone(tx)
-  const record: CachedRom = {
+export async function saveCachedRom(entry: RomEntry, bytes: Uint8Array, signal?: AbortSignal): Promise<void> {
+  await roms.put({
     key: romKey(entry),
     name: entry.name,
     bytes,
@@ -63,47 +58,37 @@ export async function saveCachedRom(entry: RomEntry, bytes: Uint8Array): Promise
     tags: entry.tags ? [...entry.tags] : undefined,
     screenshot_url: entry.screenshot_url,
     savedAt: Date.now(),
-  }
-  await requestToPromise(tx.objectStore(STORE_NAME).put(record))
-  await done
+  }, signal)
 }
 
-export async function deleteCachedRom(key: string): Promise<void> {
-  const db = await openDb()
+async function putWebRom(record: CachedRom) {
+  const db = await openPlatformLibrary('nes')
   const tx = db.transaction(STORE_NAME, 'readwrite')
-  const done = txDone(tx)
-  await requestToPromise(tx.objectStore(STORE_NAME).delete(key))
+  const done = transactionDone(tx)
+  await requestResult(tx.objectStore(STORE_NAME).put(record))
   await done
 }
 
-function openDb(): Promise<IDBDatabase> {
-  if (dbPromise) return dbPromise
-  dbPromise = new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION)
-    request.onupgradeneeded = () => {
-      const db = request.result
-      if (db.objectStoreNames.contains(STORE_NAME)) {
-        db.deleteObjectStore(STORE_NAME)
-      }
-      db.createObjectStore(STORE_NAME, { keyPath: 'key' })
-    }
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error ?? new Error('无法打开 ROM 缓存'))
-  })
-  return dbPromise
+async function removeWebRom(key: string): Promise<void> {
+  const db = await openPlatformLibrary('nes')
+  const tx = db.transaction(STORE_NAME, 'readwrite')
+  const done = transactionDone(tx)
+  await requestResult(tx.objectStore(STORE_NAME).delete(key))
+  await done
 }
 
-function requestToPromise<T>(request: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error ?? new Error('IndexedDB 操作失败'))
-  })
-}
+const roms = createFileLibrary('nes', {
+  list: listWebRoms,
+  get: getWebRom,
+  put: putWebRom,
+  remove: removeWebRom,
+}, {
+  key: rom => rom.key,
+  split: ({ bytes, ...metadata }) => ({ metadata, files: [new Blob([bytes as Uint8Array<ArrayBuffer>])] }),
+  join: async (metadata, [file]) => ({ ...metadata, bytes: new Uint8Array(await file.arrayBuffer()) }),
+  summary: metadata => metadata,
+})
 
-function txDone(tx: IDBTransaction): Promise<void> {
-  return new Promise((resolve, reject) => {
-    tx.oncomplete = () => resolve()
-    tx.onabort = () => reject(tx.error ?? new Error('IndexedDB 事务已中止'))
-    tx.onerror = () => reject(tx.error ?? new Error('IndexedDB 事务失败'))
-  })
-}
+export const listCachedRomSummaries = roms.list
+export const getCachedRom = async (key: string) => await roms.get(key) ?? null
+export const deleteCachedRom = roms.remove

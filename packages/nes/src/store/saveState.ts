@@ -1,8 +1,9 @@
 /**
  * 存档点持久化:把引擎状态快照存入 IndexedDB,按 (romKey, slot) 索引。
  *
- * 与 ROM 缓存分库。快速存档使用固定槽，普通存档使用独立槽。
+ * 快速存档使用固定槽，普通存档使用独立槽。
  */
+import { openPlatformLibrary, requestResult, transactionDone } from '../../../shared/platformLibrary'
 import type { SaveState } from '../emulator/runner'
 import { newSaveSlot } from '../../../shared/saveSlots'
 export { saveKindOf } from '../../../shared/saveSlots'
@@ -30,11 +31,7 @@ export type SaveStateRecord = {
 /** 快速存档固定占用的槽名(覆盖式单槽)。 */
 export const QUICK_SLOT = 'quick'
 
-const DB_NAME = 'nes-save-states'
-const DB_VERSION = 1
-const STORE_NAME = 'saves'
-
-let dbPromise: Promise<IDBDatabase> | null = null
+const STORE_NAME = 'saver'
 
 function recordKey(romKey: string, slot: string): string {
   return `${romKey}:${slot}`
@@ -50,9 +47,9 @@ export async function putSaveState(
   coreBuild?: string,
   preview?: Blob,
 ): Promise<void> {
-  const db = await openDb()
+  const db = await openPlatformLibrary('nes')
   const tx = db.transaction(STORE_NAME, 'readwrite')
-  const done = txDone(tx)
+  const done = transactionDone(tx)
   const record: SaveStateRecord = {
     key: recordKey(romKey, slot),
     romKey,
@@ -65,7 +62,7 @@ export async function putSaveState(
     preview,
     savedAt: Date.now(),
   }
-  await requestToPromise(tx.objectStore(STORE_NAME).put(record))
+  await requestResult(tx.objectStore(STORE_NAME).put(record))
   await done
 }
 
@@ -78,9 +75,9 @@ export async function createSaveState(
   coreBuild?: string,
   preview?: Blob,
 ): Promise<SaveStateRecord> {
-  const db = await openDb()
+  const db = await openPlatformLibrary('nes')
   const tx = db.transaction(STORE_NAME, 'readwrite')
-  const done = txDone(tx)
+  const done = transactionDone(tx)
   const slot = newSaveSlot()
   const record: SaveStateRecord = {
     key: recordKey(romKey, slot),
@@ -94,39 +91,39 @@ export async function createSaveState(
     preview,
     savedAt: Date.now(),
   }
-  await requestToPromise(tx.objectStore(STORE_NAME).put(record))
+  await requestResult(tx.objectStore(STORE_NAME).put(record))
   await done
   return record
 }
 
 /** 修改某条存档的显示名(label)。 */
 export async function renameSaveState(key: string, label: string): Promise<void> {
-  const db = await openDb()
+  const db = await openPlatformLibrary('nes')
   const tx = db.transaction(STORE_NAME, 'readwrite')
-  const done = txDone(tx)
+  const done = transactionDone(tx)
   const store = tx.objectStore(STORE_NAME)
-  const record = await requestToPromise<SaveStateRecord | undefined>(store.get(key))
+  const record = await requestResult<SaveStateRecord | undefined>(store.get(key))
   if (record) {
     record.label = label
-    await requestToPromise(store.put(record))
+    await requestResult(store.put(record))
   }
   await done
 }
 
 /** 按主键删除一条存档。 */
 export async function deleteSaveStateByKey(key: string): Promise<void> {
-  const db = await openDb()
+  const db = await openPlatformLibrary('nes')
   const tx = db.transaction(STORE_NAME, 'readwrite')
-  const done = txDone(tx)
-  await requestToPromise(tx.objectStore(STORE_NAME).delete(key))
+  const done = transactionDone(tx)
+  await requestResult(tx.objectStore(STORE_NAME).delete(key))
   await done
 }
 
 export async function getSaveState(romKey: string, slot: string): Promise<SaveStateRecord | null> {
-  const db = await openDb()
+  const db = await openPlatformLibrary('nes')
   const tx = db.transaction(STORE_NAME, 'readonly')
-  const done = txDone(tx)
-  const record = await requestToPromise<SaveStateRecord | undefined>(
+  const done = transactionDone(tx)
+  const record = await requestResult<SaveStateRecord | undefined>(
     tx.objectStore(STORE_NAME).get(recordKey(romKey, slot)),
   )
   await done
@@ -135,58 +132,11 @@ export async function getSaveState(romKey: string, slot: string): Promise<SaveSt
 
 /** 列出某卡带的全部存档点(按存档时间倒序)。 */
 export async function listSaveStates(romKey: string): Promise<SaveStateRecord[]> {
-  const db = await openDb()
+  const db = await openPlatformLibrary('nes')
   const tx = db.transaction(STORE_NAME, 'readonly')
-  const done = txDone(tx)
+  const done = transactionDone(tx)
   const range = IDBKeyRange.bound(`${romKey}:`, `${romKey}:\uffff`)
-  const all = await requestToPromise<SaveStateRecord[]>(tx.objectStore(STORE_NAME).getAll(range))
+  const all = await requestResult<SaveStateRecord[]>(tx.objectStore(STORE_NAME).getAll(range))
   await done
   return all.filter((r) => r.romKey === romKey).sort((a, b) => b.savedAt - a.savedAt)
-}
-
-function openDb(): Promise<IDBDatabase> {
-  if (dbPromise) return dbPromise
-  dbPromise = new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION)
-    request.onupgradeneeded = () => {
-      const db = request.result
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME, { keyPath: 'key' })
-      }
-    }
-    request.onsuccess = () => {
-      const db = request.result
-      // 连接被外部(如 DevTools 清库、其他标签升级版本)关闭后,缓存的句柄会失效,
-      // 后续事务全部抛 InvalidStateError。丢弃缓存,让下次 openDb 重新打开。
-      db.onclose = () => {
-        if (dbPromise) dbPromise = null
-      }
-      db.onversionchange = () => {
-        db.close()
-        if (dbPromise) dbPromise = null
-      }
-      resolve(db)
-    }
-    request.onerror = () => reject(request.error ?? new Error('无法打开存档库'))
-  })
-  // 打开失败时不要把 rejected promise 永久缓存,否则之后每次存档都复用它而必失败。
-  dbPromise.catch(() => {
-    dbPromise = null
-  })
-  return dbPromise
-}
-
-function requestToPromise<T>(request: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error ?? new Error('IndexedDB 操作失败'))
-  })
-}
-
-function txDone(tx: IDBTransaction): Promise<void> {
-  return new Promise((resolve, reject) => {
-    tx.oncomplete = () => resolve()
-    tx.onabort = () => reject(tx.error ?? new Error('IndexedDB 事务已中止'))
-    tx.onerror = () => reject(tx.error ?? new Error('IndexedDB 事务失败'))
-  })
 }

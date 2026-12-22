@@ -1,3 +1,4 @@
+import './romStorage'
 import { playerEntry, returnToLobby } from '@game-emulator/shell'
 import { defineComponent, h } from 'vue'
 import { invoke } from '@tauri-apps/api/core'

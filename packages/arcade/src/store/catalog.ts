@@ -1,5 +1,5 @@
-import { getCachedCatalog, putCachedCatalog } from './library'
-import { catalogDownloadBase, catalogRequestUrl } from '../../../shared/romUrl'
+import { cacheCatalog, readCatalogCache } from '../../../shared/catalogCache'
+import { catalogDownloadBase, catalogRequestUrl, catalogScreenshotUrl } from '../../../shared/romUrl'
 
 export interface CatalogFile {
   file_name: string
@@ -62,7 +62,7 @@ function parseCatalog(value: unknown, source: string): ArcadeCatalog {
   const games = value.games.map(value => {
     const file = readFile(value) as CatalogGame
     if (typeof file.rom_name !== 'string' || file.file_name !== `${file.rom_name}.zip` || !Array.isArray(file.dependencies)) throw new Error(`游戏目录缺少驱动或依赖信息：${file.file_name}`)
-    return file
+    return { ...file, screenshot_url: catalogScreenshotUrl(file.screenshot_url, base) }
   })
   const dependencies = 'dependency_files' in value ? value.dependency_files : []
   if (!Array.isArray(dependencies)) throw new Error('游戏目录依赖列表无效')
@@ -78,11 +78,8 @@ function parseCatalog(value: unknown, source: string): ArcadeCatalog {
   return catalog
 }
 
-async function readCachedCatalogEntry(url: string): Promise<ArcadeCatalog | undefined> {
-  try {
-    const cached = await getCachedCatalog(url)
-    if (cached) return parseCatalog(cached.catalog, url)
-  } catch { /* A bad cache entry must not block a network refresh. */ }
+function readCachedCatalogEntry(url: string) {
+  return readCatalogCache('arcade', url, value => parseCatalog(value, url))
 }
 
 async function readCachedCatalog(url: string): Promise<ArcadeCatalog | undefined> {
@@ -120,7 +117,7 @@ async function readCatalog(url: string, signal?: AbortSignal, refresh = false): 
     signal?.throwIfAborted()
     // Cache only a fully validated manifest. A failed refresh must not replace
     // the last usable catalog or clear previously imported ROMs and snapshots.
-    try { await putCachedCatalog({ url, catalog }) } catch { /* Use the fresh catalog in memory. */ }
+    await cacheCatalog('arcade', url, catalog, signal)
     signal?.throwIfAborted()
     return { catalog, stale: false }
   } catch (error) {

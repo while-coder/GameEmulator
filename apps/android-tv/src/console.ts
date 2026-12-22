@@ -1,3 +1,4 @@
+import './romStorage'
 import { defineComponent, h } from 'vue'
 import { ConsoleView, mountConsoleApp, registerConsoleRunnerFactory, type ConsoleSystem } from '@game-emulator/console'
 import { NativeConsoleRunner } from '@game-emulator/android-native/console'

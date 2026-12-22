@@ -1,3 +1,4 @@
+import './romStorage'
 import { mountArcadeApp, registerArcadeRunnerFactory } from '@game-emulator/arcade'
 import { isAndroid, isTauri } from '@game-emulator/nes'
 import ArcadeApp from './ArcadeApp.vue'

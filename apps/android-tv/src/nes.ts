@@ -1,3 +1,4 @@
+import './romStorage'
 import { mountPlayerApp, registerNesRunnerFactory } from '@game-emulator/nes'
 import App from './NesApp.vue'
 import './library.css'

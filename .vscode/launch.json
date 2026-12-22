@@ -3,11 +3,17 @@
   "configurations": [
     {
       "name": "Launch Web/Pwa",
-      "type": "pwa-chrome",
+      "type": "node-terminal",
       "request": "launch",
-      "url": "http://localhost:1800",
-      "webRoot": "${workspaceFolder}/apps/pwa",
-      "preLaunchTask": "pwa:dev"
+      "command": "pnpm run debug:pwa",
+      "cwd": "${workspaceFolder}",
+      "serverReadyAction": {
+        "action": "debugWithChrome",
+        "pattern": "Local:\\s+(http://localhost:1800/)",
+        "uriFormat": "%s",
+        "webRoot": "${workspaceFolder}/apps/pwa",
+        "killOnServerStop": true
+      }
     },
     {
       "name": "Launch App · Windows",

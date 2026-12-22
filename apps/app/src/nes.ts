@@ -1,3 +1,4 @@
+import './romStorage'
 import { mountPlayerApp, registerNesRunnerFactory, isAndroid, isTauri } from '@game-emulator/nes'
 import NesApp from './NesApp.vue'
 import { NativeNesRunner } from '@game-emulator/android-native/nes'

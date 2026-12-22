@@ -1,4 +1,6 @@
 mod emulator_views;
+#[cfg(not(target_os = "android"))]
+mod rom_storage;
 #[cfg(target_os = "macos")]
 mod psp_server;
 mod updater;
@@ -14,6 +16,8 @@ pub fn run() {
   builder
     .manage(emulator_views::EmulatorViews::default())
     .invoke_handler(tauri::generate_handler![
+      #[cfg(not(target_os = "android"))]
+      rom_storage::rom_storage_request,
       emulator_views::open_emulator_with_entry,
       emulator_views::close_emulator,
       updater::native_update_permission_status,

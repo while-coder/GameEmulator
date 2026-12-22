@@ -1,5 +1,5 @@
 import { cacheCatalog, readCatalogCache } from '../../../shared/catalogCache'
-import { catalogDownloadBase, catalogRequestUrl } from '../../../shared/romUrl'
+import { catalogDownloadBase, catalogRequestUrl, catalogScreenshotUrl } from '../../../shared/romUrl'
 
 export type RomEntry = {
   name: string
@@ -43,17 +43,15 @@ async function requestCatalog(url: string, signal?: AbortSignal): Promise<unknow
   }
 }
 
-const cacheKey = (url: string) => `nes:${new URL(url).href}`
-
 export function readCachedRomCatalog(url = DEFAULT_CATALOG_URL) {
-  return readCatalogCache(cacheKey(url), value => parseCatalog(value, url))
+  return readCatalogCache('nes', new URL(url).href, value => parseCatalog(value, url))
 }
 
 export async function loadRomCatalog(url = DEFAULT_CATALOG_URL, options: { signal?: AbortSignal; refresh?: boolean } = {}): Promise<RomCatalog> {
   const value = await requestCatalog(catalogRequestUrl(url, options.refresh), options.signal)
   const catalog = parseCatalog(value, url)
   options.signal?.throwIfAborted()
-  await cacheCatalog(cacheKey(url), value, options.signal)
+  await cacheCatalog('nes', new URL(url).href, value, options.signal)
   options.signal?.throwIfAborted()
   return catalog
 }
@@ -68,7 +66,11 @@ function parseCatalog(value: unknown, url: string): RomCatalog {
     if (!game || typeof game.name !== 'string' || !game.name || typeof game.download_url !== 'string' || !game.download_url || typeof game.sha256 !== 'string' || !game.sha256 || typeof game.file_size !== 'number') {
       throw new Error('ROM 目录缺少必要字段')
     }
-    return { ...game, download_url: new URL(game.download_url, downloadBase).href }
+    return {
+      ...game,
+      download_url: new URL(game.download_url, downloadBase).href,
+      screenshot_url: catalogScreenshotUrl(game.screenshot_url, downloadBase),
+    }
   })
   // 远程目录可能存在 sha256 相同的重复条目(同一 ROM 内容多次收录)。
   // sha256 同时是 romKey / 缓存键,重复会导致 v-for key 冲突且无法区分,

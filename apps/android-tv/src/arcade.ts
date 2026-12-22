@@ -1,3 +1,4 @@
+import './romStorage'
 import { mountArcadeApp, registerArcadeRunnerFactory } from '@game-emulator/arcade'
 import App from './ArcadeApp.vue'
 import './library.css'

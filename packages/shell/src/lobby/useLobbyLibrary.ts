@@ -2,7 +2,7 @@ import { computed, onBeforeUnmount, readonly, ref, shallowRef } from 'vue'
 import { findCachedCatalogGame, findCatalogGame, loadCatalogs, readCachedArcadeCatalogs, type CatalogGame } from '../../../arcade/src/store/catalog'
 import { prepareCatalogGame } from '../../../arcade/src/store/dependencies'
 import { listArchiveSummaries, removeArchive } from '../../../arcade/src/store/library'
-import { acquireGame, hasGameFile, importGame, loadCatalog, readCachedConsoleCatalog, listGames, removeGame, type Game } from '../../../console/src/store'
+import { acquireGame, importGame, loadCatalog, readCachedConsoleCatalog, listGames, removeGame, type Game } from '../../../console/src/store'
 import { systems, type ConsoleSystem } from '../../../console/src/systems'
 import { loadRomCatalog, readCachedRomCatalog, romKey, type RomEntry } from '../../../nes/src/store/romCatalog'
 import { deleteCachedRom, listCachedRomSummaries } from '../../../nes/src/store/romLibrary'
@@ -25,6 +25,7 @@ export type LobbyGame = {
   system: GameSystem
   key: string
   name: string
+  screenshot?: string
   badge: string
   terms: Array<string | undefined>
   local: boolean
@@ -45,6 +46,7 @@ export type LobbyDownloadProgress = { received: number; total: number | null; la
 
 type Metadata = {
   name?: string
+  screenshot_url?: string
   genre?: string
   publisher?: string
   tags?: string[]
@@ -136,6 +138,7 @@ function useSystemLibrary<T extends Metadata>(platform: typeof platforms[number]
         key,
         system,
         name: options.title(game),
+        screenshot: game.screenshot_url,
         badge: platform.badge,
         terms: [options.title(game), platform.label, platform.badge, game.genre, game.publisher, ...(game.tags ?? []), ...(options.extraTerms?.(game) ?? [])],
         local: available,
@@ -174,8 +177,8 @@ function useConsoleLibrary(system: ConsoleSystem, platform: typeof platforms[num
     readOnlineCache: source ? () => readCachedConsoleCatalog(system, source) : undefined,
     loadLocal: async () => {
       const saved = await listGames(system)
-      const availableFiles = system === 'psp' ? new Set(saved.filter(hasGameFile).map(game => game.hash)) : undefined
-      return { games: saved.map(({ file: _, files: __, ...game }) => game), availableFiles }
+      const availableFiles = system === 'psp' ? new Set(saved.filter(game => game.fileAvailable).map(game => game.hash)) : undefined
+      return { games: saved.map(({ fileAvailable: _, ...game }) => game), availableFiles }
     },
     download: async (game, signal, report) => {
       await acquireGame(system, game, signal, (received, total) => report({ received, total }))

@@ -10,7 +10,7 @@ import { useLibraryOperation } from '../../player-ui/useLibraryOperation'
 import { usePlaySession } from '../../player-ui/usePlayHistory'
 import type { PlayerEntry } from '../../player-ui/playerEntry'
 import { nextSaveLabel, type SaveKind } from '../../shared/saveSlots'
-import { putGamePreview } from '../../console/src/store'
+import { canSaveGamePreview, putGamePreview } from '../../console/src/store'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import fbaLicense from './assets/cores/FBA-LICENSE.txt?raw'
 import fbneoLicense from './assets/cores/FBNEO-LICENSE.txt?raw'
@@ -25,7 +25,7 @@ import { findCachedCatalogGame, findCatalogGame } from './store/catalog'
 import { createArcadeRunner, type ArcadeRunnerApi } from './emulator/runner'
 import { ACTIONS, bindKey, defaultKeymap, keyLabel, settings, type Action, type TouchLayout } from './emulator/settings'
 import { arcadeWasmSaveBuild } from '../../shared/saveBuilds'
-import { bundleKey, getSnapshot, listArchives, listSnapshots, putSnapshot, createSnapshot, renameSnapshot, saveKindOf, snapshotBundleKey, removeSnapshot, type Archive, type Snapshot } from './store/library'
+import { bundleKey, getSnapshot, listArchiveSummaries, listSnapshots, putSnapshot, createSnapshot, renameSnapshot, saveKindOf, snapshotBundleKey, removeSnapshot, type Archive, type Snapshot } from './store/library'
 import { prepareCatalogGame, type DependencyProgress } from './store/dependencies'
 import { useArcadeInput } from './composables/useArcadeInput'
 import { useFullscreen } from './composables/useFullscreen'
@@ -65,7 +65,7 @@ function closeMenu(){
   if(playbackFailed.value)void leave()
   else menuOpen.value=false
 }
-const archives=ref<Archive[]>([]),snapshots=ref<Snapshot[]>([])
+const archives=ref<Omit<Archive, 'file'>[]>([]),snapshots=ref<Snapshot[]>([])
 const currentGameName=computed(()=>current.value?(current.value.displayName||current.value.name.replace(/\.zip$/i,'')):'')
 const snapshotGameName=(snapshot:Snapshot)=>archives.value.find(game=>game.hash.toLowerCase()===snapshot.gameHash.toLowerCase())?.displayName||snapshot.gameName.replace(/\.zip$/i,'')
 const snapshotName=(snapshot:Snapshot)=>snapshot.label?.trim()||snapshotGameName(snapshot)
@@ -93,7 +93,7 @@ async function task(action:()=>Promise<void>){
   try{await action();retryAction.value=null}catch(err){if(!downloads.signal.aborted){error.value=err instanceof Error?err.message:String(err);retryAction.value=action;menuOpen.value=true;pauseOpen.value=false}}
   finally{busy.value=false;progress.value=null}
 }
-async function refresh(){[archives.value,snapshots.value]=await Promise.all([listArchives(),listSnapshots()])}
+async function refresh(){[archives.value,snapshots.value]=await Promise.all([listArchiveSummaries(),listSnapshots()])}
 function checkSnapshot(snapshot: Snapshot, game: Archive, dependencies: Archive[]) {
   if (snapshot.coreBuild !== coreBuild(game.hash)) throw new Error('此存档不属于当前街机核心版本，原存档已保留')
   if (snapshotBundleKey(snapshot) !== currentBundle(game, dependencies)) {
@@ -356,7 +356,7 @@ const PAD_LABELS:Record<number,string>={0:'A / ×',1:'B / ○',2:'X / □',3:'Y 
     </main>
     <PlayerSaveList v-if="savesOpen" ref="savePanel" :game-name="currentGameName" :load="loadSaves" :create="loaded ? newSave : undefined" @close="savesOpen = false" />
     <SModal v-if="!savesOpen" v-model:show="pauseOpen" class="player-pause-modal" :title="currentGameName || '游戏已暂停'" subtitle="游戏已暂停" width="400px" :closable="false" :mask-closable="!busy && !leaving" :close-on-esc="false">
-      <PauseMenu ref="pauseMenu" :busy="busy || leaving" :message="message" @resume="resumeGame" @save="task(newSave)" @load="savesOpen = true" @cover="setGameCover" @settings="showSettings()" @exit="leave" />
+      <PauseMenu ref="pauseMenu" :busy="busy || leaving" :message="message" @resume="resumeGame" @save="task(newSave)" @load="savesOpen = true" :cover="canSaveGamePreview()" @cover="setGameCover" @settings="showSettings()" @exit="leave" />
     </SModal>
     <button v-if="loaded && !layoutEditing" class="play-menu-button" @click="openMenu">暂停 · Esc / 返回</button>
     <div v-if="message" class="arcade-toast" role="status">{{message}}</div>

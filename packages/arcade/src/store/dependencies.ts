@@ -1,5 +1,5 @@
 import { dependencyPlan, downloadUrl, type ArcadeCatalog, type CatalogFile, type CatalogGame } from './catalog'
-import { hashBlob, importArchive, listArchives, putArchive, validateZip, type Archive } from './library'
+import { getArchive, hashBlob, importArchive, listArchiveSummaries, putArchive, validateZip, type Archive } from './library'
 
 export interface DependencyProgress {
   name: string
@@ -11,15 +11,17 @@ interface ResolveOptions {
   onProgress?: (progress: DependencyProgress) => void
 }
 
-async function verifiedCachedArchive(cached: Archive[], entry: CatalogFile): Promise<Archive | null> {
-  const local = cached.find(file => file.hash === entry.sha256.toLowerCase() && file.size === entry.file_size)
-  if (!local) return null
+async function verifiedCachedArchive(cached: Omit<Archive, 'file'>[], entry: CatalogFile): Promise<Archive | null> {
+  const summary = cached.find(file => file.hash === entry.sha256.toLowerCase() && file.size === entry.file_size)
+  if (!summary) return null
   try {
+    const local = await getArchive(summary.id)
+    if (!local) return null
     // Detach legacy IndexedDB Blobs before rewriting the record or passing it
     // to Nostalgist, which reads the bytes again during core preparation.
     const file = new Blob([await local.file.arrayBuffer()], { type: 'application/zip' })
     if (file.size !== entry.file_size || await hashBlob(file) !== entry.sha256.toLowerCase()) return null
-    return { ...local, name: entry.file_name, file }
+    return { ...local, name: entry.file_name, displayName: summary.displayName, file }
   } catch (error) {
     if (error instanceof DOMException && ['NotFoundError', 'NotReadableError'].includes(error.name)) return null
     throw error
@@ -64,7 +66,7 @@ async function downloadArchive(entry: CatalogFile, options: ResolveOptions, kind
     await validateZip(file)
     if (await hashBlob(file) !== entry.sha256.toLowerCase()) throw new Error('SHA-256 校验失败')
     options.signal?.throwIfAborted()
-    const archive = await importArchive(file, kind)
+    const archive = await importArchive(file, kind, options.signal)
     report(received)
     return archive
   } catch (error) {
@@ -82,7 +84,7 @@ async function downloadArchive(entry: CatalogFile, options: ResolveOptions, kind
 export async function prepareCatalogGame(entry: CatalogGame, catalog: ArcadeCatalog, options: ResolveOptions = {}): Promise<{ game: Archive; dependencies: Archive[] }> {
   options.signal?.throwIfAborted()
   const plan = dependencyPlan(entry, catalog)
-  const cached = await listArchives()
+  const cached = await listArchiveSummaries()
   const localGame = await verifiedCachedArchive(cached, entry)
   options.signal?.throwIfAborted()
   const game = localGame
@@ -100,7 +102,7 @@ export async function prepareCatalogGame(entry: CatalogGame, catalog: ArcadeCata
   }
   options.signal?.throwIfAborted()
   const resolved = { ...game, displayName: entry.name?.trim() || entry.name_en?.trim() || game.displayName, dependencies: dependencies.map(file => file.name) }
-  await putArchive(resolved)
+  await putArchive(resolved, options.signal)
   options.signal?.throwIfAborted()
   return { game: resolved, dependencies }
 }

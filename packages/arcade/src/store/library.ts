@@ -1,10 +1,11 @@
+import { createFileLibrary } from '../../../shared/romStorage'
 import type { ArcadeCatalog } from './catalog'
+import { openPlatformLibrary, requestResult, transactionDone as done, type LibraryStore } from '../../../shared/platformLibrary'
 import { newSaveSlot, saveKindOf, type SaveKind } from '../../../shared/saveSlots'
 import { wasmSaveBuilds } from '../../../shared/saveBuilds'
 export { saveKindOf } from '../../../shared/saveSlots'
 
 export const CORE_BUILD = wasmSaveBuilds.arcade
-interface CachedCatalog { url: string; catalog: ArcadeCatalog }
 export type ArchiveKind = 'game' | 'support'
 export interface Archive {
   id: string
@@ -33,85 +34,53 @@ export interface Snapshot {
   preview?: Blob
   savedAt: number
 }
-let connection: Promise<IDBDatabase> | null = null
-function db(): Promise<IDBDatabase> {
-  if(connection)return connection
-  connection=new Promise((resolve,reject)=>{
-    const request=indexedDB.open('arcade-library',2)
-    request.onupgradeneeded=()=>{
-      const d=request.result
-      if(!d.objectStoreNames.contains('archives'))d.createObjectStore('archives',{keyPath:'id'})
-      if(!d.objectStoreNames.contains('saves'))d.createObjectStore('saves',{keyPath:'key'})
-      if(!d.objectStoreNames.contains('catalogs'))d.createObjectStore('catalogs',{keyPath:'url'})
-    }
-    request.onsuccess=()=>{
-      const d=request.result
-      d.onversionchange=()=>{d.close();connection=null}
-      d.onclose=()=>{connection=null}
-      resolve(d)
-    }
-    request.onerror=()=>reject(request.error??new Error('无法打开街机游戏库'))
-  })
-  connection.catch(()=>{connection=null})
-  return connection
+const db = () => openPlatformLibrary('arcade')
+
+async function read<T>(store: LibraryStore, key?: string): Promise<T> {
+  const database = await db()
+  const records = database.transaction(store).objectStore(store)
+  return requestResult<T>(key === undefined ? records.getAll() : records.get(key))
 }
-function done(tx: IDBTransaction): Promise<void> {
-  return new Promise((resolve,reject)=>{tx.oncomplete=()=>resolve();tx.onerror=tx.onabort=()=>reject(tx.error??new Error('保存街机数据失败'))})
-}
-async function read<T>(store: string, key?: string): Promise<T> {
-  const d=await db(), tx=d.transaction(store,'readonly'), completion=done(tx)
-  const request=key===undefined?tx.objectStore(store).getAll():tx.objectStore(store).get(key)
-  const result=await new Promise<T>((resolve,reject)=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)})
-  await completion
-  return result
-}
-async function write(store: string, value: StoredArchive | Snapshot | CachedCatalog | string, remove=false) {
+async function write(store: LibraryStore, value: StoredArchive | Snapshot | string, remove=false) {
   const d=await db(),tx=d.transaction(store,'readwrite'), completion=done(tx)
   if(remove)tx.objectStore(store).delete(value as string)
   else tx.objectStore(store).put(value)
   await completion
 }
-export async function listArchives(): Promise<Archive[]> {
-  const [archives,names]=await Promise.all([
-    read<StoredArchive[]>('archives'),
-    archiveNames(),
-  ])
-  return archives.map(archive=>({
-    ...archive,
-    displayName:names.get(archive.hash.toLowerCase())||archive.displayName,
-    file: archive.file instanceof Blob ? archive.file : new Blob([archive.file], {type:'application/zip'}),
-  }))
-}
-
 async function archiveNames() {
-  const catalogs=await read<CachedCatalog[]>('catalogs')
+  const catalogs=await read<ArcadeCatalog[]>('catalog')
   // Older downloads only stored the ZIP name. Recover their display names
   // from local catalogs without waiting for a network refresh.
-  return new Map(catalogs.flatMap(({catalog})=>catalog.games.flatMap(game=>{
+  return new Map(catalogs.flatMap(catalog=>catalog.games.flatMap(game=>{
     const name=game.name?.trim()||game.name_en?.trim()
     return name?[[game.sha256.toLowerCase(),name] as const]:[]
   })))
 }
 
 export async function listArchiveSummaries(): Promise<Omit<Archive, 'file'>[]> {
-  const [database, names] = await Promise.all([db(), archiveNames()])
-  const tx = database.transaction('archives', 'readonly')
+  const [summaries, names] = await Promise.all([archives.list(), archiveNames()])
+  return summaries.map(summary => ({ ...summary, displayName: names.get(summary.hash.toLowerCase()) || summary.displayName }))
+}
+
+async function listWebArchives(): Promise<Omit<Archive, 'file'>[]> {
+  const database = await db()
+  const tx = database.transaction('roms', 'readonly')
   const completion = done(tx)
   const summaries: Omit<Archive, 'file'>[] = []
-  const request = tx.objectStore('archives').openCursor()
+  const request = tx.objectStore('roms').openCursor()
   // Read one archive at a time so the lobby never holds a library of ZIP data in memory.
   request.onsuccess = () => {
     const cursor = request.result
     if (!cursor) return
     const { file: _, ...summary } = cursor.value as StoredArchive
-    summaries.push({ ...summary, displayName: names.get(summary.hash.toLowerCase()) || summary.displayName })
+    summaries.push(summary)
     cursor.continue()
   }
   await completion
   return summaries
 }
 export async function listSnapshots(): Promise<Snapshot[]> {
-  const snapshots = await read<Snapshot[]>('saves')
+  const snapshots = await read<Snapshot[]>('saver')
   const quickGroups = new Set<string>()
   return snapshots.sort((a,b)=>b.savedAt-a.savedAt).filter(snapshot=>{
     if(saveKindOf(snapshot)==='normal')return true
@@ -130,18 +99,18 @@ export async function createSnapshot(snapshot: Snapshot, label: string): Promise
   return record
 }
 export async function renameSnapshot(key: string, label: string): Promise<void> {
-  const d=await db(),tx=d.transaction('saves','readwrite'),completion=done(tx)
-  const store=tx.objectStore('saves'),request=store.getAll()
+  const d=await db(),tx=d.transaction('saver','readwrite'),completion=done(tx)
+  const store=tx.objectStore('saver'),request=store.getAll()
   request.onsuccess=()=>{
     const selected=(request.result as Snapshot[]).find(snapshot=>snapshot.key===key)
     if(selected)store.put({...selected,label})
   }
   await completion
 }
-export const removeArchive=(id:string)=>write('archives',id,true)
+export const removeArchive = (id: string) => archives.remove(id)
 export async function removeSnapshot(key: string): Promise<void> {
-  const d=await db(),tx=d.transaction('saves','readwrite'),completion=done(tx)
-  const store=tx.objectStore('saves'),request=store.getAll()
+  const d=await db(),tx=d.transaction('saver','readwrite'),completion=done(tx)
+  const store=tx.objectStore('saver'),request=store.getAll()
   request.onsuccess=()=>{
     const snapshots=request.result as Snapshot[]
     const selected=snapshots.find(snapshot=>snapshot.key===key)
@@ -151,15 +120,34 @@ export async function removeSnapshot(key: string): Promise<void> {
   }
   await completion
 }
-export async function putArchive(archive:Archive): Promise<void> {
+async function putWebArchive(archive: Archive): Promise<void> {
   // Read before opening the transaction; awaiting Blob IO inside it can let
   // IndexedDB auto-commit before put() runs.
   const file=await archive.file.arrayBuffer()
-  await write('archives',{...archive,file})
+  await write('roms',{...archive,file})
 }
+const archives = createFileLibrary('arcade', {
+  list: listWebArchives,
+  async get(key) {
+    const archive = await read<StoredArchive | undefined>('roms', key)
+    if (!archive) return undefined
+    return { ...archive, file: archive.file instanceof Blob ? archive.file : new Blob([archive.file], { type: 'application/zip' }) }
+  },
+  put: putWebArchive,
+  remove: id => write('roms', id, true),
+}, {
+  key: archive => archive.id,
+  split: ({ file, ...metadata }) => ({ metadata, files: [file] }),
+  join: (metadata, [file]) => ({ ...metadata, file }),
+  summary: metadata => metadata,
+})
+
+export const getArchive = archives.get
+export const putArchive = (archive: Archive, signal?: AbortSignal) => archives.put(archive, signal)
+
 export async function putSnapshot(snapshot: Snapshot): Promise<void> {
-  const d=await db(),tx=d.transaction('saves','readwrite'),completion=done(tx)
-  const store=tx.objectStore('saves')
+  const d=await db(),tx=d.transaction('saver','readwrite'),completion=done(tx)
+  const store=tx.objectStore('saver')
   const request=store.getAll()
   request.onsuccess=()=>{
     for(const previous of request.result as Snapshot[]) {
@@ -169,9 +157,7 @@ export async function putSnapshot(snapshot: Snapshot): Promise<void> {
   }
   await completion
 }
-export const getSnapshot=(key:string)=>read<Snapshot|undefined>('saves',key)
-export const getCachedCatalog=(url:string)=>read<CachedCatalog|undefined>('catalogs',url)
-export const putCachedCatalog=(value:CachedCatalog)=>write('catalogs',value)
+export const getSnapshot=(key:string)=>read<Snapshot|undefined>('saver',key)
 export async function hashBlob(file: Blob): Promise<string> {
   if(!crypto.subtle)throw new Error('当前环境不支持文件校验')
   const hash=await crypto.subtle.digest('SHA-256',await file.arrayBuffer())
@@ -187,13 +173,13 @@ export async function validateZip(file: File): Promise<void> {
   const centralEnd=tail.getUint32(end+16,true)+tail.getUint32(end+12,true)
   if(centralEnd>file.size-tail.byteLength+end)throw new Error(`${file.name}：ZIP 文件已损坏`)
 }
-export async function importArchive(file: File, kind: ArchiveKind): Promise<Archive> {
+export async function importArchive(file: File, kind: ArchiveKind, signal?: AbortSignal): Promise<Archive> {
   await validateZip(file)
   const name=file.name.toLowerCase(),id=`${kind}:${name}`
-  const old=await read<Archive|undefined>('archives',id)
+  const old=await archives.get(id)
   const hash=await hashBlob(file)
   const archive:Archive={id,name,kind,file,size:file.size,hash,displayName:old?.hash===hash?old.displayName:undefined,importedAt:Date.now(),dependencies:old?.dependencies??[]}
-  await putArchive(archive)
+  await putArchive(archive, signal)
   return archive
 }
 export function bundleKey(game: Pick<Archive, 'hash'>, dependencies: Pick<Archive, 'name' | 'hash'>[], coreBuild: string = CORE_BUILD): string {

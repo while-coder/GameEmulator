@@ -21,7 +21,7 @@ import { enabledCheatCodes, readCheats, type CheatSystem } from '../../shared/ch
 import type { TouchControlLayout } from '../../player-ui/touchLayout'
 import { readTouchControl } from '../../player-ui/touchLayout'
 import { KEYMAP_VERSION, loadKeymap } from '../../player-ui/keyboard'
-import { acquireGame, getGame, getState, hasGameFile, importGame, importPs1Games, listGames, listStates, loadCatalog, readCachedConsoleCatalog, putGamePreview, putState, removeState, renameState, type Game, type SavedGame, type Snapshot } from './store'
+import { acquireGame, getGame, getState, hasGameFile, importGame, importPs1Games, listGames, listStates, loadCatalog, readCachedConsoleCatalog, canSaveGamePreview, putGamePreview, putState, removeState, renameState, type Game, type SavedGame, type Snapshot } from './store'
 import { createConsoleRunner, type ConsoleRunner } from './runner'
 import { gameAspect, defaultKeymap, previousKeymap, isStickKey, keyboardActions, PADMAP, PSP_KEYMAP_VERSION, systems, type ConsoleSystem, type Action, type KeyboardAction, type StickKey, type ConsoleSettings as Settings } from './systems'
 import TouchControls from './TouchControls.vue'
@@ -54,20 +54,14 @@ function applyCheats(codes: readonly string[]) {
 }
 const error = ref(''), message = ref('')
 const busyAction = ref(false), editingLayout = ref(false), layoutDraft = ref<Layout>()
-const catalog = ref<Game[]>([]), downloaded = ref<Game[]>([])
+const downloaded = ref<Game[]>([])
 const { operation, cancelling, cancelOperation, runOperation } = useLibraryOperation()
 const progress = ref<{ received: number; total: number } | null>(null)
 const collection = useGameCollection<Game>(system)
-const catalogKey = `console:${system}:catalog`, settingsKey = `console:${system}:settings`
+const settingsKey = `console:${system}:settings`
 type Layout = Record<'portrait' | 'landscape', Partial<Record<string, TouchControlLayout>>>
 const settings = reactive<Settings>({ muted: false, smoothing: false, aspect: 'auto', touch: 'auto', keymaps: [defaultKeymap(0, system), defaultKeymap(1, system)], touchLayout: { portrait: {}, landscape: {} } })
 try {
-  const legacySourceKey = `console:${system}:source`
-  const legacySource = localStorage.getItem(legacySourceKey)
-  if (legacySource && legacySource !== config.catalogUrl) localStorage.removeItem(catalogKey)
-  localStorage.removeItem(legacySourceKey)
-  const cached: unknown = JSON.parse(localStorage.getItem(catalogKey) ?? '[]')
-  if (Array.isArray(cached)) catalog.value = cached.filter(game => game && typeof game.hash === 'string' && typeof game.name === 'string')
   const saved = JSON.parse(localStorage.getItem(settingsKey) ?? 'null')
   if (saved) {
     settings.muted = saved.muted === true; settings.smoothing = saved.smoothing === true
@@ -90,14 +84,14 @@ const playing = computed(() => !!current.value && !paused.value && !settingsOpen
 usePlaySession(system, computed(() => current.value?.hash ?? null), playing)
 const aspect = computed(() => settings.aspect === 'auto' ? (current.value ? gameAspect(system, current.value.fileName) : config.aspect) : Number(settings.aspect.split(':')[0]) / Number(settings.aspect.split(':')[1]))
 const touchVisible = computed(() => settings.touch === 'always' || settings.touch === 'auto' && !document.documentElement.classList.contains('android-tv') && matchMedia('(pointer: coarse)').matches)
-const known = computed(() => [...new Map([...collection.games.value, ...downloaded.value, ...catalog.value].map(game => [game.hash, game])).values()])
+const known = computed(() => [...new Map([...collection.games.value, ...downloaded.value].map(game => [game.hash, game])).values()])
 const states = ref<Snapshot[]>([])
 const pauseOpen = computed({ get: () => !!current.value && paused.value && !settingsOpen.value && !savesOpen.value && !cheatsOpen.value && !editingLayout.value, set: value => { if (!value && !busy.value) paused.value = false } })
 let messageTimer: ReturnType<typeof setTimeout> | undefined, batteryTimer: ReturnType<typeof setInterval> | undefined
 let disposed = false, raf = 0
 function notify(text: string) { message.value = text; clearTimeout(messageTimer); messageTimer = setTimeout(() => { message.value = '' }, 3500) }
 async function guard(action: () => Promise<void>) { try { error.value = ''; await action() } catch (reason) { error.value = reason instanceof Error ? reason.message : String(reason) } }
-async function syncDownloads() { downloaded.value = (await listGames(system)).map(({ file: _, files: __, ...game }) => game) }
+async function syncDownloads() { downloaded.value = (await listGames(system)).map(({ fileAvailable: _, ...game }) => game) }
 async function importFiles(event: Event) {
   const input = event.target as HTMLInputElement, files = Array.from(input.files ?? []); input.value = ''
   if (!files.length || busy.value) return
@@ -393,7 +387,7 @@ onBeforeUnmount(() => {
     </section>
     <PlayerSaveList v-if="savesOpen" ref="savePanel" :game-name="current?.name" :load="loadSaves" :create="current ? createFromList : undefined" @close="savesOpen = false" />
     <PlayerCheats v-if="cheatsOpen && current && currentCheatSystem" ref="cheatPanel" :game-name="current.name" :rom="current.hash" :system="currentCheatSystem" :apply="applyCheats" @close="cheatsOpen = false" />
-    <SModal v-model:show="pauseOpen" class="player-pause-modal" :title="current?.name || '游戏已暂停'" subtitle="游戏已暂停" width="400px" :closable="false" :mask-closable="!busy" :close-on-esc="false"><div ref="pausePanel" class="console-pause-overlay"><PauseMenu :busy="busy" :message="error || message" :cheats="!!currentCheatSystem" @resume="paused = false" @save="save()" @load="savesOpen = true" @cover="setGameCover" @cheats="cheatsOpen = true" @settings="showSettings()" @exit="leave" /></div></SModal>
+    <SModal v-model:show="pauseOpen" class="player-pause-modal" :title="current?.name || '游戏已暂停'" subtitle="游戏已暂停" width="400px" :closable="false" :mask-closable="!busy" :close-on-esc="false"><div ref="pausePanel" class="console-pause-overlay"><PauseMenu :busy="busy" :message="error || message" :cheats="!!currentCheatSystem" @resume="paused = false" @save="save()" @load="savesOpen = true" :cover="canSaveGamePreview()" @cover="setGameCover" @cheats="cheatsOpen = true" @settings="showSettings()" @exit="leave" /></div></SModal>
     <div v-if="current && (error || message) && !settingsOpen && !pauseOpen" class="console-notice" :role="error ? 'alert' : 'status'"><span>{{ error || message }}</span><SButton v-if="error" aria-label="关闭提示" @click="error = ''">×</SButton></div>
     <LibraryLoading v-if="operation" :name="operation.name" :action="operation.action" :progress="progress" :cancelling="cancelling" @cancel="cancelOperation" />
     <ConsoleSettings ref="settingsPanel" v-model:show="settingsOpen" v-model:tab="settingsTab" :system="system" :settings="settings"

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 
-const props = defineProps<{ name: string; loadLocalScreenshot: () => Promise<Blob | undefined> }>()
+const props = defineProps<{ name: string; screenshot?: string; loadLocalScreenshot: () => Promise<Blob | undefined> }>()
 const loaded = ref(false)
 const failed = ref(false)
 const preview = ref<HTMLElement>()
@@ -23,7 +23,7 @@ onMounted(() => {
 })
 onUnmounted(() => observer?.disconnect())
 
-watch([nearViewport, () => props.loadLocalScreenshot], async ([visible, loadLocal], _, onCleanup) => {
+watch([nearViewport, () => props.loadLocalScreenshot, () => props.screenshot], async ([visible, loadLocal, screenshot], _, onCleanup) => {
   loaded.value = false
   failed.value = false
   imageSource.value = ''
@@ -36,10 +36,19 @@ watch([nearViewport, () => props.loadLocalScreenshot], async ([visible, loadLoca
     if (objectUrl) URL.revokeObjectURL(objectUrl)
   })
   const image = await loadLocal().catch(() => undefined)
-  if (cancelled || !image?.size) return
-  objectUrl = URL.createObjectURL(image)
-  imageSource.value = objectUrl
+  if (cancelled) return
+  if (image?.size) objectUrl = URL.createObjectURL(image)
+  imageSource.value = objectUrl ?? screenshot ?? ''
 })
+
+function imageFailed() {
+  if (props.screenshot && imageSource.value !== props.screenshot) {
+    loaded.value = false
+    imageSource.value = props.screenshot
+    return
+  }
+  failed.value = true
+}
 </script>
 
 <template>
@@ -48,7 +57,7 @@ watch([nearViewport, () => props.loadLocalScreenshot], async ([visible, loadLoca
       <svg viewBox="0 0 80 52" fill="none"><path d="M24 10h32c6 0 10 5 12 12l5 17c2 8-6 12-11 6l-8-8H26l-8 8C13 51 5 47 7 39l5-17c2-7 6-12 12-12Z" stroke="currentColor" stroke-width="3"/><path d="M24 19v15m-7-7h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="53" cy="23" r="3" fill="currentColor"/><circle cx="61" cy="30" r="3" fill="currentColor"/></svg>
       <span>{{ imageSource && !failed ? '正在加载预览' : '暂无截图' }}</span>
     </div>
-    <img v-if="imageSource && !failed" :key="imageSource" :src="imageSource" :alt="`${name} 游戏截图`" :class="{ loaded }" decoding="async" @load="loaded = true" @error="failed = true" />
+    <img v-if="imageSource && !failed" :key="imageSource" :src="imageSource" :alt="`${name} 游戏截图`" :class="{ loaded }" decoding="async" referrerpolicy="no-referrer" @load="loaded = true" @error="imageFailed" />
   </div>
 </template>
 
