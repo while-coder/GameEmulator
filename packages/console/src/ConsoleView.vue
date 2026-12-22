@@ -12,6 +12,7 @@ import PauseMenu from '../../player-ui/PauseMenu.vue'
 import PlayerCheats from '../../player-ui/PlayerCheats.vue'
 import { useLibraryOperation } from '../../player-ui/useLibraryOperation'
 import { useGameCollection } from '../../player-ui/useGameCollection'
+import { waitForProfile } from '../../player-ui/useProfile'
 import { usePlaySession } from '../../player-ui/usePlayHistory'
 import { useRemoteNav } from '../../player-ui/useRemoteNav'
 import type { PlayerEntry } from '../../player-ui/playerEntry'
@@ -81,7 +82,7 @@ try {
 watch(settings, value => { try { localStorage.setItem(settingsKey, JSON.stringify({ ...value, keymapVersion })) } catch { error.value = '设置无法保存，请检查设备存储空间' } }, { deep: true })
 const busy = computed(() => !!operation.value || busyAction.value || leaving.value)
 const playing = computed(() => !!current.value && !paused.value && !settingsOpen.value && !savesOpen.value && !cheatsOpen.value && !editingLayout.value && !busy.value && visible.value)
-usePlaySession(system, computed(() => current.value?.hash ?? null), playing)
+const flushPlayHistory = usePlaySession(system, computed(() => current.value?.hash ?? null), playing)
 const aspect = computed(() => settings.aspect === 'auto' ? (current.value ? gameAspect(system, current.value.fileName) : config.aspect) : Number(settings.aspect.split(':')[0]) / Number(settings.aspect.split(':')[1]))
 const touchVisible = computed(() => settings.touch === 'always' || settings.touch === 'auto' && !document.documentElement.classList.contains('android-tv') && matchMedia('(pointer: coarse)').matches)
 const known = computed(() => [...new Map([...collection.games.value, ...downloaded.value].map(game => [game.hash, game])).values()])
@@ -100,10 +101,13 @@ async function importFiles(event: Event) {
     let count = files.length
     if (system === 'ps1') {
       const games = await importPs1Games(files)
-      for (const game of games) collection.remember(game.hash, game)
+      await Promise.all(games.map(game => collection.remember(game.hash, game)))
       count = games.length
     } else {
-      for (const file of files) { const game = await importGame(system, file); collection.remember(game.hash, game) }
+      for (const file of files) {
+        const game = await importGame(system, file)
+        await collection.remember(game.hash, game)
+      }
     }
     await syncDownloads(); notify(`已导入 ${count} 个游戏`)
   })
@@ -111,6 +115,7 @@ async function importFiles(event: Event) {
 }
 function playByKey(key: string, name: string, saveKey?: string) {
   return launch({ hash: key, name, fileName: '', file_size: 0 }, async signal => {
+    await waitForProfile()
     const knownGame = known.value.find(game => game.hash === key)
     if (knownGame?.download_url) return knownGame
     const cachedGame = await getGame(system, key)
@@ -147,7 +152,8 @@ async function launch(entry: Game, resolve?: (signal: AbortSignal) => Promise<Ga
       } else {
         saved = await acquireGame(system, resolved, signal, (received, total) => { progress.value = { received, total } })
       }
-      collection.remember(game.hash, game); await syncDownloads(); signal.throwIfAborted()
+      await collection.remember(game.hash, game)
+      await syncDownloads(); signal.throwIfAborted()
       await runner.value?.dispose(); current.value = null
       const next = await createConsoleRunner(canvas.value!, system); runner.value = next
       next.onError = reason => { paused.value = true; error.value = reason.message }
@@ -294,6 +300,7 @@ async function leave() {
     paused.value = false
     settingsOpen.value = false
     await fullscreen.exit()
+    await flushPlayHistory()
     await props.onLeave()
   })
   leaving.value = false

@@ -35,9 +35,9 @@ export type LobbyGame = {
   favorite: boolean
   inMyGames: boolean
   lastPlayedAt: number
-  removeRecord: () => void
-  remember: () => void
-  toggleFavorite: () => void
+  removeRecord: () => Promise<void>
+  remember: () => Promise<void>
+  toggleFavorite: () => Promise<void>
   download?: (signal: AbortSignal, report: (progress: LobbyDownloadProgress) => void) => Promise<void>
   removeCache?: () => Promise<void>
 }
@@ -68,7 +68,7 @@ function useSystemLibrary<T extends Metadata>(platform: typeof platforms[number]
 }) {
   const system = platform.value
   const collection = useGameCollection<T>(system)
-  const { history, reload, remove } = usePlayHistory(system)
+  const { history, remove } = usePlayHistory(system)
   const local = shallowRef<LocalGames<T>>({ games: [] })
   const online = shallowRef<T[]>([])
   const loading = ref(false)
@@ -80,8 +80,6 @@ function useSystemLibrary<T extends Metadata>(platform: typeof platforms[number]
 
   async function refreshLocal() {
     localLoading.value = true
-    collection.reload()
-    reload()
     try {
       const games = await options.loadLocal()
       if (!disposed) {
@@ -152,12 +150,12 @@ function useSystemLibrary<T extends Metadata>(platform: typeof platforms[number]
         remember: () => collection.remember(key, game),
         toggleFavorite: () => collection.toggleFavorite(key, game),
         download: game.download_url && !localGame ? async (signal, report) => {
-          collection.remember(key, game)
+          await collection.remember(key, game)
           try { await options.download(game, signal, report) }
           finally { await refreshLocal() }
         } : undefined,
         removeCache: localGame && available ? async () => {
-          if (system === 'psp') collection.remember(key, localGame)
+          if (system === 'psp') await collection.remember(key, localGame)
           await options.removeCache(localGame)
           await refreshLocal()
         } : undefined,
@@ -248,7 +246,7 @@ export function useLobbyLibrary() {
   const games = computed(() => sources.flatMap(source => source.games.value))
   async function importPsp(file: File) {
     const game = await importGame('psp', file)
-    psp.remember(game.hash, game)
+    await psp.remember(game.hash, game)
   }
   return { sources, games, importPsp, refreshPsp: psp.refreshLocal }
 }

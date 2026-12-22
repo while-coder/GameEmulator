@@ -75,7 +75,7 @@ const currentBundle=(game:Archive, dependencies:Archive[])=>bundleKey(game,depen
 const currentDependencies=shallowRef<Archive[]>([])
 const loaded=computed(()=>!!current.value&&!!runner.value?.loaded)
 const enabled=computed(()=>loaded.value&&!playbackFailed.value&&!menuOpen.value&&!pauseOpen.value&&!savesOpen.value&&!layoutEditing.value&&!busy.value&&!leaving.value)
-usePlaySession('arcade',computed(()=>loaded.value?current.value!.hash:null),enabled)
+const flushPlayHistory = usePlaySession('arcade',computed(()=>loaded.value?current.value!.hash:null),enabled)
 const input=useArcadeInput(runner,enabled)
 const player=ref(0)
 const capturing=ref<Action|null>(null)
@@ -231,7 +231,7 @@ async function stop(){layoutEditing.value=false;touchLayoutDraft.value=undefined
 async function leave(){
   if(busy.value||leaving.value)return
   leaving.value=true
-  try{await stop();await props.onLeave()}catch(err){error.value=String(err)}finally{leaving.value=false}
+  try{await stop();await flushPlayHistory();await props.onLeave()}catch(err){error.value=String(err)}finally{leaving.value=false}
 }
 function nativeBack(): 'handled'{
   if(operation.value){cancelOperation();return 'handled'}

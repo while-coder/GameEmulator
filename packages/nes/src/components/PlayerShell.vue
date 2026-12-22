@@ -11,6 +11,7 @@ import LibraryLoading from '../../../player-ui/LibraryLoading.vue'
 import PlayerEntryError from '../../../player-ui/PlayerEntryError.vue'
 import { useLibraryOperation } from '../../../player-ui/useLibraryOperation'
 import { useGameCollection } from '../../../player-ui/useGameCollection'
+import { waitForProfile } from '../../../player-ui/useProfile'
 import { usePlaySession } from '../../../player-ui/usePlayHistory'
 import SModal from '@qingfeng346/ui-kit/components/SModal.vue'
 import SHint from '@qingfeng346/ui-kit/components/SHint.vue'
@@ -94,6 +95,7 @@ async function launchGame(entry: Extract<PlayerEntry, { kind: 'play' }>) {
       if (snapshot && snapshot.coreBuild !== screen.value?.getSaveNamespace()) {
         throw new Error('此存档属于其他内核版本，已保留原存档')
       }
+      await waitForProfile()
       const remembered = rememberedGames.value.find(game => game.sha256?.toLowerCase() === entry.key.toLowerCase())
       const rom = await acquireRomByKey(entry.key, {
         signal,
@@ -119,6 +121,7 @@ async function leaveEmulator() {
   leaveError.value = ''
   try {
     await screen.value?.shutdown()
+    await flushPlayHistory()
     await props.onExit()
   } catch (err) {
     leaveError.value = err instanceof Error ? err.message : String(err)
@@ -168,7 +171,7 @@ const inputLocked = computed(
   () => settingsOpen.value || pauseOpen.value || savesOpen.value || cheatsOpen.value || layoutEditing.value || leaving.value,
 )
 
-usePlaySession('nes', playingRomKey, computed(() => !!playingRomKey.value && !inputLocked.value && !paused.value && !loading.value))
+const flushPlayHistory = usePlaySession('nes', playingRomKey, computed(() => !!playingRomKey.value && !inputLocked.value && !paused.value && !loading.value))
 
 // 弹窗暂停与手动暂停独立，关窗后保留原来的手动暂停状态。
 function syncPlayback() {

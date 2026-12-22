@@ -1,24 +1,22 @@
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { accessPspStorage, registerPspStorage, type PspStorageRequest } from '@game-emulator/console'
+import { accessPspProfile, registerPspProfileAccess, type Profile, type ProfileRequest } from '../../../packages/shared/profileStorage'
 
 type Preferences = Record<string, string>
 type Request =
   | { kind: 'database'; request: PspStorageRequest }
+  | { kind: 'profile'; request: ProfileRequest }
   | { kind: 'preferences'; values?: Preferences }
   | { kind: 'fullscreen'; value?: boolean }
 type Reply = { result?: unknown; error?: string }
 
-function isPspPreference(key: string) {
-  return key === 'console:psp:settings' || key === 'psp:settingsTab'
-    || key.startsWith('game-emulator:play-history:psp:')
-    || key.startsWith('game-emulator:collection:psp:')
-}
+const preferenceKeys = ['console:psp:settings', 'psp:settingsTab']
 
 function readPreferences(): Preferences {
   const values: Preferences = {}
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i)
-    if (key && isPspPreference(key)) values[key] = localStorage.getItem(key)!
+  for (const key of preferenceKeys) {
+    const value = localStorage.getItem(key)
+    if (value !== null) values[key] = value
   }
   return values
 }
@@ -67,10 +65,13 @@ export function enablePspStorageHost() {
         case 'database':
           reply = { result: await accessPspStorage(command.request) }
           break
+        case 'profile':
+          reply = { result: await accessPspProfile(command.request) }
+          break
         case 'preferences':
           if (command.values) {
             for (const [key, value] of Object.entries(command.values)) {
-              if (isPspPreference(key)) localStorage.setItem(key, value)
+              if (preferenceKeys.includes(key)) localStorage.setItem(key, value)
             }
           }
           reply = { result: command.values ? undefined : readPreferences() }
@@ -112,6 +113,7 @@ export async function connectPspStorage() {
   const preferences = await call<Preferences>({ kind: 'preferences' })
   for (const [key, value] of Object.entries(preferences)) localStorage.setItem(key, value)
   registerPspStorage(request => call({ kind: 'database', request }))
+  registerPspProfileAccess(request => call<Profile | undefined>({ kind: 'profile', request }))
   let previous = JSON.stringify(preferences)
   let saving = Promise.resolve()
   function save() {

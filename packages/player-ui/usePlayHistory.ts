@@ -1,38 +1,26 @@
-import { onBeforeUnmount, onMounted, ref, shallowRef, watch, type Ref, type ShallowRef } from 'vue'
-import { createPlaySession, loadPlayHistory, recordPlay, removePlayRecord, type GameSystem, type PlayHistory } from '../shared/playHistory'
+import { computed, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
+import { createPlaySession, type GameSystem, type PlayHistory } from '../shared/playHistory'
+import { changeProfile } from '../shared/profileStorage'
+import { useProfile, waitForProfile } from './useProfile'
 
-function storage(): Storage | undefined {
-  try { return typeof window === 'undefined' ? undefined : window.localStorage } catch { return undefined }
-}
-const histories = new Map<GameSystem, ShallowRef<PlayHistory>>()
 export function usePlayHistory(system: GameSystem) {
-  let history = histories.get(system)
-  if (!history) {
-    history = shallowRef(loadPlayHistory(storage(), system))
-    histories.set(system, history)
+  const profile = useProfile(system)
+  const history = computed<PlayHistory>(() => Object.fromEntries(profile.value.playHistory.map(entry => [
+    entry.gameId, entry.hidden ? null : entry.lastPlayedAt > 0 ? entry : undefined,
+  ])))
+  async function remove(gameId: string) {
+    await changeProfile(system, { operation: 'hide', gameId })
+    await waitForProfile()
   }
-  const state = history
-  function update(key: string, at: number, elapsed: number) {
-    state.value = { ...state.value, [key]: recordPlay(storage(), system, key, at, elapsed, state.value[key]) }
-  }
-  function remove(key: string) {
-    const saved = storage()
-    if (!saved) throw new Error('无法访问本地存储')
-    removePlayRecord(saved, system, key)
-    state.value = { ...state.value, [key]: null }
-  }
-  function reload() { state.value = loadPlayHistory(storage(), system) }
-  function refresh(event: StorageEvent) {
-    if (!event.key || event.key.startsWith(`game-emulator:play-history:${system}:`)) reload()
-  }
-  onMounted(() => window.addEventListener('storage', refresh))
-  onBeforeUnmount(() => window.removeEventListener('storage', refresh))
-  return { history: state, update, remove, reload }
+  return { history, remove }
 }
 
 export function usePlaySession(system: GameSystem, gameKey: Ref<string | null>, playing: Ref<boolean>) {
-  const { update } = usePlayHistory(system)
-  const session = createPlaySession(update)
+  let pending: Promise<void> = Promise.resolve()
+  const session = createPlaySession((gameId, at, elapsed) => {
+    pending = pending.then(() => changeProfile(system, { operation: 'play', gameId, at, elapsed }))
+      .catch(error => { console.warn('无法保存游玩记录', error) })
+  })
   const visible = ref(typeof document !== 'undefined' && !document.hidden)
   let trackedKey: string | null = null
   let closed = false
@@ -64,4 +52,8 @@ export function usePlaySession(system: GameSystem, gameKey: Ref<string | null>, 
     window.removeEventListener('pagehide', pageHide)
     window.removeEventListener('pageshow', pageShow)
   })
+  return async function flushPlayHistory() {
+    session.setRunning(false)
+    await pending
+  }
 }

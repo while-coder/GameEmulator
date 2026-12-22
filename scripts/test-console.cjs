@@ -142,12 +142,29 @@ async function lobbyGame(system, index = 0) {
   await until(`document.querySelector(${JSON.stringify(selector)})`, 'game in lobby')
   await evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`)
 }
-async function lobbyGameSaves(system, index = 0) {
-  await selectLobbyTab(system)
+async function openLobbyGameMenu(system, index = 0) {
   const selector = `[data-lobby-focus="game:${system}:${fixtures[system][index].sha256}"] .game-launch`
   await until(`document.querySelector(${JSON.stringify(selector)})`, 'game card')
   await evaluate(`document.querySelector(${JSON.stringify(selector)}).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))`)
   await until("document.querySelector('.game-card-menu[open]')", 'game menu')
+}
+async function profileRecord(store, system, gameId) {
+  return evaluate(`new Promise((resolve, reject) => {
+    const open = indexedDB.open('game-emulator-profile')
+    open.onsuccess = () => {
+      const database = open.result
+      const tx = database.transaction(${JSON.stringify(store)})
+      const request = tx.objectStore(${JSON.stringify(store)}).get(${JSON.stringify([system, gameId])})
+      request.onsuccess = () => resolve(request.result ?? null)
+      tx.oncomplete = () => database.close()
+      tx.onabort = () => { database.close(); reject(tx.error) }
+    }
+    open.onerror = () => reject(open.error)
+  })`)
+}
+async function lobbyGameSaves(system, index = 0) {
+  await selectLobbyTab(system)
+  await openLobbyGameMenu(system, index)
   assert.equal(await evaluate("document.querySelector('.game-card-menu').textContent.includes('游戏详情')"), false)
   await click('查看存档')
   await until("document.querySelector('.player-save-list[open]')", 'standalone save list')
@@ -436,7 +453,38 @@ async function main(){
    await click('‹ 返回')
    await selectLobbyTab('mine')
    await until("document.querySelector('.lobby-grid').innerText.includes('imported')", 'imported ROM visible in My Games')
-   await evaluate("document.querySelector('.lobby-grid .game-launch').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,button:2}))");await until("document.querySelector('.game-card-menu[open]')",'game actions');await click('收藏游戏');await until("document.querySelector('.favorite-mark')",'favorite')
+   const gameId = fixtures.sfc[0].sha256
+   const card = `[data-lobby-focus="game:sfc:${gameId}"]`
+   const history = await profileRecord('playHistory', 'sfc', gameId)
+   assert.ok(history?.lastPlayedAt > 0 && history.totalPlayTimeMs > 0, 'play time is persisted in the global profile')
+   await openLobbyGameMenu('sfc')
+   await click('收藏游戏')
+   await until(`document.querySelector(${JSON.stringify(card + ' .favorite-mark')})`, 'favorite')
+   assert.equal((await profileRecord('favorites', 'sfc', gameId)).game.name, 'SFC Test')
+
+   await openLobbyGameMenu('sfc')
+   await click('删除记录')
+   await until(`!document.querySelector(${JSON.stringify(card)})`, 'hidden from My Games')
+   assert.equal((await profileRecord('playHistory', 'sfc', gameId)).hidden, true)
+   await selectLobbyTab('favorites')
+   await openLobbyGameMenu('sfc')
+   await click('取消收藏')
+   await until(`!document.querySelector(${JSON.stringify(card)})`, 'removed from favorites')
+   assert.equal(await profileRecord('favorites', 'sfc', gameId), null)
+   assert.equal((await profileRecord('playHistory', 'sfc', gameId)).hidden, true)
+
+   const psp = await evaluate(`(async () => {
+     const { accessPspProfile } = await import('/@fs/' + ${JSON.stringify(root)} + '/packages/shared/profileStorage.ts')
+     const gameId = ${JSON.stringify(gameId)}
+     await Promise.all([
+       accessPspProfile({ operation: 'play', gameId, at: 100, elapsed: 150 }),
+       accessPspProfile({ operation: 'play', gameId, at: 200, elapsed: 300 }),
+     ])
+     return accessPspProfile({ operation: 'list' })
+   })()`)
+   assert.deepEqual(psp.playHistory, [{ system: 'psp', gameId, lastPlayedAt: 200, totalPlayTimeMs: 450 }])
+   assert.equal((await profileRecord('playHistory', 'sfc', gameId)).hidden, true)
+   assert.equal(await evaluate("Object.keys(localStorage).some(key => key.startsWith('game-emulator:play-history:') || key.startsWith('game-emulator:collection:'))"), false)
   }
   console.log(system,'save/load, quick save and relaunch passed')
  }

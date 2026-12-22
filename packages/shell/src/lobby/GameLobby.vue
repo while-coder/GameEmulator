@@ -11,6 +11,7 @@ import { useRemoteNav } from '../../../player-ui/useRemoteNav'
 import { focusNavigationElement } from '../../../player-ui/remoteNavigation'
 import { compareGameNames, createGameSearch } from '../../../shared/gameText'
 import type { GameSystem } from '../../../shared/playHistory'
+import { reloadProfile } from '../../../player-ui/useProfile'
 import { systems } from '../../../console/src/systems'
 import { onlinePlatforms, platforms, useLobbyLibrary, type LobbyDownloadProgress, type LobbyGame } from './useLobbyLibrary'
 import { densityOptions, loadPreferences, readLobbyReturn, saveLobbyReturn, savePreferences, type LobbyState, type LobbyTab, type PlatformFilter } from './lobbyPreferences'
@@ -323,7 +324,6 @@ async function goToPlayer(system: GameSystem, focus: string, game?: LobbyGame, s
     return
   }
   const entry: PlayerEntry = game ? { kind: 'play', key: game.key, name: game.name.slice(0, 180), saveKey } : { kind: 'settings' }
-  game?.remember()
   launchState = {
     tab: selectedTab.value, page: page.value, platformFilters: { ...platformFilters },
     searchOpen: searchOpen.value, searchQuery: searchQuery.value,
@@ -334,6 +334,7 @@ async function goToPlayer(system: GameSystem, focus: string, game?: LobbyGame, s
   navigating.value = true
   launchError.value = ''
   try {
+    await game?.remember()
     await props.launch(system, entry)
   } catch (reason) {
     launchError.value = `无法打开模拟器：${reason instanceof Error ? reason.message : String(reason)}`
@@ -376,7 +377,7 @@ async function deleteRecord(game: LobbyGame) {
   if (index < 0) return
   launchError.value = ''
   try {
-    game.removeRecord()
+    await game.removeRecord()
   } catch (reason) {
     launchError.value = `无法删除记录：${reason instanceof Error ? reason.message : String(reason)}`
     return
@@ -384,6 +385,12 @@ async function deleteRecord(game: LobbyGame) {
   await nextTick()
   const next = visibleGames.value[Math.min(index, visibleGames.value.length - 1)]
   if (!next || !focusById(focusId(next), true)) focusDefault()
+}
+
+async function toggleFavorite(game: LobbyGame) {
+  launchError.value = ''
+  try { await game.toggleFavorite() }
+  catch (reason) { launchError.value = `无法更新收藏：${reason instanceof Error ? reason.message : String(reason)}` }
 }
 
 async function changeCache(game: LobbyGame, action: 'download' | 'remove') {
@@ -413,7 +420,7 @@ async function resume() {
   if (!state) return
   readLobbyReturn()
   navigating.value = false
-  await Promise.all(sources.map(source => source.refreshLocal()))
+  await Promise.all([reloadProfile(), ...sources.map(source => source.refreshLocal())])
   pendingReturn.value = state
   await restoreLobby()
 }
@@ -591,7 +598,7 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
               <LobbyGameCard v-for="game in visibleGames" :key="gameId(game)" :game="game" :focus-id="focusId(game)" :disabled="busy"
                 :can-delete-record="!searchOpen && selectedTab === 'mine'" @delete-record="deleteRecord(game)"
                 @play="goToPlayer(game.system, focusId(game), game)" @saves="saveGame = game"
-                @download="changeCache(game, 'download')" @remove="changeCache(game, 'remove')" />
+                @favorite="toggleFavorite(game)" @download="changeCache(game, 'download')" @remove="changeCache(game, 'remove')" />
             </div>
             <div v-else class="lobby-empty">
               <div class="lobby-empty-content">

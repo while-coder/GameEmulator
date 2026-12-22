@@ -1,51 +1,29 @@
-import { computed, onBeforeUnmount, onMounted, shallowRef, type ShallowRef } from 'vue'
+import { computed } from 'vue'
 import type { GameSystem } from '../shared/playHistory'
+import { changeProfile } from '../shared/profileStorage'
+import { useProfile, waitForProfile } from './useProfile'
 
-type Entry = { favorite: boolean; game: unknown }
-const collections = new Map<GameSystem, ShallowRef<Record<string, Entry>>>()
+export function useGameCollection<T extends object>(system: GameSystem) {
+  const profile = useProfile(system)
+  const favoriteKeys = computed(() => new Set(profile.value.favorites.map(entry => entry.gameId)))
+  const games = computed(() => {
+    const known = new Map(profile.value.favorites.map(entry => [entry.gameId, entry.game as T]))
+    for (const entry of profile.value.playHistory) {
+      if (entry.game) known.set(entry.gameId, entry.game as T)
+    }
+    return [...known.values()]
+  })
 
-function storage(): Storage | undefined {
-  try { return window.localStorage } catch { return undefined }
-}
-
-export function useGameCollection<T>(system: GameSystem) {
-  const prefix = `game-emulator:collection:${system}:`
-  function read() {
-    const entries: Record<string, Entry> = {}
+  async function remember(gameId: string, game: T) {
     try {
-      const saved = storage()
-      for (let i = 0; saved && i < saved.length; i++) {
-        const key = saved.key(i)
-        if (!key?.startsWith(prefix)) continue
-        try {
-          const entry = JSON.parse(saved.getItem(key) ?? 'null')
-          if (entry && typeof entry.favorite === 'boolean' && entry.game && typeof entry.game === 'object') entries[key.slice(prefix.length)] = entry
-        } catch { /* Ignore a malformed entry. */ }
-      }
-    } catch { /* Retain access to the library when storage is unavailable. */ }
-    return entries
+      await changeProfile(system, { operation: 'remember', gameId, game: JSON.parse(JSON.stringify(game)) })
+    } catch { /* Game launches and downloads can proceed when profile storage is unavailable. */ }
   }
-  let collection = collections.get(system)
-  if (!collection) { collection = shallowRef(read()); collections.set(system, collection) }
-  const state = collection
-  function save(key: string, game: T, favorite = state.value[key]?.favorite ?? false) {
-    const entry = { game, favorite }
-    const serialized = JSON.stringify(entry)
-    if (serialized === JSON.stringify(state.value[key])) return
-    state.value = { ...state.value, [key]: entry }
-    try { storage()?.setItem(prefix + key, serialized) } catch { /* Keep the current session usable. */ }
+
+  async function toggleFavorite(gameId: string, game: T) {
+    await changeProfile(system, { operation: 'toggleFavorite', gameId, game: JSON.parse(JSON.stringify(game)) })
+    await waitForProfile()
   }
-  function reload() { state.value = read() }
-  function refresh(event: StorageEvent) {
-    if (!event.key || event.key.startsWith(prefix)) reload()
-  }
-  onMounted(() => window.addEventListener('storage', refresh))
-  onBeforeUnmount(() => window.removeEventListener('storage', refresh))
-  return {
-    games: computed(() => Object.values(state.value).map(entry => entry.game as T)),
-    isFavorite: (key: string) => state.value[key]?.favorite ?? false,
-    remember: (key: string, game: T) => save(key, game),
-    toggleFavorite: (key: string, game: T) => save(key, game, !state.value[key]?.favorite),
-    reload,
-  }
+
+  return { games, isFavorite: (key: string) => favoriteKeys.value.has(key), remember, toggleFavorite }
 }

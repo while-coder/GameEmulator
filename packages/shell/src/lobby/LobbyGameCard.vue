@@ -5,7 +5,7 @@ import GamePreview from '../../../player-ui/GamePreview.vue'
 import type { LobbyGame } from './useLobbyLibrary'
 
 const props = defineProps<{ game: LobbyGame; focusId: string; disabled: boolean; canDeleteRecord: boolean }>()
-defineEmits<{ play: []; saves: []; download: []; remove: []; deleteRecord: [] }>()
+defineEmits<{ play: []; saves: []; download: []; favorite: []; remove: []; deleteRecord: [] }>()
 function loadLocalScreenshot() {
   const { system, key, screenshot } = props.game
   return getGameCover(system, key, screenshot)
@@ -17,7 +17,7 @@ function loadLocalScreenshot() {
     <GameCardActions :name="game.name" :detail="game.badge" :disabled="disabled" :busy="false"
       :can-play="game.system !== 'psp' || game.local" :remove-label="game.system === 'psp' ? '移除导入文件' : undefined"
       :can-remove="!!game.removeCache" :can-delete-record="canDeleteRecord" :can-download="!!game.download" :favorite="game.favorite"
-      @play="$emit('play')" @saves="$emit('saves')" @favorite="game.toggleFavorite"
+      @play="$emit('play')" @saves="$emit('saves')" @favorite="$emit('favorite')"
       @download="$emit('download')" @remove="$emit('remove')" @delete-record="$emit('deleteRecord')" />
     <div class="card-media">
       <GamePreview :name="game.name" :screenshot="game.screenshot" :load-local-screenshot="loadLocalScreenshot" />
