@@ -47,7 +47,7 @@ const playingRomKey = ref<string | null>(null)
 const audioOn = ref(true)
 const loading = ref(false)
 const paused = ref(false)
-const settingsOpen = ref(false)
+const settingsOpen = ref(props.entry?.kind === 'settings')
 const pauseOpen = ref(false)
 const savesOpen = ref(false)
 const cheatsOpen = ref(false)
@@ -281,8 +281,7 @@ watch(settingsOpen, open => {
 onMounted(() => {
   const entry = props.entry
   if (entry?.kind === 'play') void launchGame(entry)
-  else if (entry) showSettings()
-  else void leaveEmulator()
+  else if (!entry) void leaveEmulator()
 })
 
 function toggleAudio() {

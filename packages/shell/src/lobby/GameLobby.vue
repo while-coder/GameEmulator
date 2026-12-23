@@ -420,9 +420,11 @@ async function resume() {
   if (!state) return
   readLobbyReturn()
   navigating.value = false
-  await Promise.all([reloadProfile(), ...sources.map(source => source.refreshLocal())])
+  const refreshed = Promise.all([reloadProfile(), ...sources.map(source => source.refreshLocal())])
+  if (!state.settingsOpen) await refreshed
   pendingReturn.value = state
   await restoreLobby()
+  await refreshed
 }
 
 function handleBack(): boolean {

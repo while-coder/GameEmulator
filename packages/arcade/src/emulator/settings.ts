@@ -31,8 +31,8 @@ interface Settings {
   muted: boolean
   touchLayout: TouchLayout
 }
-const defaults: Settings = { players:[defaultKeymap(0),defaultKeymap(1)], smoothing:false, aspect:'auto', touch:'auto', muted:false, touchLayout:{portrait:{},landscape:{}} }
 function load(): Settings {
+  const defaults: Settings = { players:[defaultKeymap(0),defaultKeymap(1)], smoothing:false, aspect:'auto', touch:'auto', muted:false, touchLayout:{portrait:{},landscape:{}} }
   try {
     const value = JSON.parse(localStorage.getItem('arcade.settings') ?? 'null')
     if (!value || typeof value !== 'object') return defaults
@@ -57,6 +57,9 @@ function load(): Settings {
   } catch { return defaults }
 }
 export const settings = reactive(load())
+export function reloadArcadeSettings() {
+  Object.assign(settings, load())
+}
 watch(settings, value=>{try {localStorage.setItem('arcade.settings',JSON.stringify({ ...value, keymapVersion: KEYMAP_VERSION }))} catch {}},{deep:true})
 export function bindKey(player: number, action: Action, code: string) {
   for(const a of ACTIONS) if(settings.players[player][a.id]===code)settings.players[player][a.id]=''

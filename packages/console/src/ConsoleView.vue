@@ -38,7 +38,7 @@ const fileInput = ref<HTMLInputElement | null>(null)
 const fullscreen = useFullscreen(computed(() => document.documentElement))
 const current = shallowRef<Game | null>(null), runner = shallowRef<ConsoleRunner | null>(null)
 const paused = ref(false), visible = ref(!document.hidden), leaving = ref(false)
-const settingsOpen = ref(false), settingsTab = useSettingsTab(system), settingsPanel = ref<InstanceType<typeof ConsoleSettings> | null>(null)
+const settingsOpen = ref(props.entry?.kind === 'settings'), settingsTab = useSettingsTab(system), settingsPanel = ref<InstanceType<typeof ConsoleSettings> | null>(null)
 const savesOpen = ref(false)
 const savePanel = ref<InstanceType<typeof PlayerSaveList> | null>(null)
 const cheatsOpen = ref(false)
@@ -359,7 +359,7 @@ function blur() { releaseInputs(); if (current.value) paused.value = true }
 function pagehide() { blur(); void guard(async () => { await runner.value?.flush() }) }
 function disconnected() { blur(); if (current.value) notify('手柄已断开，游戏已暂停') }
 onMounted(() => {
-  void guard(syncDownloads)
+  if (props.entry?.kind !== 'settings') void guard(syncDownloads)
   window.addEventListener('keydown', keydown, true); window.addEventListener('keyup', keyup)
   window.addEventListener('blur', blur); window.addEventListener('pagehide', pagehide); window.addEventListener('gamepaddisconnected', disconnected)
   document.addEventListener('visibilitychange', background)
@@ -370,8 +370,7 @@ onMounted(() => {
   if (entry?.kind === 'play') void playByKey(entry.key, entry.name, entry.saveKey).then(completed => {
     if (!completed && !error.value && !disposed) void leave()
   })
-  else if (entry) showSettings()
-  else void leave()
+  else if (!entry) void leave()
 })
 onBeforeUnmount(() => {
   disposed = true; cancelOperation(); clearInterval(batteryTimer); clearTimeout(messageTimer); cancelAnimationFrame(raf)

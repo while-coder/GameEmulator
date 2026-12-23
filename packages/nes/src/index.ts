@@ -48,6 +48,7 @@ export {
   padmapFor,
   resetKeymap,
   resetSettings,
+  reloadNesSettings,
   runnerButton,
   setPadBinding,
   settings,

@@ -8,12 +8,14 @@ import { createWebViewTransport, exitAndroidApp } from '@game-emulator/android-n
 import { isAndroid } from '@game-emulator/nes'
 import { checkPublishedUpdate, GameLobby, openPlayerPage, type EmulatorId, type PlayerEntry } from '@game-emulator/shell'
 import BackConfirmDialog from '../../../packages/player-ui/BackConfirmDialog.vue'
+import PlatformSettings from './PlatformSettings.vue'
 import AppUpdater from './features/updater/AppUpdater.vue'
 
 const native = '__TAURI_INTERNALS__' in window
 const nativeSaves = __TAURI_ANDROID__ || (native && isAndroid)
 const lobby = ref<InstanceType<typeof GameLobby> | null>(null)
 const active = ref(true)
+const settingsPlatform = ref<EmulatorId>()
 const appUpdater = ref<InstanceType<typeof AppUpdater> | null>(null)
 const updateModal = ref(false)
 const autoCheckFinished = ref(false)
@@ -31,7 +33,7 @@ function handleBack(): 'handled' {
   return 'handled'
 }
 function onKey(event: KeyboardEvent) {
-  if (!native || !__TAURI_DESKTOP__ || !active.value || updateModal.value || exitConfirm.value || event.defaultPrevented) return
+  if (!native || !__TAURI_DESKTOP__ || !active.value || settingsPlatform.value || updateModal.value || exitConfirm.value || event.defaultPrevented) return
   if (event.key !== 'Escape' || event.repeat) return
   event.preventDefault()
   handleBack()
@@ -48,6 +50,10 @@ let disposed = false
 async function launch(id: EmulatorId, entry?: PlayerEntry) {
   if (native && __TAURI_DESKTOP__) {
     if (!entry) throw new Error('缺少模拟器启动参数')
+    if (entry.kind === 'settings') {
+      settingsPlatform.value = id
+      return
+    }
     active.value = false
     let timer: ReturnType<typeof setTimeout> | undefined
     let readyOff: UnlistenFn | undefined
@@ -76,9 +82,15 @@ async function launch(id: EmulatorId, entry?: PlayerEntry) {
     openPlayerPage(id, entry)
   }
 }
+function closePlatformSettings() {
+  settingsPlatform.value = undefined
+  void lobby.value?.resume()
+}
 onMounted(async () => {
   window.addEventListener('keydown', onKey)
-  ;(window as Window & { __handleAndroidBack?: () => string }).__handleAndroidBack = handleBack
+  if (!__TAURI_DESKTOP__) {
+    ;(window as Window & { __handleAndroidBack?: () => string }).__handleAndroidBack = handleBack
+  }
   if (native) {
     void getVersion().then(version => { currentVersion.value = version }).catch(error => console.warn('[updater] 无法读取应用版本', error))
     const off = await listen('emulator-closed', () => {
@@ -102,13 +114,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <GameLobby ref="lobby" :launch="launch" :native-saves="nativeSaves" :active="active && !updateModal && !exitConfirm"
-    :version="currentVersion" :show-release-notes-on-start="native && autoCheckFinished && !updateModal"
+  <GameLobby ref="lobby" :launch="launch" :native-saves="nativeSaves" :inert="!!settingsPlatform"
+    :active="active && !settingsPlatform && !updateModal && !exitConfirm"
+    :version="currentVersion" :show-release-notes-on-start="native && autoCheckFinished && !settingsPlatform && !updateModal"
     :check-for-update="native ? checkForUpdate : undefined" @unhandled-back="handleBack">
     <template #footer>
       <AppUpdater ref="appUpdater" @modal-change="updateModal = $event" @auto-check-finished="autoCheckFinished = true" />
       <p v-if="exitError" role="alert">{{ exitError }}</p>
     </template>
   </GameLobby>
+  <PlatformSettings v-if="settingsPlatform" :key="settingsPlatform" :platform="settingsPlatform" @close="closePlatformSettings" />
   <BackConfirmDialog v-model:show="exitConfirm" action="exit" @confirm="confirmExit" />
 </template>

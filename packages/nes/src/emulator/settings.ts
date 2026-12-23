@@ -251,6 +251,10 @@ function load(): Settings {
 
 export const settings = reactive<Settings>(load())
 
+export function reloadNesSettings() {
+  Object.assign(settings, load())
+}
+
 watch(
   settings,
   (s) => {

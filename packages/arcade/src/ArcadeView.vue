@@ -41,7 +41,7 @@ const root=ref<HTMLElement|null>(null)
 const fullscreenRoot=computed(()=>root.value?.ownerDocument.documentElement??null)
 const fullscreen=useFullscreen(fullscreenRoot)
 const runner=shallowRef<ArcadeRunnerApi|null>(null)
-const menuOpen=ref(false),busy=ref(false),leaving=ref(false)
+const menuOpen=ref(props.entry?.kind==='settings'),busy=ref(false),leaving=ref(false)
 const playbackFailed=ref(false)
 const {operation,cancelling,cancelOperation,runOperation}=useLibraryOperation()
 const layoutEditing=ref(false)
@@ -320,8 +320,7 @@ onMounted(()=>{
   measure()
   const entry=props.entry
   if(entry?.kind==='play')void launchGame(entry)
-  else if(entry)showSettings()
-  else void leave()
+  else if(!entry)void leave()
 })
 onBeforeUnmount(()=>{
   downloads.abort()
