@@ -85,7 +85,7 @@ jobs:
         export NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
         echo "NDK_HOME=$NDK_HOME" >> "$GITHUB_ENV"
         pnpm android:init
-      build-command: pnpm run android:build --apk --aab
+      build-command: bash ../../scripts/build-android-release.sh
     secrets: inherit
 
   release-android-tv:
