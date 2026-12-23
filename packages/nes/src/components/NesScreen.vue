@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Button, createNesRunner, type NesRunnerApi, type SaveState } from '../emulator/runner'
 import TouchControls from './TouchControls.vue'
-import { nextSaveLabel } from '../../../shared/saveSlots'
+import { autoSlot, nextSaveLabel } from '../../../shared/saveSlots'
 import {
   createSaveState,
   getSaveState,
@@ -80,6 +80,17 @@ function describeError(err: unknown): string {
   if (err instanceof DOMException) return err.name
   if (err instanceof Error) return err.message || err.name
   return String(err)
+}
+
+async function autoSave() {
+  if (quickOperation) await quickOperation
+  if (!runner?.loaded || !props.romKey) throw new Error('游戏未载入')
+  const build = runner.saveNamespace
+  let preview: Blob | undefined
+  const state = await runner.saveState(image => { preview = image })
+  if (!state?.length) throw new Error('内核返回了空存档')
+  const slot = 'auto:' + (build ?? 'wasm') + ':' + autoSlot()
+  await putSaveState(props.romKey, slot, props.romName ?? props.romKey, state, '自动存档', 'auto', build, preview)
 }
 
 async function doQuickSave() {
@@ -561,6 +572,7 @@ defineExpose({
   quickSave,
   quickLoad,
   quickNewSave,
+  autoSave, showToast,
   capturePreview: () => runner?.capturePreview(),
   captureState,
   getSaveNamespace: () => runner?.saveNamespace,

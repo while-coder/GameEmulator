@@ -7,9 +7,10 @@ const props = defineProps<{
   action: 'play' | 'download'
   message?: string
   progress?: { received: number; total: number | null; label?: string } | null
+  backgroundable?: boolean
   cancelling: boolean
 }>()
-const emit = defineEmits<{ cancel: [] }>()
+const emit = defineEmits<{ cancel: []; background: [] }>()
 const dialog = ref<HTMLDialogElement | null>(null)
 const previousFocus = document.activeElement
 const ratio = computed(() => props.progress?.total && props.progress.total > 0
@@ -42,7 +43,12 @@ useRemoteNav({ container: dialog, active: computed(() => true), autoFocus: true,
             {{ ratio === null ? `${(progress.received / 1024 / 1024).toFixed(1)} MB` : `${Math.floor(ratio * 100)}%` }}
           </p>
         </div>
-        <button type="button" autofocus :aria-disabled="cancelling" @click="cancel">{{ cancelling ? '正在取消…' : '取消' }}</button>
+        <div class="loading-actions" data-nav-row>
+          <button type="button" autofocus :aria-disabled="cancelling" @click="cancel">{{ cancelling ? '正在取消…' : '取消' }}</button>
+          <button v-if="backgroundable" type="button" class="background-download" :disabled="cancelling"
+            @click="emit('background')">后台下载</button>
+        </div>
+        <p v-if="backgroundable" class="loading-hint">转到后台后，下载完成不会自动启动游戏。</p>
       </div>
     </dialog>
   </Teleport>
@@ -59,6 +65,9 @@ h2 { margin: 16px 0 8px; font-size: 18px; font-weight: 600; }
 .loading-progress { margin: 22px 0; }
 progress { display: block; width: 100%; height: 6px; accent-color: #9fc4f4; }
 .loading-detail { min-height: 1.5em; margin: 10px 0 0; font-size: 13px; color: #a9b3c1; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.loading-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+.background-download { color: #f5c77f; border-color: #96774c; padding-inline: 15px; }
+.loading-hint { color: #b9c6d8; font-size: 12px; line-height: 1.5; margin: 12px 0 0; }
 button { min-width: 104px; min-height: 44px; padding: 10px 24px; border: 1px solid rgb(164 185 214 / .28); border-radius: 8px; background: rgb(147 174 211 / .08); color: #d4deec; font: inherit; font-size: 14px; cursor: pointer; }
 button:hover:not([aria-disabled="true"]) { background: rgb(147 174 211 / .16); border-color: #7895ba; }
 button:focus-visible { outline: 3px solid #9fc4f4; outline-offset: 4px; }

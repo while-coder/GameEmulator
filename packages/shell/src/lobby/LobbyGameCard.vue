@@ -1,11 +1,18 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import type { Task } from './useDownloads'
 import { getGameCover } from '../../../shared/gameCovers'
 import GameCardActions from '../../../player-ui/GameCardActions.vue'
 import GamePreview from '../../../player-ui/GamePreview.vue'
 import type { LobbyGame } from './useLobbyLibrary'
 
-const props = defineProps<{ game: LobbyGame; focusId: string; disabled: boolean; canDeleteRecord: boolean }>()
-defineEmits<{ play: []; saves: []; download: []; favorite: []; remove: []; deleteRecord: [] }>()
+const props = defineProps<{ game: LobbyGame; task?: Task; canContinue: boolean; focusId: string; disabled: boolean; canDeleteRecord: boolean }>()
+defineEmits<{ start: []; play: []; saves: []; download: []; favorite: []; remove: []; deleteRecord: [] }>()
+const percent = computed(() => {
+  const progress = props.task?.progress
+  if (!progress?.total || progress.total <= 0) return null
+  return Math.min(100, Math.floor(progress.received / progress.total * 100))
+})
 function loadLocalScreenshot() {
   const { system, key, screenshot } = props.game
   return getGameCover(system, key, screenshot)
@@ -15,13 +22,24 @@ function loadLocalScreenshot() {
 <template>
   <article class="game-card" data-nav-cell :data-lobby-focus="focusId">
     <GameCardActions :name="game.name" :detail="game.badge" :disabled="disabled" :busy="false"
-      :can-play="game.system !== 'psp' || game.local" :remove-label="game.system === 'psp' ? '移除导入文件' : undefined"
+      :can-continue="canContinue" @start="$emit('start')" :can-play="game.system !== 'psp' || game.local" :remove-label="game.cache ? undefined : '移除本地文件'"
       :can-remove="!!game.removeCache" :can-delete-record="canDeleteRecord" :can-download="!!game.download" :favorite="game.favorite"
       @play="$emit('play')" @saves="$emit('saves')" @favorite="$emit('favorite')"
       @download="$emit('download')" @remove="$emit('remove')" @delete-record="$emit('deleteRecord')" />
     <div class="card-media">
       <GamePreview :name="game.name" :screenshot="game.screenshot" :load-local-screenshot="loadLocalScreenshot" />
-      <span v-if="game.system !== 'psp' || game.local" class="card-play" aria-hidden="true"></span>
+      <div v-if="task" class="card-download" :class="{ failed: task.status === '失败' }">
+        <span>{{ task.status === '失败' ? '下载失败' : task.status }}</span>
+        <template v-if="task.status === '下载中' || task.status === '已暂停'">
+          <span v-if="percent !== null">{{ percent }}%</span>
+          <span v-else-if="task.progress">{{ (task.progress.received / 1048576).toFixed(1) }} MB</span>
+          <span v-if="percent !== null" class="download-track" aria-hidden="true">
+            <span :style="{ width: percent + '%' }"></span>
+          </span>
+        </template>
+      </div>
+      <span v-else-if="canContinue" class="card-continue">▶ 继续游戏</span>
+      <span v-else-if="game.system !== 'psp' || game.local" class="card-play" aria-hidden="true"></span>
     </div>
     <div class="card-caption">
       <h3>{{ game.name }}</h3>
@@ -62,6 +80,35 @@ function loadLocalScreenshot() {
 }
 .game-card :deep(.preview-placeholder svg) { width: 40px; height: 27px; }
 .game-card :deep(.preview-placeholder > span) { color: var(--lobby-muted); font-size: 11px; }
+.card-download {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 7px 7px;
+  background: linear-gradient(transparent, #101016eb 32%);
+  color: #fff;
+  font-size: clamp(11px, 1vw, 15px);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.card-download.failed { color: #ffb8ab; }
+.download-track { position: absolute; inset: auto 0 0; height: 3px; background: #ffffff35; }
+.download-track > span { display: block; height: 100%; background: var(--lobby-accent); }
+.card-continue {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  border-radius: 6px;
+  padding: 4px 7px;
+  color: var(--lobby-accent);
+  background: #15121bea;
+  font-size: clamp(10px, .94vw, 14px);
+  font-weight: 650;
+  pointer-events: none;
+}
 .card-play {
   position: absolute;
   right: 8px;

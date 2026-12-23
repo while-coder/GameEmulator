@@ -78,11 +78,28 @@ function inject(fixtures, version) {
     const game = Object.values(fixtures).flat().find(game => game.download_url === url)
     if (!game) return original(input, options)
     const bytes = Uint8Array.from(atob(game.data), c => c.charCodeAt(0))
+    if (sessionStorage.getItem('console-test-background')) {
+      window.__backgroundRequests = (window.__backgroundRequests || 0) + 1
+      return new Response(new ReadableStream({
+        start(controller) {
+          const offset = Math.floor(bytes.length / 2)
+          controller.enqueue(bytes.slice(0, offset))
+          window.__finishBackground = () => { controller.enqueue(bytes.slice(offset)); controller.close() }
+        },
+      }))
+    }
     if (sessionStorage.getItem('console-test-stalled-download')) {
       return new Response(new ReadableStream({
         start(controller) { controller.enqueue(bytes.slice(0, Math.ceil(bytes.length * 0.06))) },
         cancel() { return new Promise(() => {}) },
-      }))
+      }), { headers: { ETag: '"fixture"' } })
+    }
+    if (options?.headers?.Range) {
+      const offset = parseInt(options.headers.Range.slice(6), 10)
+      window.__resumeOffset = offset
+      return new Response(bytes.slice(offset), { status: 206, headers: {
+        ETag: '"fixture"', 'Content-Range': 'bytes ' + offset + '-' + (bytes.length - 1) + '/' + bytes.length,
+      } })
     }
     return new Response(bytes)
   }
@@ -178,6 +195,8 @@ async function lobbyPlatformSettings(system) {
   if (await evaluate("document.querySelector('.game-lobby h1')?.textContent !== '设置'")) await click('设置')
   const backBounds = "document.querySelector('.settings-page-header .settings-back').getBoundingClientRect().toJSON()"
   const lobbyBackBounds = await evaluate(backBounds)
+  assert.ok(await evaluate("document.querySelector('.settings-app .about-actions') && !document.querySelector('.about-entry')"), 'version actions on settings home')
+  assert.ok(await evaluate("document.querySelector('.settings-management [aria-label=自动存档]')"), 'auto saves grouped with game management')
   await evaluate(`document.querySelector('[data-lobby-focus="settings:${system}"]').click()`)
   await until("document.querySelector('.console-settings-modal.platform-settings-page .player-settings')", 'standalone platform settings page')
   assert.deepEqual(await evaluate(backBounds), lobbyBackBounds, 'platform settings back button aligns with lobby settings')
@@ -194,21 +213,52 @@ async function main(){
  for(const system of (process.argv[2] || 'gba,sfc').split(',')){
   await send('Page.navigate',{url:'http://127.0.0.1:18124/index.html'})
   await selectLobbyTab(system)
-  const pageSize = 36
-  await until(`document.querySelectorAll('.game-card').length === ${Math.min(pageSize, fixtures[system].length)}`, 'catalog ' + system)
+  // Exercise the opt-out path with the existing manual and quick slot scenarios.
+  await evaluate("localStorage.setItem('game:autoSaveMinutes','off')")
+  const columns = () => evaluate("getComputedStyle(document.querySelector('.lobby-grid')).gridTemplateColumns.split(' ').length")
+  const checkFullRows = async () => {
+    const width = await columns()
+    const count = Math.round(36 / width) * width
+    await until(`document.querySelectorAll('.game-card').length === ${Math.min(count, fixtures[system].length)}`, 'catalog ' + system + ' at ' + width + ' columns')
+    return count
+  }
+  const pageSize = await checkFullRows()
   assert.ok(await evaluate(`window.__consoleCatalogRequests.includes('https://raw.githubusercontent.com/while-coder/${system}-roms/main/catalog.json')`), 'fixed catalog URL')
   if (system === 'gba') {
+    for (const width of [390, 770, 1280, 1920]) {
+      await send('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: width < 500 })
+      await delay(100)
+      const full = await checkFullRows()
+      const first = await evaluate("Array.from(document.querySelectorAll('.game-card h3'), el => el.textContent)")
+      await click('下一页 ›')
+      await until(`document.querySelectorAll('.game-card').length === ${fixtures.gba.length - full}`, 'last page remainder')
+      const last = await evaluate("Array.from(document.querySelectorAll('.game-card h3'), el => el.textContent)")
+      assert.deepEqual([...first, ...last], fixtures.gba.map(game => game.name), 'pagination keeps order without gaps or duplicates')
+      await click('‹ 上一页')
+    }
+    await send('Emulation.clearDeviceMetricsOverride')
+    await delay(100)
+    for (const density of ['紧凑', '大卡片', '超大卡片', '标准']) {
+      await click('设置')
+      await evaluate("document.querySelector('[aria-label=卡片密度]').click()")
+      await click(density)
+      await click('‹ 返回')
+      await checkFullRows()
+    }
+    await checkFullRows()
     await click('下一页 ›')
     await until(`document.querySelectorAll('.game-card').length === ${fixtures[system].length - pageSize}`, 'lobby pagination')
     await click('‹ 上一页')
     await click('搜索')
     await click('输入关键词')
+    await evaluate("const search=document.querySelector('.search-keyword input');search.value='Library Game';search.dispatchEvent(new Event('input',{bubbles:true}))")
+    await checkFullRows()
     await evaluate("const search=document.querySelector('.search-keyword input');search.value='Library Game 48';search.dispatchEvent(new Event('input',{bubbles:true}))")
     await until("document.querySelectorAll('.game-card').length === 1 && document.querySelector('.game-card').innerText.includes('Library Game 48')", 'lobby search')
     await click('‹ 返回')
   }
   await lobbyPlatformSettings(system)
-  assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.console-settings-modal [role=tab]'),el=>el.textContent.trim())"),['按键','显示','音频','其他'])
+  assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.console-settings-modal [role=tab]'),el=>el.textContent.trim())"),['按键与手柄','常规'])
   const displayedKeys = () => evaluate("Array.from(document.querySelectorAll('.console-settings-modal .arcade-key-row button'), el => el.textContent.trim())")
   if (system === 'gba') {
     assert.deepEqual(await displayedKeys(), ['W', 'S', 'A', 'D', 'K', 'J', 'M', 'E', 'Enter', '空格'], 'legacy defaults migrate while a custom shoulder key is retained')
@@ -218,9 +268,12 @@ async function main(){
   for(const [width,height]of [[1280,800],[390,844],[844,390],[960,540]]){
    await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<1000});await delay(120)
    if(width===960)await evaluate(`(async()=>{document.documentElement.classList.add('android-tv');await import('/@fs/'+${JSON.stringify(root)}+'/apps/android-tv/src/library.css')})()`)
-   for(const tab of ['按键','显示','音频','其他']){
+   for(const tab of ['按键与手柄','常规']){
     await click(tab);await until(`document.querySelector('.console-settings-modal [role=tab][aria-selected=true]')?.textContent.trim()===${JSON.stringify(tab)}`,'settings tab '+tab)
     assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth"),true,'settings viewport overflow')
+    assert.equal(await evaluate("document.querySelector('.player-settings-body').scrollWidth <= document.querySelector('.player-settings-body').clientWidth"),true,'no horizontal scrolling inside settings')
+    if (tab === '按键与手柄') assert.ok(await evaluate("!!document.querySelector('.touch-layout-card .remote-select')"), 'touch controls grouped with layout')
+    else assert.ok(await evaluate("document.querySelector('.general-page').innerText.includes('静音')"), 'audio controls on general tab')
     assert.equal(await evaluate("(()=>{const el=document.querySelector('.console-settings-modal [role=tabpanel]'),r=el.getBoundingClientRect();return r.width>0&&r.height>0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1})()"),true,'settings body geometry')
    }
    assert.equal(await evaluate("!!document.querySelector('.console-settings-modal input[type=url]')"),false,'source configuration removed')
@@ -228,7 +281,7 @@ async function main(){
   }
   await evaluate("document.documentElement.classList.remove('android-tv')")
   await send('Emulation.clearDeviceMetricsOverride')
-  await click('按键');await evaluate("document.querySelector('.console-settings-modal .arcade-key-row button').click()")
+  await click('按键与手柄');await evaluate("document.querySelector('.console-settings-modal .arcade-key-row button').click()")
   await send('Input.dispatchKeyEvent',{type:'keyDown',key:'n',code:'KeyN',windowsVirtualKeyCode:78});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'n',code:'KeyN',windowsVirtualKeyCode:78})
   await until(`JSON.parse(localStorage.getItem('console:${system}:settings')).keymaps[0].up==='KeyN'`,'keyboard rebinding')
   await click('恢复当前玩家默认按键')
@@ -238,7 +291,7 @@ async function main(){
   assert.ok(await evaluate("!!document.querySelector('.console-settings-modal')"),'Esc cancels capture without closing settings')
   await click('编辑布局');await until("document.querySelector('.console-touch.editing')",'layout editor before game')
   await click('返回');await until("document.querySelector('.console-settings-modal .player-settings')",'return from layout editor')
-  await click('显示');await evaluate("document.querySelector('.console-settings-modal .remote-select').click()");await until("document.querySelector('.rs-popup')",'display select popup')
+  await click('常规');await evaluate("document.querySelector('.console-settings-modal .remote-select').click()");await until("document.querySelector('.rs-popup')",'display select popup')
   await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27})
   await until("!document.querySelector('.rs-popup')",'Esc closes select first');assert.ok(await evaluate("!!document.querySelector('.console-settings-modal')"),'settings remains after select back')
   await click('‹ 返回')
@@ -257,7 +310,7 @@ async function main(){
     await send('Page.reload')
     await until(`window.__consoleTestDocument && window.__consoleTestDocument !== ${oldDocument} && document.querySelector('.game-lobby h1')`, 'reloaded lobby')
     await selectLobbyTab(system)
-    await until("window.__releaseCatalogRequest && document.querySelectorAll('.game-card').length === 36", 'disk cache is visible before network settles')
+    await until(`window.__releaseCatalogRequest && document.querySelectorAll('.game-card').length === ${pageSize}`, 'disk cache is visible before network settles')
     await evaluate("sessionStorage.removeItem('console-test-hold-catalog'); window.__releaseCatalogRequest()")
     await until("document.querySelector('.lobby-status')?.textContent.includes('正在显示上次的目录')", 'refresh failure status')
     assert.equal(await evaluate("document.querySelectorAll('.game-card').length"), pageSize, 'keep cached list on refresh failure')
@@ -272,7 +325,26 @@ async function main(){
     await until("document.querySelector('.library-loading .loading-detail')?.textContent.trim() === '6%'", 'download stalls after receiving part of the ROM')
     await click('取消')
     await until("location.pathname === '/index.html' && document.querySelector('.game-lobby')", 'cancelling a stalled download returns to the lobby', 3000)
-    await evaluate("sessionStorage.removeItem('console-test-stalled-download')")
+    await evaluate("sessionStorage.removeItem('console-test-stalled-download'); sessionStorage.setItem('console-test-background', '1')")
+    await lobbyGame(system)
+    await until("document.querySelector('.library-loading .loading-detail')?.textContent.trim() === '50%'", 'foreground download')
+    await click('后台下载')
+    await until("!document.querySelector('.library-loading, .manager') && document.querySelector('.download-shortcut')", 'background download in lobby')
+    await until("document.querySelector('.card-download')?.textContent.includes('下载中50%')", 'background card progress')
+    assert.equal(await evaluate("document.querySelectorAll('.card-download').length"), 1, 'progress only on matching game')
+    await selectLobbyTab('sfc')
+    await evaluate("sessionStorage.removeItem('console-test-background'); window.__finishBackground()")
+    await until("!document.querySelector('.download-shortcut') && document.querySelector('#lobby-tab-sfc[aria-selected=true]')", 'finish without switching tabs')
+    await delay(400)
+    assert.equal(await evaluate('window.__backgroundRequests'), 1, 'original transfer continued without restart or launch')
+    const downloaded = await profileRecord('playHistory', 'gba', fixtures.gba[0].sha256)
+    assert.equal(downloaded.lastPlayedAt, 0)
+    assert.equal(downloaded.totalPlayTimeMs, 0)
+    await selectLobbyTab('gba')
+    await until("document.querySelector('.game-card .local-mark') && !document.querySelector('.card-download')", 'background file ready')
+    await openLobbyGameMenu('gba')
+    await click('移除下载缓存')
+    await until("!document.querySelector('.game-card .local-mark')", 'clear file to verify normal foreground launch')
   }
   await lobbyGame(system)
   await until("document.querySelector('.console-player.in-game') || document.querySelector('.player-entry-error')",'first tagged-ROM launch '+system,60000)
@@ -447,7 +519,7 @@ async function main(){
      open.onerror = () => reject(open.error)
    })`)
    assert.ok(battery.some(entry=>entry.key.startsWith('battery:sfc:')&&entry.size>0),'SFC battery persistence')
-   await lobbyPlatformSettings(system);await click('其他')
+   await lobbyPlatformSettings(system);await click('常规')
    await evaluate("const input=document.querySelector('input[type=file]'),data=new DataTransfer(),fixture=window.__consoleFixtures.sfc[0];const bytes=Uint8Array.from(atob(fixture.data),c=>c.charCodeAt(0));bytes[0x7fc0]^=1;data.items.add(new File([bytes],'imported.sfc'));input.files=data.files;input.dispatchEvent(new Event('change',{bubbles:true}))")
    await until("document.querySelector('.console-settings-modal [role=status]')?.textContent.includes('已导入')",'local import')
    await click('‹ 返回')
@@ -487,6 +559,81 @@ async function main(){
    assert.equal(await evaluate("Object.keys(localStorage).some(key => key.startsWith('game-emulator:play-history:') || key.startsWith('game-emulator:collection:'))"), false)
   }
   console.log(system,'save/load, quick save and relaunch passed')
+ }
+ if ((process.argv[2] || 'gba,sfc').split(',').includes('gba')) {
+   await evaluate("localStorage.removeItem('game:autoSaveMinutes')")
+   await lobbyGame('gba')
+   for (let i = 0; i < 4; i++) {
+     await until("document.querySelector('.console-pause')", 'auto save launch')
+     await delay(350)
+     if (!i) await pressGameKey('k', 'KeyK', 75)
+     await assertGameColor([0, 0, 1], 'continue restores blue frame')
+     await evaluate("document.querySelector('.console-pause').click()")
+     await click('返回游戏库')
+     await selectLobbyTab('mine')
+     await until("document.querySelector('.continue img')?.naturalWidth > 0", 'continue preview')
+     if (i < 3) await evaluate("document.querySelector('.continue').click()")
+   }
+   const kinds = () => evaluate(`(async () => {
+     const { listStates } = await import('/@fs/' + ${JSON.stringify(root)} + '/packages/console/src/store.ts')
+     return (await listStates('gba', ${JSON.stringify(fixtures.gba[0].sha256)})).map(save => save.kind).sort()
+   })()`)
+   assert.deepEqual(await kinds(), ['auto','auto','auto','normal','quick'])
+   // Import a separate local-only game. It must not join the cache selection.
+   const imported = await evaluate(`(async () => {
+     const { importGame } = await import('/@fs/' + ${JSON.stringify(root)} + '/packages/console/src/store.ts')
+     const bytes = Uint8Array.from(atob(window.__consoleFixtures.gba[0].data), c => c.charCodeAt(0))
+     bytes[bytes.length - 1] ^= 1
+     return (await importGame('gba', new File([bytes], 'LocalOnly.gba'))).hash
+   })()`)
+   const oldPage = await evaluate('window.__consoleTestDocument')
+   await send('Page.reload')
+   await until(`window.__consoleTestDocument && window.__consoleTestDocument !== ${oldPage} && document.querySelector('.game-lobby')`, 'reload with local import')
+   assert.equal(await evaluate("!!document.querySelector('.download-shortcut')"), false)
+   await click('设置')
+   const managementLink = view => evaluate(`document.querySelector('[data-lobby-focus="settings:${view}"]').click()`)
+   await managementLink('downloads')
+   await until("document.querySelector('h1').textContent === '下载管理中心' && document.querySelector('.manager')", 'download settings entry')
+   await evaluate("window.dispatchEvent(new KeyboardEvent('keydown',{key:'BrowserBack',code:'BrowserBack',bubbles:true,cancelable:true}))")
+   await until("document.activeElement.dataset.lobbyFocus === 'settings:downloads'", 'return focus to download settings')
+   await managementLink('storage')
+   await until("document.querySelector('.manager article button:not(:disabled)')", 'cache list')
+   await until("document.querySelector('.manager')?.innerText.includes('LocalOnly')", 'import counted')
+   await click('全选缓存')
+   await evaluate("document.querySelector('.manager .remove').click()")
+   await until("document.querySelector('.manager .remove').textContent.includes('确认删除')", 'cache confirmation')
+   await evaluate("document.querySelector('.manager .remove').click()")
+   await until("document.querySelector('.manager [role=status]')?.textContent.includes('已清理')", 'cache cleanup')
+   assert.deepEqual(await kinds(), ['auto','auto','auto','normal','quick'])
+   assert.equal(await evaluate(`(async () => {
+     const { getGame } = await import('/@fs/' + ${JSON.stringify(root)} + '/packages/console/src/store.ts')
+     return (await getGame('gba', ${JSON.stringify(imported)}))?.file.size
+   })()`), gba.length, 'local import survives bulk removal')
+   await click('‹ 返回')
+   await until("document.activeElement.dataset.lobbyFocus === 'settings:storage'", 'return focus to storage settings')
+   await click('‹ 返回')
+   await selectLobbyTab('gba')
+   await openLobbyGameMenu('gba')
+   await evaluate("sessionStorage.setItem('console-test-stalled-download', '1')")
+   await click('下载游戏')
+   await until("document.querySelector('.card-download')?.textContent.includes('下载中6%')", 'menu download card progress')
+   await until("document.querySelector('.download-shortcut') && !document.querySelector('.manager, .library-loading')", 'menu download stays in lobby')
+   await evaluate("document.querySelector('.download-shortcut').click()")
+   await until("document.querySelector('.manager article progress')?.value > 0", 'partial queue progress')
+   await click('暂停')
+   await click('‹ 返回')
+   await until("document.querySelector('.download-shortcut')?.textContent.trim() === '1'", 'paused download shortcut')
+   assert.equal(await evaluate("document.querySelector('.card-download')?.textContent"), '已暂停6%')
+   await evaluate("document.querySelector('.download-shortcut').click()")
+   await evaluate("sessionStorage.removeItem('console-test-stalled-download')")
+   await click('继续')
+   await until("document.querySelector('.manager article')?.innerText.includes('已完成')", 'queue download')
+   assert.equal(await evaluate('window.__resumeOffset'), Math.ceil(gba.length * 0.06))
+   await click('‹ 返回')
+   await selectLobbyTab('mine')
+   assert.equal(await evaluate("!!document.querySelector('.download-shortcut')"), false)
+   await until("document.querySelector('.continue')", 'continue after download')
+   console.log('automatic rotation, continue, cache cleanup and download queue passed')
  }
  const screenshot=await send('Page.captureScreenshot',{format:'png'});fs.mkdirSync(path.join(root,'.tmp'),{recursive:true});fs.writeFileSync(path.join(root,'.tmp/console-library-check.png'),Buffer.from(screenshot.data,'base64'))
  assert.deepEqual(errors,[]);console.log('PASS real WASM browser smoke tests')

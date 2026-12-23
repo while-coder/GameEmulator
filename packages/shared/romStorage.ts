@@ -47,14 +47,14 @@ export function createFileLibrary<T, S, M>(
     key(record: T): string
     split(record: T): RecordData<M>
     join(metadata: M, files: Blob[]): Promise<T> | T
-    summary(metadata: M): S
+    summary(metadata: M, files: Header<M>['files']): S
   },
 ): FileLibrary<T, S> {
   return {
     async list() {
       if (!transport) return web?.list() ?? []
       const headers = await (await request(`/${collection}`)).json() as Header<M>[]
-      return headers.map(header => codec.summary(header.metadata))
+      return headers.map(header => codec.summary(header.metadata, header.files))
     },
     async get(key) {
       if (!transport) return web?.get(key)

@@ -2,6 +2,8 @@
 import SSlider from '@qingfeng346/ui-kit/components/SSlider.vue'
 import SHint from '@qingfeng346/ui-kit/components/SHint.vue'
 import SModal from '@qingfeng346/ui-kit/components/SModal.vue'
+import { settingsTabs as tabs, type SettingsTab as Tab } from '../../../player-ui/useSettingsTab'
+import KeyboardHelp from '../../../player-ui/KeyboardHelp.vue'
 import PlayerSettingsFrame from '../../../player-ui/PlayerSettingsFrame.vue'
 import SSwitch from '@qingfeng346/ui-kit/components/SSwitch.vue'
 import SButton from '@qingfeng346/ui-kit/components/button/SButton.vue'
@@ -29,7 +31,6 @@ import RemoteSelect from '../../../player-ui/RemoteSelect.vue'
 
 const open = defineModel<boolean>('open', { default: false })
 
-type Tab = 'keys' | 'display' | 'audio' | 'misc'
 const tab = defineModel<Tab>('tab', { default: 'keys' })
 withDefaults(defineProps<{ audioOn?: boolean; standalone?: boolean }>(), { audioOn: true })
 const emit = defineEmits<{
@@ -63,12 +64,6 @@ watch(() => [player.value, currentPlayer.value.gamepadIndex], () => {
 const speedOptions = SPEED_OPTIONS.map((s) => ({ value: s, label: `${s}×` }))
 const turboOptions = TURBO_HZ_OPTIONS.map((h) => ({ value: h, label: `${h} 次/秒` }))
 
-const TABS: { key: Tab; label: string }[] = [
-  { key: 'keys', label: '按键' },
-  { key: 'display', label: '显示' },
-  { key: 'audio', label: '音频' },
-  { key: 'misc', label: '其他' },
-]
 
 const ASPECTS: { value: Aspect; label: string }[] = [
   { value: '1:1', label: '方像素 1:1' },
@@ -77,7 +72,7 @@ const ASPECTS: { value: Aspect; label: string }[] = [
 ]
 
 const TOUCH_MODES: { value: TouchPadMode; label: string }[] = [
-  { value: 'auto', label: '默认(桌面隐藏，移动端显示)' },
+  { value: 'auto', label: '自动' },
   { value: 'always', label: '显示' },
   { value: 'never', label: '隐藏' },
 ]
@@ -241,45 +236,37 @@ onBeforeUnmount(() => {
     @keydown="onOverlayKey"
   >
     <div ref="panelRef" class="settings-content player-settings">
-      <nav class="tabs player-settings-tabs" data-nav-exit-right=".player-settings-body :is(button, input, summary)" role="tablist" aria-label="设置分类">
+      <nav class="tabs player-settings-tabs" data-nav-row role="tablist" aria-label="设置分类">
         <SButton
-          v-for="t in TABS"
-          :key="t.key"
-          :class="['tab', { active: tab === t.key }]"
-          :id="`settings-tab-${t.key}`"
+          v-for="t in tabs"
+          :key="t.id"
+          :class="['tab', { active: tab === t.id }]"
+          :id="`settings-tab-${t.id}`"
           role="tab"
-          :aria-selected="tab === t.key"
-          :aria-controls="`settings-panel-${tab}`"
-          @click="tab = t.key"
+          :aria-selected="tab === t.id"
+          :aria-controls="`settings-panel-${t.id}`"
+          @click="tab = t.id"
         >
           {{ t.label }}
         </SButton>
       </nav>
 
       <fieldset v-if="$slots.actions" class="settings-actions player-settings-actions"><slot name="actions" :tab="tab" /></fieldset>
-      <section :id="`settings-panel-${tab}`" class="body player-settings-body" data-nav-row data-nav-exit-left=".player-settings-tabs [aria-selected='true']" role="tabpanel" :aria-labelledby="`settings-tab-${tab}`">
+      <section :id="`settings-panel-${tab}`" class="body player-settings-body" data-nav-row :key="tab" role="tabpanel" :aria-labelledby="`settings-tab-${tab}`">
         <!-- 按键 -->
         <div v-if="tab === 'keys'" class="keys keys-page">
-          <section class="keyboard-help keyboard-shortcuts settings-card" aria-labelledby="keyboard-shortcuts-title">
-            <h3 id="keyboard-shortcuts-title">快捷键</h3>
-            <dl>
-              <dt><kbd>Esc</kbd></dt>
-              <dd>游戏中打开暂停菜单，再按一次继续游戏。</dd>
-              <dt><kbd>Ctrl+S / F8</kbd></dt>
-              <dd>快速存档，覆盖当前游戏的快速存档槽。</dd>
-              <dt><kbd>F9</kbd></dt>
-              <dd>读取当前游戏的快速存档。</dd>
-              <dt><kbd>F11</kbd></dt>
-              <dd>在全屏与窗口模式之间切换。</dd>
-            </dl>
-          </section>
           <div class="settings-card touch-layout-card">
+            <label class="row">
+              <span>触屏手柄</span>
+              <RemoteSelect popup-class="player-settings-options" v-model="settings.misc.touchPad" :options="TOUCH_MODES" />
+            </label>
             <div class="touch-layout-setting">
               <span>触屏按键布局</span>
               <SButton @click="emit('editTouchLayout')">编辑布局</SButton>
             </div>
-            <SHint class="tip">摇杆可调整大小，A/B 和连发键可独立移动、缩放或隐藏；横屏与竖屏分别保存。</SHint>
+            <SHint class="tip">可移动、缩放或隐藏按钮。横竖屏布局分别保存。</SHint>
           </div>
+          <KeyboardHelp />
           <div class="settings-card key-bindings">
             <div class="player-switch">
               <SButton
@@ -330,58 +317,51 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <!-- 显示 -->
-        <div v-else-if="tab === 'display'" class="form settings-card">
-          <label class="row">
-            <span>画面平滑</span>
-            <SSwitch v-model:value="settings.display.smoothing" />
-          </label>
-          <label class="row">
-            <span>宽高比</span>
-            <RemoteSelect popup-class="player-settings-options" v-model="settings.display.aspect" :options="ASPECTS" />
-          </label>
-          <label class="row">
-            <span>整数倍缩放</span>
-            <SSwitch v-model:value="settings.display.integerScale" />
-          </label>
-          <label class="row">
-            <span>扫描线(CRT)</span>
-            <SSwitch v-model:value="settings.display.scanlines" />
-          </label>
-          <label class="row">
-            <span>背景色</span>
-            <input v-model="settings.display.bgColor" type="color" />
-          </label>
-        </div>
-
-        <!-- 音频 -->
-        <div v-else-if="tab === 'audio'" class="form settings-card">
-          <label class="row"><span>静音</span><SSwitch :value="!audioOn" @update:value="emit('toggleAudio')" /></label>
-          <label class="row">
-            <span>音量 {{ volumePct }}%</span>
-            <SSlider v-model:value="volumePct" :min="0" :max="100" aria-label="音量" />
-          </label>
-        </div>
-
-        <!-- 杂项 -->
-        <div v-else class="form settings-card">
-          <label class="row">
-            <span>触屏手柄</span>
-            <RemoteSelect popup-class="player-settings-options" v-model="settings.misc.touchPad" :options="TOUCH_MODES" />
-          </label>
-          <label class="row">
-            <span>运行速度</span>
-            <RemoteSelect popup-class="player-settings-options" v-model="settings.misc.speed" :options="speedOptions" />
-          </label>
-          <label class="row">
-            <span>连发频率</span>
-            <RemoteSelect popup-class="player-settings-options" v-model="settings.misc.turboHz" :options="turboOptions" />
-          </label>
-          <label class="row">
-            <span>显示按下的按键<br /><SHint class="hint-text">调试用,状态栏实时显示键盘/手柄/遥控按键</SHint></span>
-            <SSwitch v-model:value="settings.misc.showInputDebug" />
-          </label>
-          <div class="settings-reset"><SButton @click="resetSettings">恢复全部默认设置</SButton></div>
+        <div v-else class="general-page">
+          <section class="settings-card">
+            <h3>画面</h3>
+            <label class="row">
+              <span>画面平滑</span>
+              <SSwitch v-model:value="settings.display.smoothing" />
+            </label>
+            <label class="row">
+              <span>宽高比</span>
+              <RemoteSelect popup-class="player-settings-options" v-model="settings.display.aspect" :options="ASPECTS" />
+            </label>
+            <label class="row">
+              <span>整数倍缩放</span>
+              <SSwitch v-model:value="settings.display.integerScale" />
+            </label>
+            <label class="row">
+              <span>扫描线（CRT）</span>
+              <SSwitch v-model:value="settings.display.scanlines" />
+            </label>
+            <label class="row">
+              <span>背景色</span>
+              <input v-model="settings.display.bgColor" type="color" />
+            </label>
+          </section>
+          <section class="settings-card">
+            <h3>声音与运行</h3>
+            <label class="row"><span>静音</span><SSwitch :value="!audioOn" @update:value="emit('toggleAudio')" /></label>
+            <label class="row">
+              <span>音量 {{ volumePct }}%</span>
+              <SSlider v-model:value="volumePct" :min="0" :max="100" aria-label="音量" />
+            </label>
+            <label class="row">
+              <span>运行速度</span>
+              <RemoteSelect popup-class="player-settings-options" v-model="settings.misc.speed" :options="speedOptions" />
+            </label>
+            <label class="row">
+              <span>连发频率</span>
+              <RemoteSelect popup-class="player-settings-options" v-model="settings.misc.turboHz" :options="turboOptions" />
+            </label>
+            <label class="row">
+              <span>显示按下的按键<br /><SHint class="hint-text">在状态栏显示键盘、手柄和遥控器输入</SHint></span>
+              <SSwitch v-model:value="settings.misc.showInputDebug" />
+            </label>
+            <div class="settings-reset"><SButton @click="resetSettings">恢复全部默认设置</SButton></div>
+          </section>
         </div>
       </section>
       <SHint v-if="tab === 'keys'" class="shortcut-hint player-settings-hint">

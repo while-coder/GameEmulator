@@ -17,6 +17,7 @@ import { usePlaySession } from '../../player-ui/usePlayHistory'
 import { useRemoteNav } from '../../player-ui/useRemoteNav'
 import type { PlayerEntry } from '../../player-ui/playerEntry'
 import { useFullscreen } from '../../player-ui/useFullscreen'
+import { useAutoSave } from '../../player-ui/useAutoSave'
 import { nextSaveLabel, type SaveKind } from '../../shared/saveSlots'
 import { enabledCheatCodes, readCheats, type CheatSystem } from '../../shared/cheats'
 import type { TouchControlLayout } from '../../player-ui/touchLayout'
@@ -289,9 +290,21 @@ async function restart() {
   busyAction.value = false
 }
 async function quickLoad() { await guard(async () => { await syncStates(); const state = states.value.find(state => state.kind === 'quick'); if (!state) throw new Error('此游戏还没有快速存档'); await restore(state) }) }
+const saveOnExit = useAutoSave(playing, async () => {
+  const game = current.value, active = runner.value
+  if (!game || !active) return
+  busyAction.value = true
+  try {
+    let preview: Blob | undefined
+    const data = await active.save(image => { preview = image })
+    await putState(system, game.hash, active.build, 'auto', '自动存档', data, game.name, preview)
+  } finally { busyAction.value = false }
+}, message => { error.value = message })
+
 async function leave() {
   if (busy.value) return
   leaving.value = true
+  if (!await saveOnExit()) { leaving.value = false; return }
   await guard(async () => {
     releaseInputs()
     await runner.value?.dispose()

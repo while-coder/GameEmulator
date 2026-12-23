@@ -6,7 +6,7 @@ type SaveRecord = { key: string }
 type BinaryReference = { saveFile: number; bytes: boolean }
 
 export function createSaveLibrary<T extends SaveRecord>(system: GameSystem) {
-  const native = createFileLibrary<T, string, SaveRecord>(`${system}/saver`, undefined, {
+  const native = createFileLibrary<T, { key: string; size: number }, SaveRecord>(`${system}/saver`, undefined, {
     key: record => record.key,
     split(record) {
       const files: Blob[] = []
@@ -30,7 +30,7 @@ export function createSaveLibrary<T extends SaveRecord>(system: GameSystem) {
       await Promise.all(pending)
       return record
     },
-    summary: record => record.key,
+    summary: (record, files) => ({ key: record.key, size: files.reduce((n, file) => n + file.size, 0) }),
   })
 
   // Serialize native read-modify-write operations with writes and deletes.
@@ -48,11 +48,52 @@ export function createSaveLibrary<T extends SaveRecord>(system: GameSystem) {
     await transactionDone(transaction)
   }
 
+  async function keys(): Promise<string[]> {
+    if (hasNativeFileStorage()) return (await native.list()).map(item => item.key)
+    const db = await openPlatformLibrary(system)
+    return (await requestResult(db.transaction('saver').objectStore('saver').getAllKeys())).map(String)
+  }
+
+  async function put(record: T) {
+    const nativeStorage = hasNativeFileStorage()
+    if (nativeStorage) await native.put(record)
+    else await writeWeb(records => { records.put(record) })
+    if (!('kind' in record) || record.kind !== 'auto') return
+    // Trim only after committing the replacement, never a quick or manual slot.
+    const prefix = record.key.slice(0, record.key.lastIndexOf(':') + 1)
+    if (!prefix.includes(':auto:') && !prefix.startsWith('auto:')) return
+    const previous = (await keys()).filter(key => key.startsWith(prefix) && key !== record.key).sort().reverse()
+    for (const key of previous.slice(2)) {
+      if (nativeStorage) await native.remove(key)
+      else await writeWeb(records => { records.delete(key) })
+    }
+  }
+
   return {
+    keys,
+    async size() {
+      if (hasNativeFileStorage()) return (await native.list()).reduce((sum, file) => sum + file.size, 0)
+      const db = await openPlatformLibrary(system)
+      const tx = db.transaction('saver')
+      let bytes = 0
+      const count = (value: unknown) => {
+        if (value instanceof Blob) bytes += value.size
+        else if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer) bytes += value.byteLength
+        else if (value && typeof value === 'object') Object.values(value).forEach(count)
+      }
+      const cursor = tx.objectStore('saver').openCursor()
+      cursor.onsuccess = () => {
+        if (!cursor.result) return
+        count(cursor.result.value)
+        cursor.result.continue()
+      }
+      await transactionDone(tx)
+      return bytes
+    },
     async list(prefix?: string): Promise<T[]> {
       if (hasNativeFileStorage()) {
         const records: T[] = []
-        for (const key of await native.list()) {
+        for (const { key } of await native.list()) {
           if (prefix !== undefined && !key.startsWith(prefix)) continue
           const record = await native.get(key)
           if (record) records.push(record)
@@ -69,8 +110,7 @@ export function createSaveLibrary<T extends SaveRecord>(system: GameSystem) {
       return requestResult(db.transaction('saver').objectStore('saver').get(key))
     },
     put(record: T) {
-      if (hasNativeFileStorage()) return writeNative(() => native.put(record))
-      return writeWeb(records => { records.put(record) })
+      return hasNativeFileStorage() ? writeNative(() => put(record)) : put(record)
     },
     remove(key: string) {
       if (hasNativeFileStorage()) return writeNative(() => native.remove(key))

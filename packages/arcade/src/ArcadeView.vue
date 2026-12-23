@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { finishTextEditing } from '../../player-ui/remoteNavigation'
-import { useSettingsTab } from '../../player-ui/useSettingsTab'
+import { useSettingsTab, settingsTabs as tabs } from '../../player-ui/useSettingsTab'
 import PlayerSaveList from '../../player-ui/PlayerSaveList.vue'
 import type { SaveListItem } from '../../player-ui/saveList'
 import PauseMenu from '../../player-ui/PauseMenu.vue'
@@ -9,6 +9,7 @@ import PlayerEntryError from '../../player-ui/PlayerEntryError.vue'
 import { useLibraryOperation } from '../../player-ui/useLibraryOperation'
 import { usePlaySession } from '../../player-ui/usePlayHistory'
 import type { PlayerEntry } from '../../player-ui/playerEntry'
+import { useAutoSave } from '../../player-ui/useAutoSave'
 import { nextSaveLabel, type SaveKind } from '../../shared/saveSlots'
 import { canSaveGamePreview, putGamePreview } from '../../console/src/store'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
@@ -31,6 +32,7 @@ import { useArcadeInput } from './composables/useArcadeInput'
 import { useFullscreen } from './composables/useFullscreen'
 import { navEnabled, useRemoteNav } from './composables/useRemoteNav'
 import '../../player-ui/player.css'
+import KeyboardHelp from '../../player-ui/KeyboardHelp.vue'
 import PlayerSettingsFrame from '../../player-ui/PlayerSettingsFrame.vue'
 import '../../player-ui/library.css'
 
@@ -47,7 +49,6 @@ const {operation,cancelling,cancelOperation,runOperation}=useLibraryOperation()
 const layoutEditing=ref(false)
 const touchLayoutDraft=ref<TouchLayout>()
 const tab=useSettingsTab('arcade')
-const tabs=[{id:'keys',label:'按键'},{id:'display',label:'显示'},{id:'audio',label:'音频'},{id:'misc',label:'其他'}] as const
 const pauseOpen=ref(false)
 const savesOpen=ref(false)
 const savePanel=ref<InstanceType<typeof PlayerSaveList>|null>(null)
@@ -190,11 +191,12 @@ async function save(kind:SaveKind='quick'){
   const dependencies=currentDependencies.value
   let preview: Blob | undefined
   const state=await runner.value.save(image => { preview = image })
-  const snapshot:Snapshot={key:currentBundle(game,dependencies),kind:'quick',gameName:currentGameName.value,gameHash:game.hash,dependencies:dependencies.map(d=>({name:d.name,hash:d.hash})),coreBuild:coreBuild(),state,preview,savedAt:Date.now()}
+  const snapshot:Snapshot={key:currentBundle(game,dependencies),kind,gameName:currentGameName.value,gameHash:game.hash,dependencies:dependencies.map(d=>({name:d.name,hash:d.hash})),coreBuild:coreBuild(),state,preview,savedAt:Date.now()}
   if(kind==='normal'){
     const label=nextSaveLabel(snapshots.value.filter(item=>item.gameHash===game.hash&&item.coreBuild===coreBuild()))
     await createSnapshot(snapshot,label)
   }else await putSnapshot(snapshot)
+  if (kind === 'auto') return
   snapshots.value=await listSnapshots()
   notify(kind==='normal'?'已新建存档':'已快速存档')
 }
@@ -228,9 +230,16 @@ async function loadSaves(): Promise<SaveListItem[]> {
   }))
 }
 async function stop(){layoutEditing.value=false;touchLayoutDraft.value=undefined;input.releaseAll();current.value=null;currentDependencies.value=[];playbackFailed.value=false;menuOpen.value=false;pauseOpen.value=false;await runner.value?.dispose();await fullscreen.exit()}
+const saveOnExit = useAutoSave(enabled, async () => {
+  if (!current.value || playbackFailed.value) return
+  busy.value = true
+  try { await save('auto') }
+  finally { busy.value = false }
+}, notify)
 async function leave(){
   if(busy.value||leaving.value)return
   leaving.value=true
+  if (!await saveOnExit()) { leaving.value = false; return }
   try{await stop();await flushPlayHistory();await props.onLeave()}catch(err){error.value=String(err)}finally{leaving.value=false}
 }
 function nativeBack(): 'handled'{
@@ -363,7 +372,7 @@ const PAD_LABELS:Record<number,string>={0:'A / ×',1:'B / ○',2:'X / □',3:'Y 
     <PlayerSettingsFrame ref="settingsFrame" :modal="SModal" :show="menuOpen" :page="entry?.kind === 'settings' && !loaded"
       title="街机设置" class="arcade-modal" :closable="!busy && !leaving" @close="closeMenu">
       <div ref="panel" class="arcade-menu player-settings">
-        <nav class="arcade-tabs player-settings-tabs" data-nav-exit-right=".player-settings-body :is(button, input, summary)" role="tablist" aria-label="街机设置分类"><SButton v-for="item in tabs" :key="item.id" :id="`arcade-tab-${item.id}`" class="arcade-tab" :class="{active:tab===item.id}" role="tab" :aria-selected="tab===item.id" :aria-controls="`arcade-panel-${item.id}`" :disabled="busy||leaving" @click="tab=item.id">{{item.label}}</SButton></nav>
+        <nav class="arcade-tabs player-settings-tabs" data-nav-row role="tablist" aria-label="街机设置分类"><SButton v-for="item in tabs" :key="item.id" :id="`arcade-tab-${item.id}`" class="arcade-tab" :class="{active:tab===item.id}" role="tab" :aria-selected="tab===item.id" :aria-controls="`arcade-panel-${item.id}`" :disabled="busy||leaving" @click="tab=item.id">{{item.label}}</SButton></nav>
         <div v-if="error||busy" class="player-settings-notices">
           <div v-if="error || retryAction" class="arcade-error">
             <span v-if="error" role="alert">{{error}}</span>
@@ -372,13 +381,14 @@ const PAD_LABELS:Record<number,string>={0:'A / ×',1:'B / ○',2:'X / □',3:'Y 
           </div>
           <p v-if="busy" class="arcade-progress" role="status">{{progressText}}</p>
         </div>
-        <fieldset :id="`arcade-panel-${tab}`" class="arcade-content player-settings-body" data-nav-row data-nav-exit-left=".player-settings-tabs [aria-selected='true']" :disabled="busy||leaving" role="tabpanel" :aria-labelledby="`arcade-tab-${tab}`">
+        <fieldset :id="`arcade-panel-${tab}`" class="arcade-content player-settings-body" data-nav-row :key="tab" :disabled="busy||leaving" role="tabpanel" :aria-labelledby="`arcade-tab-${tab}`">
           <section v-if="tab==='keys'" class="keys-page">
-            <section class="keyboard-help settings-card"><h3>快捷键</h3><dl><dt><kbd>Esc</kbd></dt><dd>游戏中打开暂停菜单，再按一次继续游戏。</dd><dt><kbd>Ctrl+S / F8</kbd></dt><dd>快速存档。</dd><dt><kbd>F9</kbd></dt><dd>读取本游戏快速存档。</dd><dt><kbd>F11</kbd></dt><dd>全屏 / 窗口切换。</dd></dl></section>
             <div class="settings-card touch-layout-card">
+              <label class="row">触屏手柄<RemoteSelect v-model="settings.touch" popup-class="player-settings-options" :options="[{value:'auto',label:'自动'},{value:'always',label:'显示'},{value:'never',label:'隐藏'}]" /></label>
               <div class="touch-layout-setting"><span>触屏按键布局</span><SButton @click="editTouchLayout">编辑布局</SButton></div>
-              <SHint>摇杆可调整大小，每个动作按钮可独立移动、缩放或隐藏；横屏与竖屏分别保存。</SHint>
+              <SHint>可移动、缩放或隐藏按钮。横竖屏布局分别保存。</SHint>
             </div>
+            <KeyboardHelp />
             <div class="settings-card key-bindings">
               <div class="player-switch"><SButton v-for="(_, i) in settings.players" :key="i" :aria-pressed="player === i" @click="player = i">玩家 {{ i + 1 }}</SButton></div>
               <SHint>六键为 Y / X / L、B / A / R 两排布局，投币后按开始。手柄按连接顺序分配给两位玩家，左摇杆与十字键均可控制方向；游戏按核心默认布局映射。</SHint>
@@ -392,17 +402,19 @@ const PAD_LABELS:Record<number,string>={0:'A / ×',1:'B / ○',2:'X / □',3:'Y 
             </div>
           </section>
 
-          <section v-else-if="tab==='display'" class="display-page settings-card">
-            <label class="row">画面平滑<SSwitch v-model:value="settings.smoothing" /></label>
-            <label class="row">宽高比<RemoteSelect v-model="settings.aspect" popup-class="player-settings-options" :options="[{value:'auto',label:'自动（跟随游戏方向）'},{value:'4:3',label:'4:3 横屏'},{value:'3:4',label:'3:4 竖屏'}]" /></label>
-          </section>
-          <section v-else-if="tab==='audio'" class="display-page settings-card">
-            <label class="row">静音<SSwitch v-model:value="settings.muted" /></label>
-          </section>
-          <section v-else class="display-page settings-card">
-            <label class="row">触屏手柄<RemoteSelect v-model="settings.touch" popup-class="player-settings-options" :options="[{value:'auto',label:'默认（桌面隐藏，移动端显示）'},{value:'always',label:'显示'},{value:'never',label:'隐藏'}]" /></label>
-            <details class="core-licenses"><summary tabindex="0">开源许可</summary><h4>FB Alpha 2012</h4><pre>{{fbaLicense}}</pre><h4>FinalBurn Neo</h4><pre>{{fbneoLicense}}</pre><h4>RetroArch</h4><pre>{{retroarchLicense}}</pre></details>
-          </section>
+          <div v-else class="general-page">
+            <section class="settings-card">
+              <h3>画面与声音</h3>
+              <label class="row">画面平滑<SSwitch v-model:value="settings.smoothing" /></label>
+              <label class="row">宽高比<RemoteSelect v-model="settings.aspect" popup-class="player-settings-options" :options="[{value:'auto',label:'跟随游戏方向'},{value:'4:3',label:'4:3 横屏'},{value:'3:4',label:'3:4 竖屏'}]" /></label>
+              <label class="row">静音<SSwitch v-model:value="settings.muted" /></label>
+            </section>
+            <section class="settings-card">
+              <h3>内核与许可</h3>
+              <div class="row"><span>街机内核</span><span>FB Alpha 2012 / FinalBurn Neo</span></div>
+              <details class="core-licenses"><summary tabindex="0">开源许可</summary><h4>FB Alpha 2012</h4><pre>{{fbaLicense}}</pre><h4>FinalBurn Neo</h4><pre>{{fbneoLicense}}</pre><h4>RetroArch</h4><pre>{{retroarchLicense}}</pre></details>
+            </section>
+          </div>
         </fieldset>
         <SHint v-if="tab==='keys'" class="player-settings-hint">点击「菜单」暂停游戏，可继续游戏或进入设置；点击「快存」快速存档。</SHint>
       </div>

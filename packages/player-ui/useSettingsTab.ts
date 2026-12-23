@@ -1,15 +1,18 @@
 import type { GameSystem } from '../shared/playHistory'
 import { ref, watch } from 'vue'
 
-const SETTINGS_TABS = ['keys', 'display', 'audio', 'misc'] as const
-type SettingsTab = typeof SETTINGS_TABS[number]
+export const settingsTabs = [
+  { id: 'keys', label: '按键与手柄' },
+  { id: 'general', label: '常规' },
+] as const
+export type SettingsTab = typeof settingsTabs[number]['id']
 
 export function useSettingsTab(system: GameSystem) {
   const storageKey = `${system}:settingsTab`
   let initial: SettingsTab = 'keys'
   try {
     const saved = localStorage.getItem(storageKey)
-    if (SETTINGS_TABS.includes(saved as SettingsTab)) initial = saved as SettingsTab
+    if (saved && ['display', 'audio', 'misc', 'general'].includes(saved)) initial = 'general'
   } catch {}
 
   const tab = ref<SettingsTab>(initial)

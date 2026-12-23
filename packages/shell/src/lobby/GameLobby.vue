@@ -5,15 +5,19 @@ import LobbySearchKeyboard from './LobbySearchKeyboard.vue'
 import RemoteSelect from '../../../player-ui/RemoteSelect.vue'
 import PlayerSaveList from '../../../player-ui/PlayerSaveList.vue'
 import { loadLobbySaves } from './lobbySaveList'
+import { size } from './fileSize'
+import LibraryManager from './LibraryManager.vue'
 import LibraryLoading from '../../../player-ui/LibraryLoading.vue'
-import { useLibraryOperation } from '../../../player-ui/useLibraryOperation'
+import { useDownloads, gameId, type Task } from './useDownloads'
+import { useContinue } from './useContinue'
+import { autoSaveSetting, autoSaveOptions, autoSavePreference } from '../../../player-ui/useAutoSave'
 import { useRemoteNav } from '../../../player-ui/useRemoteNav'
 import { focusNavigationElement } from '../../../player-ui/remoteNavigation'
 import { compareGameNames, createGameSearch } from '../../../shared/gameText'
 import type { GameSystem } from '../../../shared/playHistory'
 import { reloadProfile } from '../../../player-ui/useProfile'
 import { systems } from '../../../console/src/systems'
-import { onlinePlatforms, platforms, useLobbyLibrary, type LobbyDownloadProgress, type LobbyGame } from './useLobbyLibrary'
+import { onlinePlatforms, platforms, useLobbyLibrary, type LobbyGame } from './useLobbyLibrary'
 import { densityOptions, loadPreferences, readLobbyReturn, saveLobbyReturn, savePreferences, type LobbyState, type LobbyTab, type PlatformFilter } from './lobbyPreferences'
 import LobbyGameCard from './LobbyGameCard.vue'
 import CurrentReleaseDialog from '../CurrentReleaseDialog.vue'
@@ -24,7 +28,7 @@ import lobbyIcon from '../../../../apps/app/public/favicon.png?url'
 import '../../../player-ui/library.css'
 import '../../../player-ui/settingsPage.css'
 
-const PAGE_SIZE = 36
+const TARGET_PAGE_SIZE = 36
 const props = withDefaults(defineProps<{
   active?: boolean
   nativeSaves?: boolean
@@ -46,9 +50,34 @@ const pspInput = ref<HTMLInputElement | null>(null)
 const importingPsp = ref(false)
 const importStatus = ref('')
 const pspAccept = systems.psp.extensions.map(extension => '.' + extension).join(',')
-const { operation, cancelling, cancelOperation, runOperation } = useLibraryOperation()
-const downloadProgress = ref<LobbyDownloadProgress | null>(null)
-const busy = computed(() => navigating.value || removing.value || importingPsp.value || !!operation.value)
+const manager = ref<InstanceType<typeof LibraryManager> | null>(null)
+const managerTitles = { downloads: '下载管理中心', storage: '存储空间管理' }
+const managing = ref<keyof typeof managerTitles>()
+let managerScroll = 0
+let managerOrigin = ''
+const interval = ref(autoSaveSetting())
+watch(interval, value => {
+  try { localStorage.setItem(autoSavePreference, value) }
+  catch { launchError.value = '无法保存自动存档设置' }
+})
+function openManager(view: keyof typeof managerTitles = 'downloads') {
+  if (busy.value) return
+  managerScroll = scrollArea.value?.scrollTop ?? 0
+  managerOrigin = settingsOpen.value ? 'settings:' + view : 'download-shortcut'
+  managing.value = view
+  void nextTick(focusDefault)
+}
+function closeManager() {
+  if (manager.value?.back()) return
+  managing.value = undefined
+  void nextTick(() => {
+    if (scrollArea.value) scrollArea.value.scrollTop = managerScroll
+    if (!focusById(managerOrigin, true) && !focusById('settings')) focusDefault()
+  })
+}
+// Only this in-memory intent may launch a game. The persisted queue never launches players.
+const foreground = shallowRef<{ task: Task; game: LobbyGame; focus: string; saveKey?: string }>()
+const busy = computed(() => !!foreground.value || navigating.value || removing.value || importingPsp.value)
 const preferences = reactive(loadPreferences())
 watch(preferences, savePreferences)
 
@@ -60,7 +89,6 @@ const searchOpen = ref(saved?.searchOpen ?? false)
 const searchQuery = ref(saved?.searchQuery ?? '')
 const searchPage = ref(saved?.searchPage ?? 1)
 const settingsOpen = ref(saved?.settingsOpen ?? false)
-const aboutOpen = ref(false)
 const releaseDialog = ref<InstanceType<typeof CurrentReleaseDialog> | null>(null)
 const releaseModal = ref(false)
 const checkingUpdate = ref(false)
@@ -99,7 +127,29 @@ const activePlatform = computed<PlatformFilter>(() => {
   const value = tab ? platformFilters[tab] : 'all'
   return collectionPlatforms.value.some(platform => platform.value === value) ? value : 'all'
 })
-const gameId = (game: LobbyGame) => `${game.system}:${game.key}`
+const downloads = useDownloads(games, id => sources.some(source =>
+  id.startsWith(source.platform.value + ':') && (source.loading.value || source.localLoading.value)))
+const { count, pending } = downloads
+const platformRows = computed(() => sources.map(source => {
+  const { label, value } = source.platform
+  const count = source.games.value.filter(game => game.local).length
+  const detail = source.localFailed.value ? '读取失败' : source.localLoading.value ? '读取中…' : count ? '本地 ' + count + ' 款' : ''
+  return { value, label, detail }
+}))
+const supportBytes = computed(() => sources.reduce((sum, source) => sum + source.supportBytes.value, 0))
+const incomplete = computed(() => sources.some(source => source.localFailed.value || source.localLoading.value))
+const gameBytes = computed(() => games.value.reduce((sum, game) => sum + game.bytes, supportBytes.value))
+watch(count, value => {
+  if (!value && document.activeElement === root.value?.querySelector('[data-lobby-focus="download-shortcut"]')) {
+    void nextTick(() => focusById('settings'))
+  }
+})
+const { available, latest, preview, saveFor, refresh: refreshSaves } = useContinue(games, () => !!props.nativeSaves)
+async function continueGame(game: LobbyGame) {
+  if (busy.value || !props.active) return
+  const saveKey = await saveFor(game)
+  await goToPlayer(game.system, focusId(game), game, saveKey).catch(() => refreshSaves())
+}
 const currentPage = computed({
   get: () => searchOpen.value ? searchPage.value : page.value,
   set: value => { if (searchOpen.value) searchPage.value = value; else page.value = value },
@@ -135,8 +185,45 @@ const filtered = computed(() => {
   }
   return list
 })
-const totalPages = computed(() => Math.max(1, Math.ceil(filtered.value.length / PAGE_SIZE)))
-const visibleGames = computed(() => filtered.value.slice((currentPage.value - 1) * PAGE_SIZE, currentPage.value * PAGE_SIZE))
+const cardGrid = ref<HTMLElement | null>(null)
+const browseSize = ref(TARGET_PAGE_SIZE)
+const searchSize = ref(TARGET_PAGE_SIZE)
+const pageSize = computed(() => searchOpen.value ? searchSize.value : browseSize.value)
+const totalPages = computed(() => Math.max(1, Math.ceil(filtered.value.length / pageSize.value)))
+const visibleGames = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value
+  return filtered.value.slice(start, start + pageSize.value)
+})
+
+// Read the actual auto-fill tracks, including the narrower search layout and mobile overrides.
+function measurePage() {
+  const grid = cardGrid.value
+  if (!grid?.clientWidth) return
+  const tracks = getComputedStyle(grid).gridTemplateColumns
+  if (!tracks || tracks === 'none') return
+  const columns = tracks.trim().split(/\s+/).length
+  const size = columns * Math.max(1, Math.round(TARGET_PAGE_SIZE / columns))
+  if (size === pageSize.value) return
+
+  const focused = document.activeElement?.closest<HTMLElement>('[data-lobby-focus]')
+  const anchor = focused && grid.contains(focused) ? focused.dataset.lobbyFocus : undefined
+  const index = anchor ? filtered.value.findIndex(game => focusId(game) === anchor) : -1
+  const first = (currentPage.value - 1) * pageSize.value
+  const target = searchOpen.value ? searchSize : browseSize
+  target.value = size
+  if (pendingReturn.value) return
+  currentPage.value = Math.floor((index >= 0 ? index : first) / size) + 1
+  if (anchor) void nextTick(() => focusById(anchor, true))
+}
+
+watch(cardGrid, (grid, _, cleanup) => {
+  if (!grid) return
+  measurePage()
+  const observer = new ResizeObserver(measurePage)
+  observer.observe(grid)
+  cleanup(() => observer.disconnect())
+}, { flush: 'post' })
+watch([searchOpen, () => preferences.density], measurePage, { flush: 'post' })
 const emptyMessage = computed(() => {
   if (searchOpen.value && !hasQuery.value) return '输入游戏名或拼音搜索'
   if (loading.value) return '正在读取游戏…'
@@ -171,10 +258,11 @@ async function restoreLobby() {
   const state = pendingReturn.value
   if (!state) return
   if (!settingsOpen.value && loading.value) return
+  measurePage()
   pendingReturn.value = undefined
   if (!settingsOpen.value) {
     const selected = filtered.value.findIndex(game => focusId(game) === state.focus)
-    currentPage.value = selected >= 0 ? Math.floor(selected / PAGE_SIZE) + 1 : Math.min(currentPage.value, totalPages.value)
+    currentPage.value = selected >= 0 ? Math.floor(selected / pageSize.value) + 1 : Math.min(currentPage.value, totalPages.value)
   }
   await nextTick()
   const area = settingsOpen.value ? settingsArea.value : scrollArea.value
@@ -183,7 +271,7 @@ async function restoreLobby() {
 }
 
 function focusDefault() {
-  if (aboutOpen.value) focusById('close-about')
+  if (managing.value) focusById('close-manager')
   else if (settingsOpen.value) focusById('close-settings')
   else if (searchOpen.value) focusById('search-keyboard')
   else focusById(`tab:${selectedTab.value}`)
@@ -255,16 +343,6 @@ function closeSettings() {
   })
 }
 
-function openAbout() {
-  aboutOpen.value = true
-  void nextTick(focusDefault)
-}
-
-function closeAbout() {
-  aboutOpen.value = false
-  void nextTick(() => focusById('about', true))
-}
-
 async function checkUpdate() {
   if (!props.checkForUpdate || checkingUpdate.value || installingUpdate.value) return
   checkingUpdate.value = true
@@ -299,6 +377,7 @@ async function runUpdateAction() {
 }
 
 function closeSaves() {
+  void refreshSaves()
   const game = saveGame.value
   saveGame.value = null
   if (game) void nextTick(() => {
@@ -317,6 +396,41 @@ function loadSaves() {
 
 async function goToPlayer(system: GameSystem, focus: string, game?: LobbyGame, saveKey?: string) {
   if (!props.active || busy.value) return
+  if (game?.download) {
+    launchError.value = ''
+    const task = downloads.add(game)
+    if (task) foreground.value = { task, game, focus, saveKey }
+    return
+  }
+  await launchPlayer(system, focus, game, saveKey)
+}
+
+function dismissDownload(cancel: boolean) {
+  const request = foreground.value
+  if (!request) return
+  foreground.value = undefined
+  if (cancel) downloads.change(request.task)
+  void nextTick(() => {
+    if (!focusById(request.focus, true)) focusDefault()
+  })
+}
+
+watch(() => foreground.value?.task.status, status => {
+  const request = foreground.value
+  if (!request) return
+  if (status === '失败') {
+    launchError.value = request.task.error || '下载失败，请重试'
+    dismissDownload(false)
+  } else if (status === '已完成') {
+    foreground.value = undefined
+    if (props.active) {
+      void launchPlayer(request.game.system, request.focus, request.game, request.saveKey)
+        .catch(() => refreshSaves())
+    }
+  }
+})
+
+async function launchPlayer(system: GameSystem, focus: string, game?: LobbyGame, saveKey?: string) {
   if (game?.system === 'psp' && !game.local) {
     const message = game.localStatusUnknown ? '暂时无法确认 PSP 文件状态，请重试读取。' : 'PSP 游戏文件缺失，请重新导入。'
     if (saveKey) throw new Error(message)
@@ -396,18 +510,20 @@ async function toggleFavorite(game: LobbyGame) {
 async function changeCache(game: LobbyGame, action: 'download' | 'remove') {
   if (busy.value) return
   launchError.value = ''
+  if (action === 'download' && game.download) {
+    downloads.add(game)
+    return
+  }
   try {
-    if (action === 'download' && game.download) {
-      const download = game.download
-      await runOperation(game.name, 'download', signal => download(signal, value => { downloadProgress.value = value }))
-    } else if (action === 'remove' && game.removeCache) {
+    if (action === 'remove' && game.removeCache) {
       removing.value = true
       await game.removeCache()
+      const completed = downloads.tasks.value.find(t => t.id === gameId(game) && t.status === '已完成')
+      if (completed) downloads.change(completed)
     }
   } catch (reason) {
     launchError.value = reason instanceof Error ? reason.message : String(reason)
   } finally {
-    downloadProgress.value = null
     removing.value = false
     await nextTick()
     if (!focusById(focusId(game), true)) focusDefault()
@@ -420,7 +536,7 @@ async function resume() {
   if (!state) return
   readLobbyReturn()
   navigating.value = false
-  const refreshed = Promise.all([reloadProfile(), ...sources.map(source => source.refreshLocal())])
+  const refreshed = Promise.all([refreshSaves(), reloadProfile(), ...sources.map(source => source.refreshLocal())])
   if (!state.settingsOpen) await refreshed
   pendingReturn.value = state
   await restoreLobby()
@@ -428,15 +544,15 @@ async function resume() {
 }
 
 function handleBack(): boolean {
+  if (foreground.value) { dismissDownload(true); return true }
   if (releaseDialog.value?.handleBack()) return true
-  if (operation.value) { cancelOperation(); return true }
+  if (managing.value) { closeManager(); return true }
   if (saveGame.value) { savePanel.value?.back(); return true }
   const menu = document.querySelector<HTMLDialogElement>('dialog.game-card-menu[open]')
   if (menu) { menu.close(); return true }
   const filter = document.querySelector<HTMLElement>('.rs-backdrop')
   if (filter) { filter.click(); return true }
-  if (aboutOpen.value) closeAbout()
-  else if (settingsOpen.value) closeSettings()
+  if (settingsOpen.value) closeSettings()
   else if (searchOpen.value) closeSearch()
   else return false
   return true
@@ -472,30 +588,40 @@ useRemoteNav({
 defineExpose({ handleBack, resume, focusDefault })
 onMounted(() => {
   document.documentElement.classList.add('game-lobby-page')
+  window.addEventListener('resize', measurePage)
   for (const source of sources) void source.load()
   if (pendingReturn.value) void restoreLobby()
   else void nextTick(focusDefault)
 })
-onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page'))
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', measurePage)
+  document.documentElement.classList.remove('game-lobby-page')
+})
 </script>
 
 <template>
   <main ref="root" class="game-lobby settings-page-layout" :data-density="preferences.density">
-    <header :class="settingsOpen ? 'settings-page-header' : 'lobby-header'" data-nav-row>
-      <button v-if="aboutOpen" type="button" class="settings-back" data-lobby-focus="close-about" @click="closeAbout">‹ 返回</button>
+    <header :class="settingsOpen || managing ? 'settings-page-header' : 'lobby-header'" data-nav-row>
+      <button v-if="managing" type="button" class="settings-back" data-lobby-focus="close-manager" @click="closeManager">‹ 返回</button>
       <button v-else-if="settingsOpen" type="button" class="settings-back" data-lobby-focus="close-settings" @click="closeSettings">‹ 返回</button>
       <button v-else-if="searchOpen" type="button" @click="closeSearch">‹ 返回</button>
       <img v-else class="lobby-logo" :src="lobbyIcon" alt="" width="44" height="44" />
-      <h1>{{ aboutOpen ? '关于' : settingsOpen ? '设置' : searchOpen ? '搜索游戏' : '游戏大厅' }}</h1>
-      <div v-if="!settingsOpen && !searchOpen" class="lobby-header-actions">
+      <h1>{{ managing ? managerTitles[managing] : settingsOpen ? '设置' : searchOpen ? '搜索游戏' : '游戏大厅' }}</h1>
+      <div v-if="!settingsOpen && !searchOpen && !managing" class="lobby-header-actions">
         <button type="button" data-lobby-focus="search" @click="openSearch"><span class="search-icon" aria-hidden="true"></span>搜索</button>
         <button type="button" data-lobby-focus="refresh" :aria-label="pspTab ? '刷新 PSP 文件状态' : '刷新游戏目录'" :aria-disabled="refreshDisabled" :aria-busy="refreshing"
           @click="refreshCatalogs">{{ refreshing ? '刷新中' : '刷新' }}</button>
+        <button v-if="count" type="button" class="download-shortcut" data-lobby-focus="download-shortcut"
+          :aria-label="`下载管理中心，${count} 个未完成任务`" title="下载管理中心" @click="openManager()">
+          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+          </svg>{{ count }}
+        </button>
         <button type="button" data-lobby-focus="settings" @click="openSettings">设置</button>
       </div>
     </header>
 
-    <div v-if="settingsOpen" v-show="!aboutOpen" ref="settingsArea" class="lobby-settings">
+    <div v-if="settingsOpen" v-show="!managing" ref="settingsArea" class="lobby-settings">
       <div class="settings-layout">
         <section class="settings-group settings-preferences" aria-labelledby="lobby-settings-title">
           <h2 id="lobby-settings-title">大厅偏好</h2>
@@ -514,56 +640,60 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
             </div>
           </div>
         </section>
-        <section class="settings-group settings-platforms" aria-labelledby="platform-settings-title">
-          <h2 id="platform-settings-title">平台设置</h2>
+        <section class="settings-group settings-management" aria-labelledby="management-title">
+          <h2 id="management-title">游戏管理</h2>
           <div class="settings-surface">
-            <button v-for="item in platforms" :key="item.value" type="button" class="settings-row settings-link platform-link"
+            <div class="settings-row">
+              <span>自动存档</span>
+              <RemoteSelect v-model="interval" :options="autoSaveOptions" aria-label="自动存档" popup-class="lobby-settings-options" />
+            </div>
+            <button v-for="(title, view) in managerTitles" :key="view" type="button" class="settings-row settings-link"
+              :data-lobby-focus="`settings:${view}`" @click="openManager(view)">
+              <span class="settings-link-label">{{ title }}</span>
+              <span v-if="view === 'downloads'" class="settings-detail">{{ count ? count + ' 个任务' : '队列为空' }}</span>
+              <span v-else class="settings-detail">{{ incomplete ? '统计不完整' : '游戏文件 ' + size(gameBytes) }}</span>
+              <span class="settings-chevron" aria-hidden="true"></span>
+            </button>
+          </div>
+        </section>
+        <section class="settings-group settings-platforms" aria-labelledby="platform-settings-title">
+          <h2 id="platform-settings-title">模拟器设置</h2>
+          <div class="settings-surface">
+            <button v-for="item in platformRows" :key="item.value" type="button" class="settings-row settings-link platform-link"
               :data-platform="item.value" :data-lobby-focus="`settings:${item.value}`" :aria-label="`${item.label}设置`"
               @click="goToPlayer(item.value, `settings:${item.value}`)">
               <span class="platform-marker" aria-hidden="true"></span>
               <span class="settings-link-label">{{ item.label }}</span>
-              <span v-if="item.badge !== item.label" class="settings-detail">{{ item.badge }}</span>
+              <span v-if="item.detail" class="settings-detail">{{ item.detail }}</span>
               <span class="settings-chevron" aria-hidden="true"></span>
             </button>
           </div>
         </section>
-        <section class="settings-group settings-app" aria-labelledby="settings-app-title">
-          <h2 id="settings-app-title">应用</h2>
-          <div class="settings-surface">
-            <button type="button" class="settings-row settings-link about-entry" data-lobby-focus="about" @click="openAbout">
-              <img :src="lobbyIcon" alt="" width="30" height="30" />
-              <span class="settings-link-label">关于</span>
-              <span class="settings-detail">v{{ version }}</span>
-              <span class="settings-chevron" aria-hidden="true"></span>
-            </button>
+        <section class="settings-app settings-surface" aria-labelledby="about-app-name">
+          <div class="about-brand">
+            <img :src="lobbyIcon" alt="" width="40" height="40" />
+            <div>
+              <h2 id="about-app-name">{{ appName }}</h2>
+              <span class="settings-detail">版本 {{ version }}</span>
+            </div>
           </div>
+          <div class="about-actions" data-nav-row>
+            <button v-if="checkForUpdate" type="button" class="about-check" :aria-disabled="checkingUpdate || installingUpdate" @click="checkUpdate">
+              {{ checkingUpdate ? '正在检查更新…' : '检查更新' }}
+            </button>
+            <button v-if="updateAction" type="button" :aria-disabled="installingUpdate" @click="runUpdateAction">
+              {{ installingUpdate ? updateAction.pendingLabel : updateAction.label }}
+            </button>
+            <button type="button" @click="releaseDialog?.open()">查看本次更新</button>
+          </div>
+          <p v-if="!checkForUpdate" class="about-status">请通过安装来源更新应用。</p>
+          <p v-else-if="updateStatus" class="about-status" role="status">{{ updateStatus }}</p>
         </section>
       </div>
     </div>
 
-    <div v-if="aboutOpen" class="lobby-about">
-      <section class="about-panel settings-surface" aria-labelledby="about-app-name">
-        <div class="about-brand">
-          <img :src="lobbyIcon" alt="" width="72" height="72" />
-          <div>
-            <h2 id="about-app-name">{{ appName }}</h2>
-            <p>版本 {{ version }}</p>
-          </div>
-        </div>
-        <div class="about-actions" data-nav-row>
-          <button v-if="checkForUpdate" type="button" class="about-check" :aria-disabled="checkingUpdate || installingUpdate" @click="checkUpdate">
-            {{ checkingUpdate ? '正在检查更新…' : '检查更新' }}
-          </button>
-          <button v-if="updateAction" type="button" :aria-disabled="installingUpdate" @click="runUpdateAction">
-            {{ installingUpdate ? updateAction.pendingLabel : updateAction.label }}
-          </button>
-          <button type="button" @click="releaseDialog?.open()">查看本次更新</button>
-        </div>
-        <p v-if="!checkForUpdate" class="about-status">请通过安装来源更新应用。</p>
-        <p v-else-if="updateStatus" class="about-status" role="status">{{ updateStatus }}</p>
-      </section>
-    </div>
-
+    <LibraryManager v-if="managing" ref="manager" :view="managing" :games="games"
+      :downloads="downloads" :support="supportBytes" :incomplete="incomplete" />
     <template v-else-if="!settingsOpen">
       <nav v-if="!searchOpen" class="lobby-platforms" role="tablist" aria-label="游戏库" data-nav-row>
         <button v-for="tab in tabs" :id="`lobby-tab-${tab.value}`" :key="tab.value" type="button" role="tab"
@@ -595,14 +725,21 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
             <button type="button" @click="retry">重试</button>
           </div>
           <div ref="scrollArea" class="lobby-scroll player-library">
-            <div v-if="visibleGames.length" :id="searchOpen ? 'lobby-search-results' : undefined" class="lobby-grid" data-nav-grid
+            <button v-if="latest && collectionTab === 'mine' && page === 1 && (activePlatform === 'all' || activePlatform === latest.game.system)"
+              type="button" class="continue" data-nav-row :disabled="busy" @click="continueGame(latest.game)">
+              <img v-if="preview" :src="preview" alt="" />
+              <span>▶ 继续游戏</span><strong>{{ latest.game.name }}</strong>
+              <small>{{ latest.game.badge }} · {{ new Date(latest.time).toLocaleString() }} · 累计 {{ Math.floor(latest.game.totalPlayTimeMs / 60000) || '不足 1' }} 分钟</small>
+            </button>
+            <div ref="cardGrid" :id="searchOpen ? 'lobby-search-results' : undefined" class="lobby-grid" data-nav-grid
               :data-nav-exit-left="searchOpen ? '#lobby-search-keyboard [data-search-key]' : undefined">
               <LobbyGameCard v-for="game in visibleGames" :key="gameId(game)" :game="game" :focus-id="focusId(game)" :disabled="busy"
+                :task="pending.get(gameId(game))" :can-continue="available.has(gameId(game))" @start="goToPlayer(game.system, focusId(game), game)"
                 :can-delete-record="!searchOpen && selectedTab === 'mine'" @delete-record="deleteRecord(game)"
-                @play="goToPlayer(game.system, focusId(game), game)" @saves="saveGame = game"
+                @play="continueGame(game)" @saves="saveGame = game"
                 @favorite="toggleFavorite(game)" @download="changeCache(game, 'download')" @remove="changeCache(game, 'remove')" />
             </div>
-            <div v-else class="lobby-empty">
+            <div v-if="!visibleGames.length" class="lobby-empty">
               <div class="lobby-empty-content">
                 <h2 v-if="showBrowseAction">{{ emptyTitle }}</h2>
                 <p role="status">{{ emptyMessage }}</p>
@@ -620,14 +757,15 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
           <span>{{ currentPage }} / {{ totalPages }}</span>
           <button type="button" :disabled="currentPage >= totalPages" @click="changePage(1)">下一页 ›</button>
         </nav>
-        <small v-if="visibleGames.length" class="lobby-help">{{ pspTab && visibleGames.every(game => !game.local) ? '确定查看游戏操作' : '确定开始 · 长按更多' }}</small>
+        <small v-if="visibleGames.length" class="lobby-help">{{ pspTab && visibleGames.every(game => !game.local) ? '确定查看游戏操作' : '确定进入 · 长按更多' }}</small>
       </footer>
     </template>
     <p v-if="launchError" class="lobby-status" role="alert">{{ launchError }}</p>
     <PlayerSaveList v-if="saveGame" ref="savePanel" :game-name="saveGame.name" :load="loadSaves" @close="closeSaves" />
-    <LibraryLoading v-if="operation" :name="operation.name" :action="operation.action"
-      :progress="downloadProgress" :cancelling="cancelling" @cancel="cancelOperation" />
-    <CurrentReleaseDialog ref="releaseDialog" :version="version" :enabled="!!showReleaseNotesOnStart && !aboutOpen"
+    <LibraryLoading v-if="foreground" :name="foreground.game.name" action="download" :cancelling="false" backgroundable
+      :message="foreground.task.status === '等待中' ? '正在排队，等待下载…' : undefined"
+      :progress="foreground.task.progress" @background="dismissDownload(false)" @cancel="dismissDownload(true)" />
+    <CurrentReleaseDialog ref="releaseDialog" :version="version" :enabled="!!showReleaseNotesOnStart"
       @modal-change="releaseModal = $event" />
     <slot name="footer" />
   </main>
@@ -658,7 +796,7 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
   color: #f4eff8;
   font: 15px/1.35 system-ui, sans-serif;
 }
-.game-lobby > :is(.lobby-header, .lobby-platforms, .lobby-content, .lobby-footer, .lobby-settings, .lobby-about) {
+.game-lobby > :is(.lobby-header, .lobby-platforms, .lobby-content, .lobby-footer, .lobby-settings) {
   width: 100%;
   max-width: 1600px;
   box-sizing: border-box;
@@ -797,7 +935,7 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
   color: #f5d394;
   font-size: .9em;
 }
-.lobby-scroll, .lobby-settings, .lobby-about { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.lobby-scroll, .lobby-settings { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .lobby-content, .lobby-tab-content { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
 .search-layout {
   display: grid;
@@ -806,7 +944,7 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
   --lobby-card-min: var(--lobby-search-card-min);
 }
 .search-layout > .search-keyboard { max-height: 100%; overflow-y: auto; }
-.lobby-scroll { padding: 5px; scrollbar-width: thin; scrollbar-color: #665a70 transparent; }
+.lobby-scroll { padding: 5px; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: #665a70 transparent; }
 .lobby-tab-content h2, .lobby-settings h2 { margin: 0 0 7px; font-size: clamp(14px, 1.6vw, 21px); }
 .lobby-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--lobby-card-min)), 1fr)); gap: var(--lobby-card-gap); }
 .lobby-footer {
@@ -842,21 +980,45 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
 .game-lobby .browse-games { min-height: 40px; margin-top: 16px; background: var(--lobby-accent); color: #2e2012; font-weight: 650; }
 .browse-games:hover { filter: brightness(1.08); }
 .game-lobby > .lobby-settings { max-width: var(--settings-page-width); }
-.game-lobby > .lobby-about { max-width: 580px; }
-.lobby-settings, .lobby-about { padding: 4px 5px 20px; scrollbar-width: thin; }
+.lobby-settings { padding: 4px 5px 20px; scrollbar-width: thin; }
 .settings-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   grid-template-areas:
     "preferences platforms"
-    "app platforms";
-  align-items: start;
-  gap: clamp(18px, 2.8vw, 32px);
+    "management platforms"
+    "app app";
+  gap: clamp(14px, 2.4dvh, 28px) clamp(16px, 2vw, 32px);
 }
+.download-shortcut { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.settings-management { grid-area: management; }
 .settings-preferences { grid-area: preferences; }
 .settings-platforms { grid-area: platforms; }
-.settings-app { grid-area: app; }
-.settings-group { min-width: 0; }
+.settings-app {
+  grid-area: app;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  padding: clamp(12px, 2vh, 22px) clamp(12px, 1.6vw, 20px);
+  background: linear-gradient(110deg, #302638, #211e29 75%);
+}
+.settings-group { display: flex; flex-direction: column; min-width: 0; }
+.settings-group .settings-surface { flex: 1; display: flex; flex-direction: column; }
+.settings-platforms .settings-link { flex: 1; }
+.settings-platforms .settings-link-label { font-size: 1.04em; }
+.settings-platforms .settings-detail { font-variant-numeric: tabular-nums; }
+.lobby-settings { font-size: clamp(15px, 1.16vw, 20px); }
+.settings-group h2::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin: 0 9px 3px 0;
+  background: var(--lobby-accent);
+}
 .settings-group h2 {
   margin: 0 0 9px 5px;
   color: var(--lobby-muted);
@@ -874,13 +1036,13 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 58px;
+  min-height: clamp(54px, calc((100dvh - 290px) / 6), 96px);
   gap: 12px;
   padding: 8px clamp(12px, 1.6vw, 20px);
 }
 .settings-row + .settings-row { border-top: 1px solid #383240; }
-.settings-preferences :deep(.remote-select) {
-  flex: 0 1 152px;
+.settings-group :deep(.remote-select) {
+  flex: 0 1 clamp(174px, 16vw, 264px);
   min-height: 39px;
   border-color: #4b4156;
   border-radius: 8px;
@@ -888,8 +1050,8 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
   color: inherit;
   font: inherit;
 }
-.settings-preferences :deep(.remote-select:hover),
-.settings-preferences :deep(.remote-select[aria-expanded="true"]) {
+.settings-group :deep(.remote-select:hover),
+.settings-group :deep(.remote-select[aria-expanded="true"]) {
   border-color: #8f795d;
   background: #2c2633;
 }
@@ -931,24 +1093,10 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
   border-radius: 4px;
   background: var(--platform-color);
 }
-.about-panel { overflow: hidden; }
-.about-brand {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: clamp(18px, 4vw, 32px);
-  background: radial-gradient(ellipse at 8% 0%, #3a2d49, transparent 80%);
-}
-.about-brand img { flex: none; width: clamp(56px, 10vw, 72px); height: auto; }
-.about-brand h2 { margin: 0; font-size: clamp(21px, 4vw, 27px); overflow-wrap: anywhere; }
-.about-brand p { margin: 5px 0 0; color: var(--lobby-muted); font-variant-numeric: tabular-nums; }
-.about-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 16px clamp(18px, 4vw, 32px);
-  border-top: 1px solid #383240;
-}
+.about-brand { display: flex; align-items: center; gap: 12px; }
+.about-brand img { width: clamp(38px, 3vw, 52px); height: auto; }
+.about-brand h2 { margin: 0 0 3px; font-size: 1em; }
+.about-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .game-lobby .about-actions button { min-height: 42px; padding-inline: 15px; }
 .game-lobby .about-actions .about-check {
   border-color: #e3b56c;
@@ -962,7 +1110,7 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
 }
 .about-check:focus { --player-focus-shadow: inset 0 0 0 2px #50371d; }
 .about-actions button[aria-disabled="true"] { opacity: .65; cursor: wait; }
-.about-status { margin: 0; padding: 0 clamp(18px, 4vw, 32px) 16px; color: var(--lobby-muted); overflow-wrap: anywhere; }
+.about-status { flex-basis: 100%; margin: 0; font-size: .88em; color: var(--lobby-muted); overflow-wrap: anywhere; }
 :global(.lobby-settings-options.rs-popup) {
   --player-focus-shadow: inset 0 0 0 2px #fff0d7;
   border-color: #5a4d66;
@@ -973,12 +1121,54 @@ onBeforeUnmount(() => document.documentElement.classList.remove('game-lobby-page
 :global(.lobby-settings-options .rs-option[data-selected="true"]) { color: #f5c77f; }
 :global(.lobby-settings-options .rs-option[data-selected="true"]:not(:focus)) { box-shadow: none !important; }
 :global(.lobby-settings-options .rs-option:is(:hover, :focus)) { background: #3d3248; }
-@media (max-width: 650px) {
+.continue { display:flex; align-items:center; width:100%; gap:12px; border:1px solid #66533d; background:linear-gradient(110deg,#392d26,#211e29); color:var(--lobby-accent); padding:10px; margin-bottom:12px; border-radius:12px; font:inherit; cursor:pointer; }
+.continue img { width:72px; height:48px; object-fit:contain; border-radius:6px; background:#111; }
+.continue strong { flex:1; text-align:left; color:white; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.continue small { color:var(--lobby-muted); }
+@media (max-width: 550px) {
+  .continue small,.lobby-logo { display:none; }
+  .game-lobby .lobby-header h1 { font-size:16px; }
+  .game-lobby .lobby-header .lobby-header-actions button { padding-inline:6px; }
+}
+@media (min-width: 741px) and (max-height: 580px) {
+  .settings-layout { row-gap: 10px; }
+  .settings-row { padding-block: 4px; min-height: 44px; }
+  .settings-group :deep(.remote-select) { min-height: 34px; }
+  .settings-group h2 { margin-bottom: 5px; }
+  .settings-app { padding-block: 8px; }
+  .lobby-settings { padding-bottom: 8px; }
+}
+@media (max-width: 740px) {
+  .lobby-settings { font-size: 14px; }
+  .settings-group :deep(.remote-select) { flex-basis: min(64%, 190px); }
   .settings-layout {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "preferences" "platforms" "app";
+    grid-template-areas: "preferences" "management" "platforms" "app";
   }
-  .settings-row { min-height: 53px; }
+  .settings-row { min-height: 53px; gap: 6px; }
+  .settings-platforms .settings-surface { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .settings-platforms .platform-link {
+    display: grid;
+    grid-template-columns: 4px 1fr 10px;
+    grid-template-rows: auto;
+    gap: 1px 8px;
+    align-content: center;
+    border-radius: 0;
+    min-height: 56px;
+  }
+  .platform-link .platform-marker { grid-area: 1 / 1 / 3; }
+  .platform-link .settings-chevron { grid-area: 1 / 3 / 3; }
+  .platform-link .settings-detail { grid-column: 2; }
+  .settings-platforms .platform-link:nth-child(2) { border-top: 0; }
+  .settings-platforms .platform-link:nth-child(even) { border-left: 1px solid #383240; }
+  .settings-app .about-actions { flex: 1 1 auto; justify-content: flex-end; }
+  .settings-app .about-brand { flex: 1 0 auto; }
+  .settings-app .about-brand img { width: 34px; }
+  .settings-app .about-actions button { padding-inline: 9px; }
+  .settings-app { gap: 8px; }
+  .settings-app .about-actions button { flex: 1 0 auto; }
+  .settings-platforms .settings-surface { overflow: hidden; }
+  .settings-group .settings-row { padding-block: 6px; }
 }
 @media (max-width: 600px) {
   .game-lobby { font-size: 13px; gap: 8px; }

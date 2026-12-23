@@ -50,7 +50,7 @@ function hideImage(event: Event) {
     </div>
     <div class="save-list-info">
       <h2>{{ item.label }}</h2>
-      <p>{{ item.kind === 'quick' ? '快速存档' : '手动存档' }} · {{ new Date(item.savedAt).toLocaleString() }}</p>
+      <p>{{ item.kind === 'quick' ? '快速存档' : item.kind === 'auto' ? '自动存档' : '手动存档' }} · {{ new Date(item.savedAt).toLocaleString() }}</p>
       <p v-if="item.compatible === false">核心版本不兼容</p>
     </div>
     <button ref="trigger" class="save-card-trigger" type="button" data-nav-primary data-nav-hold

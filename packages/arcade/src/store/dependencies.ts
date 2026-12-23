@@ -66,7 +66,7 @@ async function downloadArchive(entry: CatalogFile, options: ResolveOptions, kind
     await validateZip(file)
     if (await hashBlob(file) !== entry.sha256.toLowerCase()) throw new Error('SHA-256 校验失败')
     options.signal?.throwIfAborted()
-    const archive = await importArchive(file, kind, options.signal)
+    const archive = await importArchive(file, kind, options.signal, true)
     report(received)
     return archive
   } catch (error) {

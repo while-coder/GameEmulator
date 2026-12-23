@@ -3,7 +3,7 @@ import { cacheCatalog, readCatalogCache } from '../../shared/catalogCache'
 import { openPlatformLibrary, requestResult, transactionDone } from '../../shared/platformLibrary'
 import { createSaveLibrary } from '../../shared/saveLibrary'
 import { catalogDownloadBase, catalogRequestUrl, catalogScreenshotUrl } from '../../shared/romUrl'
-import { newSaveSlot, type SaveKind } from '../../shared/saveSlots'
+import { autoSlot, newSaveSlot, type SaveKind } from '../../shared/saveSlots'
 import type { GameSystem } from '../../shared/playHistory'
 import { getLocalCover, putLocalCover } from '../../shared/gameCovers'
 import { DEFAULT_PS1_CATALOG_URL, romExtension, systems, type ConsoleSystem } from './systems'
@@ -189,7 +189,7 @@ export async function renameState(key: string, label: string): Promise<void> {
 
 export async function putState(system: ConsoleSystem, hash: string, build: string, kind: SaveKind, label: string, data: Uint8Array, gameName?: string, preview?: Blob) {
   if (!data.length) throw new Error('内核返回了空存档')
-  const slot = kind === 'quick' ? 'quick' : newSaveSlot()
+  const slot = kind === 'quick' ? 'quick' : kind === 'auto' ? 'auto:' + autoSlot() : newSaveSlot()
   const value: Snapshot = { key: `${system}:${hash}:${build}:${slot}`, system, hash, build, slot, kind, label, gameName, data, preview, savedAt: Date.now() }
   if (system === 'psp' && pspStorage) await pspStorage({ operation: 'write', store: 'saver', value })
   else await saves[system].put(value)
@@ -346,7 +346,10 @@ async function parseCatalog(system: ConsoleSystem, value: unknown, source: strin
   }))
   return [...new Map(games.map(game => [game.hash, game])).values()]
 }
-export async function acquireGame(system: ConsoleSystem, game: Game, signal: AbortSignal, progress: (received: number, total: number) => void): Promise<SavedGame> {
+// A queue task owns its partial file. Dropping the task releases the blob.
+export type DownloadCheckpoint = { partial?: { url: string; tag: string; data: Blob } }
+
+export async function acquireGame(system: ConsoleSystem, game: Game, signal: AbortSignal, progress: (received: number, total: number) => void, checkpoint?: DownloadCheckpoint): Promise<SavedGame> {
   signal.throwIfAborted()
   const cached = await getGame(system, game.hash)
   if (cached && system !== 'ps1' && (system !== 'psp' || hasGameFile(cached))) return cached
@@ -362,7 +365,7 @@ export async function acquireGame(system: ConsoleSystem, game: Game, signal: Abo
       const file = await downloadFile(entry, signal, received => progress(loaded + received, total), {
         timeout: system === 'ps1' ? 30 * 60_000 : 120_000,
         checksum: system === 'ps1' ? undefined : entry.hash,
-      })
+      }, checkpoint)
       loaded += file.size
       return file
     } catch (error) {
@@ -379,7 +382,7 @@ export async function acquireGame(system: ConsoleSystem, game: Game, signal: Abo
   return { ...game, file, files }
 }
 
-async function downloadFile(game: DiscDependency, signal: AbortSignal, progress: (received: number) => void, { timeout, checksum }: { timeout: number; checksum?: string }): Promise<Blob> {
+async function downloadFile(game: DiscDependency, signal: AbortSignal, progress: (received: number) => void, { timeout, checksum }: { timeout: number; checksum?: string }, checkpoint?: DownloadCheckpoint): Promise<Blob> {
   signal.throwIfAborted()
   if (!game.download_url) throw new Error('缺少下载地址')
   const controller = new AbortController()
@@ -387,9 +390,35 @@ async function downloadFile(game: DiscDependency, signal: AbortSignal, progress:
   signal.addEventListener('abort', abort, { once: true })
   const timer = setTimeout(() => controller.abort(new DOMException('下载超时', 'TimeoutError')), timeout)
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined
-  const chunks: Uint8Array[] = []; let received = 0
+  const chunks: BlobPart[] = []
+  let received = 0, tag: string | null = null
+  const url = game.download_url
+  const request = (offset?: number) => waitForDownload(fetch(url, {
+    signal: controller.signal,
+    headers: offset ? { Range: 'bytes=' + offset + '-' } : undefined,
+  }), controller.signal)
   try {
-    const response = await waitForDownload(fetch(game.download_url, { signal: controller.signal }), controller.signal)
+    const partial = checkpoint?.partial
+    let response: Response | undefined
+    if (checkpoint && partial?.url === url && partial.data.size < game.file_size) {
+      const offset = partial.data.size
+      // A single range avoids If-Range preflights on cross-origin sources.
+      // Only append when both the strong ETag and exact byte interval match.
+      response = await request(offset).catch(() => undefined)
+      controller.signal.throwIfAborted()
+      if (response?.status === 206 && response.headers.get('etag') === partial.tag &&
+          response.headers.get('content-range') === 'bytes ' + offset + '-' + (game.file_size - 1) + '/' + game.file_size) {
+        chunks.push(partial.data)
+        received = offset
+        progress(received)
+      } else if (response?.status !== 200) {
+        void response?.body?.cancel().catch(() => {})
+        response = undefined
+      }
+      delete checkpoint.partial
+    }
+    response ??= await request()
+    tag = response.headers.get('etag')
     if (!response.ok) throw new Error(`下载失败 (${response.status})`)
     reader = response.body?.getReader()
     if (!reader) throw new Error('浏览器不支持流式下载')
@@ -398,9 +427,12 @@ async function downloadFile(game: DiscDependency, signal: AbortSignal, progress:
       if (done) break
       received += value.length
       if (received > game.file_size) throw new Error('下载大小与游戏目录不一致')
-      chunks.push(value); progress(received)
+      chunks.push(value as BlobPart); progress(received)
     }
   } catch (error) {
+    if (checkpoint && received > 0 && received < game.file_size && tag?.startsWith('"')) {
+      checkpoint.partial = { url, tag, data: new Blob(chunks) }
+    }
     controller.abort()
     throw error
   } finally {
@@ -413,7 +445,7 @@ async function downloadFile(game: DiscDependency, signal: AbortSignal, progress:
     }
   }
   signal.throwIfAborted()
-  const file = new Blob(chunks as BlobPart[])
+  const file = new Blob(chunks)
   if (received !== game.file_size) throw new Error('下载大小与游戏目录不一致')
   if (checksum && await sha256(await file.arrayBuffer()) !== checksum) throw new Error('ROM 校验失败，请刷新游戏目录后重试')
   signal.throwIfAborted()

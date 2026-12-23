@@ -20,6 +20,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'v
 import type { PlayerEntry } from '../../../player-ui/playerEntry'
 import { settings, type TouchLayout } from '../emulator/settings'
 import { navEnabled, useRemoteNav } from '../composables/useRemoteNav'
+import { useAutoSave } from '../../../player-ui/useAutoSave'
 import { useFullscreen } from '../composables/useFullscreen'
 import NesScreen from './NesScreen.vue'
 import SettingsModal from './SettingsModal.vue'
@@ -120,6 +121,7 @@ async function leaveEmulator() {
   leaving.value = true
   leaveError.value = ''
   try {
+    if (!await saveOnExit()) return
     await screen.value?.shutdown()
     await flushPlayHistory()
     await props.onExit()
@@ -167,11 +169,22 @@ function onShellKey(event: KeyboardEvent) {
 if (typeof window !== 'undefined') window.addEventListener('keydown', onShellKey, true)
 const settingsTab = useSettingsTab('nes')
 
+const pauseActionBusy = ref(false)
 const inputLocked = computed(
-  () => settingsOpen.value || pauseOpen.value || savesOpen.value || cheatsOpen.value || layoutEditing.value || leaving.value,
+  () => settingsOpen.value || pauseOpen.value || savesOpen.value || cheatsOpen.value || layoutEditing.value || leaving.value || pauseActionBusy.value,
 )
 
-const flushPlayHistory = usePlaySession('nes', playingRomKey, computed(() => !!playingRomKey.value && !inputLocked.value && !paused.value && !loading.value))
+const playing = computed(() => !!playingRomKey.value && !inputLocked.value && !paused.value && !loading.value && !operation.value)
+const flushPlayHistory = usePlaySession('nes', playingRomKey, playing)
+const saveOnExit = useAutoSave(playing, async () => {
+  if (!playingRomKey.value) return
+  pauseActionBusy.value = true
+  try { await screen.value?.autoSave() }
+  finally { pauseActionBusy.value = false }
+}, message => {
+  pauseMessage.value = message
+  screen.value?.showToast(message)
+})
 
 // 弹窗暂停与手动暂停独立，关窗后保留原来的手动暂停状态。
 function syncPlayback() {
@@ -219,7 +232,6 @@ async function loadRomBytes(name: string, bytes: Uint8Array, key: string, signal
   }
 }
 
-const pauseActionBusy = ref(false)
 const pauseMessage = ref('')
 watch(settingsOpen, (open) => { if (open) pauseMessage.value = '' })
 async function newSave() {

@@ -58,7 +58,7 @@
   font-weight: 650;
 }
 .player-modal .player-settings-tabs .s-button:hover { background: var(--sui-bg-hover); color: var(--sui-fg); }
-.player-modal .player-settings-tabs [aria-selected="true"],
+.player-modal .player-settings-tabs .s-button[aria-selected="true"],
 .player-modal .player-settings .player-switch [aria-pressed="true"] {
   border-color: #e3b56c;
   background: var(--settings-accent);
@@ -98,7 +98,6 @@
   border-radius: 12px;
   background: var(--settings-panel);
 }
-.player-modal .keys-page > .settings-card + .settings-card { margin-top: 14px; }
 .player-modal .settings-card :is(.row, .touch-layout-setting) {
   display: flex;
   align-items: center;
@@ -172,28 +171,6 @@
   .player-modal.s-modal-overlay { align-items: stretch; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   .player-modal .s-modal-box.fill-height { max-height: 100%; height: 100%; border: 0; border-radius: 0; }
 }
-@media (min-width: 700px), (orientation: landscape) and (max-height: 540px) {
-  .player-modal .player-settings {
-    display: grid;
-    grid-template-columns: clamp(94px, 17vw, 156px) minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    grid-template-areas: "tabs notices" "tabs body" "tabs hint";
-  }
-  .player-modal .player-settings-tabs {
-    grid-area: tabs;
-    flex-direction: column;
-    gap: 6px;
-    padding: 12px 9px;
-    overflow: auto;
-    border-bottom: 0;
-    border-right: 1px solid var(--settings-border);
-    background: #201c28;
-  }
-  .player-modal .player-settings-tabs .s-button { flex: 0 0 auto; justify-content: flex-start; text-align: left; }
-  .player-modal :is(.player-settings-actions, .player-settings-notices) { grid-area: notices; }
-  .player-modal .player-settings-body { grid-area: body; }
-  .player-modal .player-settings-hint { grid-area: hint; }
-}
 @media (max-width: 480px) {
   .player-modal .key-bindings :is(.key-heading, .key-row, .arcade-key-row) { grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 29%)); gap: 4px; }
   .player-modal .player-settings-tabs .s-button { font-size: 13px; }
@@ -239,10 +216,40 @@
 }
 .platform-settings-page .player-settings-body { padding: 10px 0 8px; }
 .platform-settings-page .player-settings-body > * { max-width: none; }
-@media (min-width: 700px), (orientation: landscape) and (max-height: 540px) {
-  .platform-settings-page .player-settings { column-gap: clamp(12px, 2.8vw, 30px); }
-  .platform-settings-page .player-settings-tabs { align-self: start; max-height: 100%; }
-  .platform-settings-page .player-settings-body { padding-top: 0; }
+.platform-settings-page .player-settings-tabs { align-self: start; width: min(100%, 440px); box-sizing: border-box; }
+.player-modal .player-settings-body > :is(.keys-page, .general-page) {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(12px, 1.5vw, 24px);
+}
+.player-modal .settings-card { min-width: 0; }
+.player-modal .settings-card > h3 { font-size: 1em; margin: 0 0 10px; }
+.player-modal .general-page h3 {
+  padding: 14px clamp(12px, 2vw, 18px);
+  margin: 0;
+  border-bottom: 1px solid var(--settings-border);
+  color: var(--settings-accent);
+}
+.player-modal .touch-layout-setting { border-top: 1px solid #383240; }
+@media (min-width: 800px) {
+  .platform-settings-page .general-page .row .remote-select { width: min(58%, 238px); }
+  .platform-settings-page .player-settings-body { padding-top: clamp(14px, 2vh, 24px); }
+  .platform-settings-page .player-settings-body > .general-page {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .platform-settings-page .player-settings-body > .keys-page {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+    grid-template-rows: auto 1fr;
+  }
+  .platform-settings-page .keys-page .key-bindings { grid-area: 1 / 2 / 3 / 3; }
+  .platform-settings-page .settings-card :is(.row, .touch-layout-setting) { min-height: clamp(54px, 7vh, 82px); }
+  .platform-settings-page .key-bindings :is(.key-heading, .key-row, .arcade-key-row) {
+    grid-template-columns: minmax(0, 1fr) repeat(2, 32%);
+    font-size: clamp(13px, 1.1vw, 18px);
+  }
+  .platform-settings-page .player-settings { font-size: clamp(15px, 1.15vw, 20px); }
+  .platform-settings-page .settings-card :is(.s-hint, dl) { font-size: clamp(13px, 1vw, 16px); }
 }
 @media (max-width: 600px) {
   .platform-settings-page { gap: 8px; }

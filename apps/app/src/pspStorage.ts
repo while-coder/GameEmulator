@@ -10,7 +10,7 @@ type Request =
   | { kind: 'fullscreen'; value?: boolean }
 type Reply = { result?: unknown; error?: string }
 
-const preferenceKeys = ['console:psp:settings', 'psp:settingsTab']
+const preferenceKeys = ['game:autoSaveMinutes', 'console:psp:settings', 'psp:settingsTab']
 
 function readPreferences(): Preferences {
   const values: Preferences = {}

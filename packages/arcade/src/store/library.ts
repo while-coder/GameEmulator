@@ -3,7 +3,7 @@ import type { ArcadeCatalog } from './catalog'
 import { openPlatformLibrary, requestResult, transactionDone as done } from '../../../shared/platformLibrary'
 import { createSaveLibrary } from '../../../shared/saveLibrary'
 import { listCachedCatalogs } from '../../../shared/catalogCache'
-import { newSaveSlot, saveKindOf, type SaveKind } from '../../../shared/saveSlots'
+import { autoPrefix, autoSlot, newSaveSlot, saveKindOf, type SaveKind } from '../../../shared/saveSlots'
 import { wasmSaveBuilds } from '../../../shared/saveBuilds'
 export { saveKindOf } from '../../../shared/saveSlots'
 
@@ -17,6 +17,7 @@ export interface Archive {
   file: Blob
   size: number
   kind: ArchiveKind
+  downloaded?: boolean
   importedAt: number
   dependencies: string[]
 }
@@ -121,6 +122,10 @@ export const getArchive = archives.get
 export const putArchive = (archive: Archive, signal?: AbortSignal) => archives.put(archive, signal)
 
 export function putSnapshot(snapshot: Snapshot): Promise<void> {
+  if (snapshot.kind === 'auto') {
+    const key = autoPrefix('arcade', snapshot.gameHash, snapshot.coreBuild) + autoSlot()
+    return saves.put({ ...snapshot, key, bundleKey: snapshotBundleKey(snapshot) })
+  }
   if (saveKindOf(snapshot) === 'normal') return saves.put(snapshot)
   const key = `quick:${snapshot.coreBuild}:${snapshot.gameHash}`
   return saves.put({ ...snapshot, key, bundleKey: snapshotBundleKey(snapshot) })
@@ -141,13 +146,14 @@ export async function validateZip(file: File): Promise<void> {
   const centralEnd=tail.getUint32(end+16,true)+tail.getUint32(end+12,true)
   if(centralEnd>file.size-tail.byteLength+end)throw new Error(`${file.name}：ZIP 文件已损坏`)
 }
-export async function importArchive(file: File, kind: ArchiveKind, signal?: AbortSignal): Promise<Archive> {
+export async function importArchive(file: File, kind: ArchiveKind, signal?: AbortSignal, downloaded = false): Promise<Archive> {
   await validateZip(file)
   const name=file.name.toLowerCase(),id=`${kind}:${name}`
   const old=await archives.get(id)
   const hash=await hashBlob(file)
-  const archive:Archive={id,name,kind,file,size:file.size,hash,displayName:old?.hash===hash?old.displayName:undefined,importedAt:Date.now(),dependencies:old?.dependencies??[]}
-  await putArchive(archive, signal)
+  const archive:Archive={id,name,kind,file,downloaded,size:file.size,hash,displayName:old?.hash===hash?old.displayName:undefined,importedAt:Date.now(),dependencies:old?.dependencies??[]}
+  // The game is published by prepareCatalogGame only after its dependencies succeed.
+  if (!downloaded || kind === 'support') await putArchive(archive, signal)
   return archive
 }
 export function bundleKey(game: Pick<Archive, 'hash'>, dependencies: Pick<Archive, 'name' | 'hash'>[], coreBuild: string = CORE_BUILD): string {
