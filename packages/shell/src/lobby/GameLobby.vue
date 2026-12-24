@@ -98,6 +98,7 @@ const autoCheckFinished = ref(false)
 watch(updateModal, visible => emit('updateModal', visible))
 const checkingUpdate = ref(false)
 const updateStatus = ref('')
+const canUseDesktopMenu = computed(() => props.active && !busy.value && !managing.value && !saveGame.value && !releaseModal.value && !updateModal.value)
 let browseScroll = saved?.browseScroll ?? 0
 let browseBeforeSettings = saved?.browseBeforeSettings ?? 0
 const pendingReturn = ref(saved)
@@ -333,6 +334,7 @@ watch(searchQuery, () => {
 })
 
 function openSettings() {
+  if (settingsOpen.value) return
   pendingReturn.value = undefined
   browseBeforeSettings = scrollArea.value?.scrollTop ?? 0
   settingsOpen.value = true
@@ -356,6 +358,23 @@ async function checkUpdate() {
     updateStatus.value = `检查更新失败：${error instanceof Error ? error.message : String(error)}`
   } finally {
     checkingUpdate.value = false
+  }
+}
+
+function handleDesktopMenu(action: string) {
+  if (!canUseDesktopMenu.value || document.querySelector('dialog[open]')) return
+  switch (action) {
+    case 'settings':
+      openSettings()
+      break
+    case 'check-update':
+      openSettings()
+      void nextTick(() => focusById('check-update', true))
+      void checkUpdate()
+      break
+    case 'release-notes':
+      releaseDialog.value?.open()
+      break
   }
 }
 
@@ -569,7 +588,7 @@ useRemoteNav({
   autoFocus: true,
   onBack: () => { if (!handleBack()) emit('unhandledBack') },
 })
-defineExpose({ handleBack, resume, focusDefault })
+defineExpose({ handleBack, resume, focusDefault, canUseDesktopMenu, handleDesktopMenu })
 onMounted(() => {
   document.documentElement.classList.add('game-lobby-page')
   window.addEventListener('resize', measurePage)
@@ -662,7 +681,8 @@ onBeforeUnmount(() => {
             </div>
           </div>
           <div class="about-actions" data-nav-row>
-            <button v-if="updateService" type="button" class="about-check" :aria-disabled="checkingUpdate" @click="checkUpdate">
+            <button v-if="updateService" type="button" class="about-check" data-lobby-focus="check-update"
+              :aria-disabled="checkingUpdate" @click="checkUpdate">
               {{ checkingUpdate ? '正在检查更新…' : '检查更新' }}
             </button>
             <button type="button" @click="releaseDialog?.open()">查看本次更新</button>

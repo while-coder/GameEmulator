@@ -6,12 +6,14 @@ import { fileURLToPath } from 'node:url'
 // Tauri 移动端开发时会注入 TAURI_DEV_HOST（局域网 IP），
 // 让 vite 绑定该地址，真机才能访问到 dev server。桌面开发时该变量为空，走 localhost。
 const host = process.env.TAURI_DEV_HOST
+const platform = process.env.TAURI_ENV_PLATFORM ?? process.platform
 
 export default defineConfig({
   plugins: [vue(), pspIsolation()],
   define: {
     __TAURI_ANDROID__: JSON.stringify(process.env.TAURI_ENV_PLATFORM === 'android'),
-    __TAURI_DESKTOP__: JSON.stringify(['windows', 'win32', 'linux', 'darwin'].includes(process.env.TAURI_ENV_PLATFORM ?? process.platform)),
+    __TAURI_DESKTOP__: JSON.stringify(['windows', 'win32', 'linux', 'darwin'].includes(platform)),
+    __TAURI_NATIVE_MENU__: JSON.stringify(['linux', 'darwin'].includes(platform)),
   },
   base: './',
   build: {

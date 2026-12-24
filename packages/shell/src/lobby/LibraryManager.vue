@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, onMounted } from 'vue'
 import { size } from './fileSize'
 import { createSaveLibrary } from '../../../shared/saveLibrary'
+import type { PlatformFilter } from './lobbyPreferences'
 import { platforms, type LobbyGame } from './useLobbyLibrary'
 import { gameId, type Downloads } from './useDownloads'
 
@@ -17,16 +18,20 @@ const cleaning = ref(false)
 const message = ref('')
 const saveSizes = ref<Record<string, number>>({})
 const saveError = ref(false)
-const platform = ref('')
+const platform = ref<PlatformFilter>('all')
 const local = computed(() => props.games.filter(game => game.local))
-const rows = computed(() => local.value.filter(game => !platform.value || game.system === platform.value)
+const rows = computed(() => local.value.filter(game => platform.value === 'all' || game.system === platform.value)
   .sort((a,b) => oldest.value ? a.lastPlayedAt - b.lastPlayedAt : b.bytes - a.bytes))
 const usage = computed(() => platforms.map(({ value, label }) => {
   const roms = sum(local.value.filter(game => game.system === value)) + (value === 'arcade' ? props.support : 0)
   const saves = saveSizes.value[value] ?? 0
   return { value, label, saves, roms, total: saves + roms }
 }))
-const total = computed(() => usage.value.reduce((n, item) => n + item.total, 0))
+const allUsage = computed(() => {
+  const roms = usage.value.reduce((n, item) => n + item.roms, 0)
+  const saves = usage.value.reduce((n, item) => n + item.saves, 0)
+  return { value: 'all' as const, label: '全部', saves, roms, total: saves + roms }
+})
 const cache = computed(() => rows.value.filter(game => game.cache && game.removeCache))
 const marked = computed(() => cache.value.filter(game => selected.value.has(gameId(game))))
 const running = computed(() => tasks.value.some(t => t.status === '下载中' || t.status === '等待中'))
@@ -47,8 +52,10 @@ function selectAll() {
   selected.value = new Set(marked.value.length === cache.value.length ? [] : cache.value.map(gameId))
   confirm.value = false
 }
-function filter(value: string) {
-  platform.value = platform.value === value ? '' : value
+function filter(value: PlatformFilter) {
+  const next = platform.value === value ? 'all' : value
+  if (platform.value === next) return
+  platform.value = next
   selected.value.clear()
   confirm.value = false
 }
@@ -115,15 +122,14 @@ defineExpose({ back })
       </section>
     </div>
     <div v-else class="scroll">
-      <h2>游戏和存档共占用 {{ size(total) }}</h2>
       <div class="usage" data-nav-row>
-        <button v-for="item in usage" :key="item.value" :disabled="cleaning" :aria-pressed="platform === item.value" @click="filter(item.value)">
+        <button v-for="item in [allUsage, ...usage]" :key="item.value" :disabled="cleaning" :aria-pressed="platform === item.value" @click="filter(item.value)">
           {{ item.label }} · {{ size(item.total) }}
-          <progress :value="item.total" :max="total || 1" />
+          <progress :value="item.total" :max="allUsage.total || 1" />
           <small>游戏 {{ size(item.roms) }} · 存档 {{ size(item.saves) }}</small>
         </button>
       </div>
-      <p>点击平台筛选，再点取消。仅清理下载缓存，保留导入文件、共享依赖、存档、收藏和记录。街机依赖占 {{ size(support) }}。</p>
+      <p>选择平台筛选，点「全部」查看所有平台。仅清理下载缓存，保留导入文件、共享依赖、存档、收藏和记录。街机依赖占 {{ size(support) }}。</p>
       <p v-if="incomplete || saveError" role="alert">部分数据尚未读取，统计可能不完整。</p>
       <p v-if="running">请先暂停下载或等待队列完成后再清理。</p>
       <div class="tools" data-nav-row>
@@ -164,6 +170,5 @@ small,p { display:block; color:var(--lobby-muted); line-height:1.6; }
 .usage button { text-align:left; padding:9px; }
 progress { display:block; height:7px; width:100%; margin:7px 0; accent-color:var(--lobby-accent); }
 .empty { text-align:center; padding:10vh 0; }
-h2 { font-size:1.25em; }
 h3 { font-size:1em; color:var(--lobby-accent); margin:18px 0 5px; }
 </style>

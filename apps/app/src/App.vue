@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { getVersion } from '@tauri-apps/api/app'
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import { exit } from '@tauri-apps/plugin-process'
 import { createWebViewTransport, exitAndroidApp } from '@game-emulator/android-native/transport'
 import { isAndroid } from '@game-emulator/nes'
-import { GameLobby, openPlayerPage, type EmulatorId, type PlayerEntry } from '@game-emulator/shell'
+import { appLocale, GameLobby, openPlayerPage, type EmulatorId, type PlayerEntry } from '@game-emulator/shell'
 import BackConfirmDialog from '../../../packages/player-ui/BackConfirmDialog.vue'
 import PlatformSettings from './PlatformSettings.vue'
 import { updateService } from './features/updater/updateService'
@@ -20,6 +20,7 @@ const updateModal = ref(false)
 const currentVersion = ref<string>()
 const exitConfirm = ref(false)
 const exitError = ref('')
+const lobbyActive = computed(() => active.value && !settingsPlatform.value && !updateModal.value && !exitConfirm.value)
 const androidTransport = createWebViewTransport()
 function handleBack(): 'handled' {
   if (exitConfirm.value) exitConfirm.value = false
@@ -44,7 +45,28 @@ async function confirmExit() {
   catch (error) { exitError.value = `退出失败：${error instanceof Error ? error.message : String(error)}` }
 }
 let unlisten: UnlistenFn | undefined
+let unlistenMenu: UnlistenFn | undefined
 let disposed = false
+if (native && __TAURI_NATIVE_MENU__) {
+  const menuReady = ref(false)
+  const canUseLobbyMenu = computed(() => lobbyActive.value && !!lobby.value?.canUseDesktopMenu)
+  watch([menuReady, canUseLobbyMenu], ([ready, enabled]) => {
+    if (ready) void invoke('set_lobby_menu_enabled', { enabled }).catch(error => console.warn('无法更新系统菜单', error))
+  })
+  onMounted(async () => {
+    try {
+      const off = await listen<string>('desktop-menu-action', ({ payload }) => {
+        if (canUseLobbyMenu.value) lobby.value?.handleDesktopMenu(payload)
+      })
+      if (disposed) { off(); return }
+      unlistenMenu = off
+      await invoke('install_desktop_menu', { locale: appLocale.value })
+      if (!disposed) menuReady.value = true
+    } catch (error) {
+      console.warn('无法安装系统菜单', error)
+    }
+  })
+}
 async function launch(id: EmulatorId, entry?: PlayerEntry) {
   if (native && __TAURI_DESKTOP__) {
     if (!entry) throw new Error('缺少模拟器启动参数')
@@ -107,13 +129,14 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
   disposed = true
   unlisten?.()
+  unlistenMenu?.()
   delete (window as Window & { __handleAndroidBack?: () => string }).__handleAndroidBack
 })
 </script>
 
 <template>
   <GameLobby ref="lobby" :launch="launch" :native-saves="nativeSaves" :inert="!!settingsPlatform"
-    :active="active && !settingsPlatform && !updateModal && !exitConfirm"
+    :active="lobbyActive"
     :version="currentVersion" :show-release-notes-on-start="native && !settingsPlatform"
     :update-service="native ? updateService : undefined" @update-modal="onUpdateModal" @unhandled-back="handleBack">
     <template #footer>
