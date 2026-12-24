@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, onMounted } from 'vue'
-import { size } from './fileSize'
+import { size } from '../fileSize'
 import { createSaveLibrary } from '../../../shared/saveLibrary'
 import type { PlatformFilter } from './lobbyPreferences'
 import { platforms, type LobbyGame } from './useLobbyLibrary'

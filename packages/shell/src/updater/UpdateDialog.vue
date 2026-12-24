@@ -4,6 +4,7 @@ import DOMPurify from 'dompurify'
 import { marked } from 'marked'
 import { useRemoteNav } from '../../../player-ui/useRemoteNav'
 import { appName } from '../branding'
+import { size } from '../fileSize'
 import type { AppUpdate, UpdateService } from './update'
 import './updateDialog.css'
 
@@ -134,8 +135,6 @@ function handleBack() {
   dismiss()
   return true
 }
-function formatSize(bytes: number) { return `${(bytes / 1024 / 1024).toFixed(1)} MiB` }
-
 const navigation = useRemoteNav({ container: dialog, active: visible, autoFocus: true, priority: 30, onBack: dismiss })
 watch(status, () => {
   if (dialog.value?.open) navigation.focusFirst()
@@ -180,7 +179,7 @@ defineExpose({
       <template v-else-if="status === 'available'">
         <h2 id="app-update-title" class="update-dialog-title">发现新版本 <span v-if="update?.version" class="update-dialog-version">v{{ update?.version }}</span></h2>
         <div v-if="notes" class="update-dialog-notes" v-html="notes" />
-        <p v-if="update?.size">安装包 {{ formatSize(update.size) }}</p>
+        <p v-if="update?.size">安装包 {{ size(update.size) }}</p>
         <p v-if="update?.kind === 'external'">{{ update.instructions }}</p>
         <div class="update-dialog-actions" data-nav-row>
           <button v-if="update?.kind === 'external'" type="button" class="primary" @click="dismiss">知道了</button>
@@ -193,7 +192,7 @@ defineExpose({
       <template v-else-if="status === 'downloading'">
         <h2 id="app-update-title" class="update-dialog-title">正在下载更新</h2>
         <progress aria-label="更新下载进度" :value="percent" max="100" />
-        <p role="status">{{ formatSize(downloaded) }}<template v-if="total"> / {{ formatSize(total) }}（{{ percent }}%）</template></p>
+        <p class="update-dialog-progress" role="status">{{ size(downloaded) }}<template v-if="total"> / {{ size(total) }}（{{ percent }}%）</template></p>
       </template>
       <template v-else-if="status === 'installing'">
         <h2 id="app-update-title" class="update-dialog-title">正在准备安装</h2>
