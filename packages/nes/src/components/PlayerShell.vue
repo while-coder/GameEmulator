@@ -61,7 +61,7 @@ function applyCheats(codes: readonly string[]) {
   return screen.value.applyCheats(codes)
 }
 function resumeGame() {
-  if (pauseActionBusy.value || loading.value || leaving.value) return
+  if (pauseActionBusy.value || loading.value || leaving.value || pauseMenu.value?.cancelRestart()) return
   paused.value = false
   pauseOpen.value = false
 }
@@ -234,6 +234,20 @@ async function loadRomBytes(name: string, bytes: Uint8Array, key: string, signal
 
 const pauseMessage = ref('')
 watch(settingsOpen, (open) => { if (open) pauseMessage.value = '' })
+async function restartGame() {
+  const active = screen.value
+  if (!active || pauseActionBusy.value || loading.value || leaving.value) return
+  pauseActionBusy.value = true
+  pauseMessage.value = ''
+  try {
+    await active.reset()
+    paused.value = false
+    pauseOpen.value = false
+  } catch (error) {
+    pauseMessage.value = error instanceof Error ? error.message : '无法重新开始游戏'
+  } finally { pauseActionBusy.value = false }
+}
+
 async function newSave() {
   if (pauseActionBusy.value) return
   pauseActionBusy.value = true
@@ -377,7 +391,7 @@ onBeforeUnmount(() => {
     <PlayerSaveList v-if="savesOpen" ref="savePanel" :game-name="romName" :load="loadSaves" :create="romName ? createFromList : undefined" @close="savesOpen = false" />
     <PlayerCheats v-if="cheatsOpen && romKey && romName" ref="cheatPanel" :game-name="romName" :rom="romKey" system="nes" :apply="applyCheats" @close="cheatsOpen = false" />
     <SModal v-if="!savesOpen && !cheatsOpen" v-model:show="pauseOpen" class="player-pause-modal" :title="romName || '游戏已暂停'" subtitle="游戏已暂停" width="400px" :closable="false" :mask-closable="!loading && !pauseActionBusy && !leaving" :close-on-esc="false">
-      <PauseMenu ref="pauseMenu" :busy="loading || pauseActionBusy || leaving" :message="pauseMessage" :cheats="!!romKey" @resume="resumeGame" @save="newSave" :cover="canSaveGamePreview()" @cover="setGameCover" @load="savesOpen = true" @cheats="cheatsOpen = true" @settings="showSettings()" @exit="leaveEmulator" />
+      <PauseMenu ref="pauseMenu" :open="pauseOpen" :busy="loading || pauseActionBusy || leaving" :message="pauseMessage" :cheats="!!romKey" @resume="resumeGame" @save="newSave" :cover="canSaveGamePreview()" @cover="setGameCover" @load="savesOpen = true" @cheats="cheatsOpen = true" @settings="showSettings()" @restart="restartGame" @exit="leaveEmulator" />
     </SModal>
     <button v-if="romName && !layoutEditing" class="play-menu-button" @click="openMenu">暂停 · Esc / 返回</button>
   </div>

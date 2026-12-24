@@ -34,7 +34,7 @@ const props = defineProps<{ system: ConsoleSystem; onLeave: () => void | Promise
 const system = props.system, config = systems[system]
 const keyActions = keyboardActions(system)
 const keymapVersion = system === 'psp' ? PSP_KEYMAP_VERSION : KEYMAP_VERSION
-const canvas = ref<HTMLCanvasElement | null>(null), pausePanel = ref<HTMLElement | null>(null)
+const canvas = ref<HTMLCanvasElement | null>(null), pauseMenu = ref<InstanceType<typeof PauseMenu> | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
 const fullscreen = useFullscreen(computed(() => document.documentElement))
 const current = shallowRef<Game | null>(null), runner = shallowRef<ConsoleRunner | null>(null)
@@ -236,7 +236,7 @@ watch(playing, value => {
 watch(() => settings.muted, value => runner.value?.setMuted(value))
 watch(() => settings.smoothing, value => runner.value?.setSmoothing?.(value))
 watch(fullscreen.isFullscreen, (value, previous) => { if (previous && !value && current.value) paused.value = true })
-useRemoteNav({ container: pausePanel, active: computed(() => pauseOpen.value && !busy.value), autoFocus: true, priority: 5, onBack: back })
+useRemoteNav({ container: computed(() => pauseMenu.value?.panel ?? null), active: computed(() => pauseOpen.value && !busy.value), autoFocus: true, priority: 5, onBack: back })
 async function syncStates() {
   states.value = current.value && runner.value ? await listStates(system, current.value.hash, runner.value.build) : []
 }
@@ -283,11 +283,17 @@ async function createFromList() {
   await save()
   if (error.value) throw new Error(error.value)
 }
-async function restart() {
-  if (!runner.value || busy.value) return
+async function restart(resume = false) {
+  const active = runner.value
+  if (!active || busy.value) return
   busyAction.value = true
-  await guard(async () => { await runner.value?.reset(); paused.value = true; settingsOpen.value = false })
-  busyAction.value = false
+  try {
+    await guard(async () => {
+      await active.reset()
+      paused.value = !resume
+      settingsOpen.value = false
+    })
+  } finally { busyAction.value = false }
 }
 async function quickLoad() { await guard(async () => { await syncStates(); const state = states.value.find(state => state.kind === 'quick'); if (!state) throw new Error('此游戏还没有快速存档'); await restore(state) }) }
 const saveOnExit = useAutoSave(playing, async () => {
@@ -326,6 +332,7 @@ function back() {
   if (savesOpen.value) { savePanel.value?.back(); return }
   if (cheatsOpen.value) { cheatPanel.value?.back(); return }
   if (busy.value) return
+  if (pauseOpen.value && pauseMenu.value?.cancelRestart()) return
   const selectBackdrop = document.querySelector<HTMLElement>('.rs-backdrop')
   if (selectBackdrop) { selectBackdrop.click(); return }
   if (settingsOpen.value && settingsPanel.value?.cancelEdit()) return
@@ -406,11 +413,11 @@ onBeforeUnmount(() => {
     </section>
     <PlayerSaveList v-if="savesOpen" ref="savePanel" :game-name="current?.name" :load="loadSaves" :create="current ? createFromList : undefined" @close="savesOpen = false" />
     <PlayerCheats v-if="cheatsOpen && current && currentCheatSystem" ref="cheatPanel" :game-name="current.name" :rom="current.hash" :system="currentCheatSystem" :apply="applyCheats" @close="cheatsOpen = false" />
-    <SModal v-model:show="pauseOpen" class="player-pause-modal" :title="current?.name || '游戏已暂停'" subtitle="游戏已暂停" width="400px" :closable="false" :mask-closable="!busy" :close-on-esc="false"><div ref="pausePanel" class="console-pause-overlay"><PauseMenu :busy="busy" :message="error || message" :cheats="!!currentCheatSystem" @resume="paused = false" @save="save()" @load="savesOpen = true" :cover="canSaveGamePreview()" @cover="setGameCover" @cheats="cheatsOpen = true" @settings="showSettings()" @exit="leave" /></div></SModal>
+    <SModal v-model:show="pauseOpen" class="player-pause-modal" :title="current?.name || '游戏已暂停'" subtitle="游戏已暂停" width="400px" :closable="false" :mask-closable="!busy" :close-on-esc="false"><div class="console-pause-overlay"><PauseMenu ref="pauseMenu" :open="pauseOpen" :busy="busy" :message="error || message" :cheats="!!currentCheatSystem" @resume="paused = false" @save="save()" @load="savesOpen = true" :cover="canSaveGamePreview()" @cover="setGameCover" @cheats="cheatsOpen = true" @settings="showSettings()" @restart="restart(true)" @exit="leave" /></div></SModal>
     <div v-if="current && (error || message) && !settingsOpen && !pauseOpen" class="console-notice" :role="error ? 'alert' : 'status'"><span>{{ error || message }}</span><SButton v-if="error" aria-label="关闭提示" @click="error = ''">×</SButton></div>
     <LibraryLoading v-if="operation" :name="operation.name" :action="operation.action" :progress="progress" :cancelling="cancelling" @cancel="cancelOperation" />
     <ConsoleSettings ref="settingsPanel" v-model:show="settingsOpen" v-model:tab="settingsTab" :system="system" :settings="settings"
       :standalone="entry?.kind === 'settings' && !current" :current="current" :busy="busy" :error="error" :message="message"
-      @import="fileInput?.click()" @edit-layout="beginLayout" @reset-keys="player => settings.keymaps[player] = defaultKeymap(player, system)" @restart="restart" />
+      @import="fileInput?.click()" @edit-layout="beginLayout" @reset-keys="player => settings.keymaps[player] = defaultKeymap(player, system)" @restart="restart()" />
   </main>
 </template>

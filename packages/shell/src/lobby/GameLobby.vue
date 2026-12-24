@@ -147,7 +147,7 @@ watch(count, value => {
     void nextTick(() => focusById('settings'))
   }
 })
-const { available, latest, preview, saveFor, refresh: refreshSaves } = useContinue(games, () => !!props.nativeSaves)
+const { available, saveFor, refresh: refreshSaves } = useContinue(games, () => !!props.nativeSaves)
 async function continueGame(game: LobbyGame) {
   if (busy.value || !props.active) return
   const saveKey = await saveFor(game)
@@ -706,12 +706,6 @@ onBeforeUnmount(() => {
             <button type="button" @click="retry">重试</button>
           </div>
           <div ref="scrollArea" class="lobby-scroll player-library">
-            <button v-if="latest && collectionTab === 'mine' && page === 1 && (activePlatform === 'all' || activePlatform === latest.game.system)"
-              type="button" class="continue" data-nav-row :disabled="busy" @click="continueGame(latest.game)">
-              <img v-if="preview" :src="preview" alt="" />
-              <span>▶ 继续游戏</span><strong>{{ latest.game.name }}</strong>
-              <small>{{ latest.game.badge }} · {{ new Date(latest.time).toLocaleString() }} · 累计 {{ Math.floor(latest.game.totalPlayTimeMs / 60000) || '不足 1' }} 分钟</small>
-            </button>
             <div ref="cardGrid" :id="searchOpen ? 'lobby-search-results' : undefined" class="lobby-grid" data-nav-grid
               :data-nav-exit-left="searchOpen ? '#lobby-search-keyboard [data-search-key]' : undefined">
               <LobbyGameCard v-for="game in visibleGames" :key="gameId(game)" :game="game" :focus-id="focusId(game)" :disabled="busy"
@@ -1105,12 +1099,8 @@ onBeforeUnmount(() => {
 :global(.lobby-settings-options .rs-option[data-selected="true"]) { color: #f5c77f; }
 :global(.lobby-settings-options .rs-option[data-selected="true"]:not(:focus)) { box-shadow: none !important; }
 :global(.lobby-settings-options .rs-option:is(:hover, :focus)) { background: #3d3248; }
-.continue { display:flex; align-items:center; width:100%; gap:12px; border:1px solid #66533d; background:linear-gradient(110deg,#392d26,#211e29); color:var(--lobby-accent); padding:10px; margin-bottom:12px; border-radius:12px; font:inherit; cursor:pointer; }
-.continue img { width:72px; height:48px; object-fit:contain; border-radius:6px; background:#111; }
-.continue strong { flex:1; text-align:left; color:white; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.continue small { color:var(--lobby-muted); }
 @media (max-width: 550px) {
-  .continue small,.lobby-logo { display:none; }
+  .lobby-logo { display:none; }
   .game-lobby .lobby-header h1 { font-size:16px; }
   .game-lobby .lobby-header .lobby-header-actions button { padding-inline:6px; }
 }

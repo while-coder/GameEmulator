@@ -521,7 +521,8 @@ async function loadRom(bytes: Uint8Array, signal?: AbortSignal) {
   await runner?.loadRom(bytes, signal)
   signal?.throwIfAborted()
 }
-function reset() {
+async function reset() {
+  await quickOperation
   runner?.reset()
 }
 function setAudioEnabled(on: boolean) {

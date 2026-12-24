@@ -53,7 +53,15 @@ const pauseOpen=ref(false)
 const savesOpen=ref(false)
 const savePanel=ref<InstanceType<typeof PlayerSaveList>|null>(null)
 const pauseMenu=ref<InstanceType<typeof PauseMenu>|null>(null)
-function resumeGame(){if(!busy.value&&!leaving.value)pauseOpen.value=false}
+function resumeGame(){if(!busy.value&&!leaving.value&&!pauseMenu.value?.cancelRestart())pauseOpen.value=false}
+function restartGame() {
+  const active = runner.value
+  if (!active?.loaded) return
+  return task(async () => {
+    await active.reset()
+    pauseOpen.value = false
+  })
+}
 function showSettings(){menuOpen.value=true;pauseOpen.value=false}
 function openMenu(){if(loaded.value)pauseOpen.value=true;else menuOpen.value=true}
 watch(fullscreen.isFullscreen,(value,previous)=>{if(previous&&!value&&loaded.value&&!menuOpen.value)openMenu()})
@@ -364,7 +372,7 @@ const PAD_LABELS:Record<number,string>={0:'A / ×',1:'B / ○',2:'X / □',3:'Y 
     </main>
     <PlayerSaveList v-if="savesOpen" ref="savePanel" :game-name="currentGameName" :load="loadSaves" :create="loaded ? newSave : undefined" @close="savesOpen = false" />
     <SModal v-if="!savesOpen" v-model:show="pauseOpen" class="player-pause-modal" :title="currentGameName || '游戏已暂停'" subtitle="游戏已暂停" width="400px" :closable="false" :mask-closable="!busy && !leaving" :close-on-esc="false">
-      <PauseMenu ref="pauseMenu" :busy="busy || leaving" :message="message" @resume="resumeGame" @save="task(newSave)" @load="savesOpen = true" :cover="canSaveGamePreview()" @cover="setGameCover" @settings="showSettings()" @exit="leave" />
+      <PauseMenu ref="pauseMenu" :open="pauseOpen" :busy="busy || leaving" :message="message" @resume="resumeGame" @save="task(newSave)" @load="savesOpen = true" :cover="canSaveGamePreview()" @cover="setGameCover" @settings="showSettings()" @restart="restartGame" @exit="leave" />
     </SModal>
     <button v-if="loaded && !layoutEditing" class="play-menu-button" @click="openMenu">暂停 · Esc / 返回</button>
     <div v-if="message" class="arcade-toast" role="status">{{message}}</div>

@@ -561,6 +561,8 @@ async function main(){
   console.log(system,'save/load, quick save and relaunch passed')
  }
  if ((process.argv[2] || 'gba,sfc').split(',').includes('gba')) {
+   const gbaCard = `[data-lobby-focus="game:gba:${fixtures.gba[0].sha256}"]`
+   const continueBadge = `document.querySelector(${JSON.stringify(gbaCard + ' .card-continue')})`
    await evaluate("localStorage.removeItem('game:autoSaveMinutes')")
    await lobbyGame('gba')
    for (let i = 0; i < 4; i++) {
@@ -571,8 +573,9 @@ async function main(){
      await evaluate("document.querySelector('.console-pause').click()")
      await click('返回游戏库')
      await selectLobbyTab('mine')
-     await until("document.querySelector('.continue img')?.naturalWidth > 0", 'continue preview')
-     if (i < 3) await evaluate("document.querySelector('.continue').click()")
+     await until(continueBadge, 'continue badge on the saved game card')
+     assert.equal(await evaluate("!!document.querySelector('.lobby-scroll > .continue')"), false, 'no continue banner above the cards')
+     if (i < 3) await evaluate(`document.querySelector(${JSON.stringify(gbaCard + ' .game-launch')}).click()`)
    }
    const kinds = () => evaluate(`(async () => {
      const { listStates } = await import('/@fs/' + ${JSON.stringify(root)} + '/packages/console/src/store.ts')
@@ -632,8 +635,29 @@ async function main(){
    await click('‹ 返回')
    await selectLobbyTab('mine')
    assert.equal(await evaluate("!!document.querySelector('.download-shortcut')"), false)
-   await until("document.querySelector('.continue')", 'continue after download')
+   await until(continueBadge, 'continue after download')
    console.log('automatic rotation, continue, cache cleanup and download queue passed')
+
+   await evaluate(`document.querySelector(${JSON.stringify(gbaCard + ' .game-launch')}).click()`)
+   await until("document.querySelector('.console-pause')", 'play before restart')
+   await delay(350)
+   await assertGameColor([0, 0, 1], 'automatic save restores blue before restart')
+   await evaluate("document.querySelector('.console-pause').click()")
+   await click('重新开始')
+   await until("document.activeElement.textContent === '取消'", 'restart confirmation focuses cancel')
+   await pressGameKey('Escape', 'Escape', 27)
+   await until("document.activeElement.textContent === '重新开始'", 'Escape returns to the pause menu')
+   await click('继续游戏')
+   await until("!document.querySelector('.console-pause-overlay')", 'resume after cancelling restart')
+   await assertGameColor([0, 0, 1], 'cancelling leaves the game state intact')
+   await evaluate("document.querySelector('.console-pause').click()")
+   await click('重新开始')
+   await click('确认重新开始')
+   await until("!document.querySelector('.console-pause-overlay')", 'restart returns to gameplay')
+   await delay(350)
+   await assertGameColor([1, 0, 0], 'restart returns to the red boot screen')
+   assert.deepEqual(await kinds(), ['auto','auto','auto','normal','quick'])
+   console.log('pause menu restart and cancellation passed')
  }
  const screenshot=await send('Page.captureScreenshot',{format:'png'});fs.mkdirSync(path.join(root,'.tmp'),{recursive:true});fs.writeFileSync(path.join(root,'.tmp/console-library-check.png'),Buffer.from(screenshot.data,'base64'))
  assert.deepEqual(errors,[]);console.log('PASS real WASM browser smoke tests')
