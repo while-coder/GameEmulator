@@ -1,6 +1,6 @@
 // 应用内更新的 Android 实现：读取更新清单、下载 APK、唤起系统安装器。
 // 安装依赖「安装未知应用」权限（REQUEST_INSTALL_PACKAGES），权限检测与安装
-// 通过 JNI 调用 Updater.kt 完成；前端约定「无权限时不自检，先引导授权」。
+// 通过 JNI 调用 Updater.kt 完成。检查版本不需要安装权限。
 
 use serde::Deserialize;
 use tauri::{AppHandle, Emitter, Manager};
@@ -15,7 +15,7 @@ const UPDATER_MANIFEST_URL: &str =
     "https://github.com/while-coder/GameEmulator/releases/download/updater/latest.json";
 const UPDATER_CLASS: &str = "com.whilecode.gameemulator.Updater";
 /// 下载进度节流间隔，避免大文件下载把事件总线刷爆。
-const PROGRESS_EMIT_INTERVAL: u64 = 256 * 1024;
+const PROGRESS_EMIT_INTERVAL: std::time::Duration = std::time::Duration::from_millis(250);
 
 #[derive(Debug, Deserialize)]
 struct UpdaterManifest {
@@ -207,7 +207,12 @@ pub(crate) async fn download_update(
 
     let mut file = std::fs::File::create(&partial).map_err(|error| error.to_string())?;
     let mut downloaded: u64 = 0;
-    let mut emitted: u64 = 0;
+    app.emit(
+        UPDATE_PROGRESS_EVENT,
+        UpdateProgressPayload { downloaded, total },
+    )
+    .map_err(|error| error.to_string())?;
+    let mut last_emit = std::time::Instant::now();
     while let Some(chunk) = response
         .chunk()
         .await
@@ -215,8 +220,8 @@ pub(crate) async fn download_update(
     {
         std::io::Write::write_all(&mut file, &chunk).map_err(|error| error.to_string())?;
         downloaded += chunk.len() as u64;
-        if downloaded - emitted >= PROGRESS_EMIT_INTERVAL {
-            emitted = downloaded;
+        if last_emit.elapsed() >= PROGRESS_EMIT_INTERVAL {
+            last_emit = std::time::Instant::now();
             app.emit(
                 UPDATE_PROGRESS_EVENT,
                 UpdateProgressPayload { downloaded, total },

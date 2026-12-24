@@ -225,6 +225,10 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         if (::session.isInitialized) session.setActive(true)
     }
+    override fun onResume() {
+        super.onResume()
+        port?.postMessage(JSONObject().put("type", "updateResume"))
+    }
     override fun onStop() {
         if (::nativeNes.isInitialized) { nativeNes.pause(); nativeInputDisconnected() }
         if (::session.isInitialized) session.setActive(false)

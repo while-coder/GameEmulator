@@ -11,6 +11,10 @@ if (location.origin === 'http://127.0.0.1:17864') {
       window.wrappedJSObject.dispatchEvent(new Event('tv-text-input-dismissed', { cancelable: true }));
       return;
     }
+    if (message.type === 'updateResume') {
+      window.wrappedJSObject.dispatchEvent(new Event('android-update-resume'));
+      return;
+    }
     if (message.type !== 'back') return;
     let result = 'handled';
     try {

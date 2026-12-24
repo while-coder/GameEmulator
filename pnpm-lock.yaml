@@ -86,9 +86,6 @@ importers:
       '@tauri-apps/plugin-updater':
         specifier: ^2.10.1
         version: 2.10.1
-      '@while-coder/tauri-updater-vue':
-        specifier: git+https://github.com/while-coder/tauri-updater-kit.git#main&path:packages/vue
-        version: https://codeload.github.com/while-coder/tauri-updater-kit/tar.gz/9728f9a9eb6b9ed6eb5620cb42e34bbce1100fb6#path:packages/vue(@tauri-apps/api@2.11.1)(@tauri-apps/plugin-process@2.3.1)(@tauri-apps/plugin-updater@2.10.1)(vue@3.5.39(typescript@5.9.3))
       vue:
         specifier: 'catalog:'
         version: 3.5.39(typescript@5.9.3)
@@ -1249,15 +1246,6 @@ packages:
 
   '@vue/shared@3.5.39':
     resolution: {integrity: sha512-l1rrBtBfTnmxvtsvdQDXltUUy8S1Y+ZaqdfUzmAnJkTd8Z8rv5v/ytW+TKiqEOWyHPoqtPlNFSs0lhRmYVSHVA==}
-
-  '@while-coder/tauri-updater-vue@https://codeload.github.com/while-coder/tauri-updater-kit/tar.gz/9728f9a9eb6b9ed6eb5620cb42e34bbce1100fb6#path:packages/vue':
-    resolution: {path: packages/vue, tarball: https://codeload.github.com/while-coder/tauri-updater-kit/tar.gz/9728f9a9eb6b9ed6eb5620cb42e34bbce1100fb6}
-    version: 0.0.0
-    peerDependencies:
-      '@tauri-apps/api': ^2
-      '@tauri-apps/plugin-process': ^2
-      '@tauri-apps/plugin-updater': ^2
-      vue: ^3.5.0
 
   acorn@8.17.0:
     resolution: {integrity: sha512-xRQbDb9BnwDafYNn6Vwl839DYVjqXYb1XVGtWAZ1kcDc6iwAL4hg3B1dZlRiuENFeO2H53gFG3in621AdERVAg==}
@@ -3310,15 +3298,6 @@ snapshots:
       vue: 3.5.39(typescript@5.9.3)
 
   '@vue/shared@3.5.39': {}
-
-  '@while-coder/tauri-updater-vue@https://codeload.github.com/while-coder/tauri-updater-kit/tar.gz/9728f9a9eb6b9ed6eb5620cb42e34bbce1100fb6#path:packages/vue(@tauri-apps/api@2.11.1)(@tauri-apps/plugin-process@2.3.1)(@tauri-apps/plugin-updater@2.10.1)(vue@3.5.39(typescript@5.9.3))':
-    dependencies:
-      '@tauri-apps/api': 2.11.1
-      '@tauri-apps/plugin-process': 2.3.1
-      '@tauri-apps/plugin-updater': 2.10.1
-      dompurify: 3.4.17
-      marked: 18.1.1
-      vue: 3.5.39(typescript@5.9.3)
 
   acorn@8.17.0: {}
 

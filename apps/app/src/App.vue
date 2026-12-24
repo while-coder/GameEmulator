@@ -6,26 +6,24 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import { exit } from '@tauri-apps/plugin-process'
 import { createWebViewTransport, exitAndroidApp } from '@game-emulator/android-native/transport'
 import { isAndroid } from '@game-emulator/nes'
-import { checkPublishedUpdate, GameLobby, openPlayerPage, type EmulatorId, type PlayerEntry } from '@game-emulator/shell'
+import { GameLobby, openPlayerPage, type EmulatorId, type PlayerEntry } from '@game-emulator/shell'
 import BackConfirmDialog from '../../../packages/player-ui/BackConfirmDialog.vue'
 import PlatformSettings from './PlatformSettings.vue'
-import AppUpdater from './features/updater/AppUpdater.vue'
+import { updateService } from './features/updater/updateService'
 
 const native = '__TAURI_INTERNALS__' in window
 const nativeSaves = __TAURI_ANDROID__ || (native && isAndroid)
 const lobby = ref<InstanceType<typeof GameLobby> | null>(null)
 const active = ref(true)
 const settingsPlatform = ref<EmulatorId>()
-const appUpdater = ref<InstanceType<typeof AppUpdater> | null>(null)
 const updateModal = ref(false)
-const autoCheckFinished = ref(false)
 const currentVersion = ref<string>()
 const exitConfirm = ref(false)
 const exitError = ref('')
 const androidTransport = createWebViewTransport()
 function handleBack(): 'handled' {
   if (exitConfirm.value) exitConfirm.value = false
-  else if (appUpdater.value?.handleBack() || lobby.value?.handleBack()) return 'handled'
+  else if (lobby.value?.handleBack()) return 'handled'
   else if (active.value && !updateModal.value) {
     exitError.value = ''
     exitConfirm.value = true
@@ -101,9 +99,9 @@ onMounted(async () => {
     else unlisten = off
   }
 })
-async function checkForUpdate(version: string) {
-  if (__TAURI_DESKTOP__ || __TAURI_ANDROID__) return appUpdater.value?.checkForUpdate()
-  return checkPublishedUpdate(version, 'ios')
+function onUpdateModal(visible: boolean) {
+  updateModal.value = visible
+  if (visible) exitConfirm.value = false
 }
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
@@ -116,10 +114,9 @@ onBeforeUnmount(() => {
 <template>
   <GameLobby ref="lobby" :launch="launch" :native-saves="nativeSaves" :inert="!!settingsPlatform"
     :active="active && !settingsPlatform && !updateModal && !exitConfirm"
-    :version="currentVersion" :show-release-notes-on-start="native && autoCheckFinished && !settingsPlatform && !updateModal"
-    :check-for-update="native ? checkForUpdate : undefined" @unhandled-back="handleBack">
+    :version="currentVersion" :show-release-notes-on-start="native && !settingsPlatform"
+    :update-service="native ? updateService : undefined" @update-modal="onUpdateModal" @unhandled-back="handleBack">
     <template #footer>
-      <AppUpdater ref="appUpdater" @modal-change="updateModal = $event" @auto-check-finished="autoCheckFinished = true" />
       <p v-if="exitError" role="alert">{{ exitError }}</p>
     </template>
   </GameLobby>

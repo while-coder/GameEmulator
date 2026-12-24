@@ -95,6 +95,10 @@ class MainActivity : TauriActivity() {
     emulator?.pause(); notifyNativePause()
     super.onPause()
   }
+  override fun onResume() {
+    super.onResume()
+    playerWebView?.evaluateJavascript("window.dispatchEvent(new Event('android-update-resume'))", null)
+  }
   override fun onDestroy() {
     nativeBridge?.close(); nativeBridge = null
     emulator?.close(); emulator = null; playerWebView = null

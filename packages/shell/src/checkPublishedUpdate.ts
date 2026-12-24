@@ -10,10 +10,10 @@ export async function checkPublishedUpdate(current: string, platform: keyof type
   return typeof update === 'string' ? update : `发现新版本 ${update.version}。${channels[platform].install}`
 }
 
-export async function findPublishedUpdate(current: string, platform: keyof typeof channels): Promise<string | { version: string; size?: number }> {
+export async function findPublishedUpdate(current: string, platform: keyof typeof channels): Promise<string | { version: string; size?: number; notes?: string }> {
   const response = await fetch(releaseEndpoint, { cache: 'no-cache', signal: AbortSignal.timeout(10000) })
   if (!response.ok) throw new Error(`无法读取发布版本（HTTP ${response.status}）`)
-  const release = await response.json() as { tag_name?: string; assets?: { name?: string; size?: number }[] }
+  const release = await response.json() as { tag_name?: string; body?: string; assets?: { name?: string; size?: number }[] }
   const latest = release.tag_name?.match(stableVersion)
   const installed = current.match(stableVersion)
   if (!latest || !installed || !Array.isArray(release.assets)) throw new Error('无法识别发布版本')
@@ -27,5 +27,5 @@ export async function findPublishedUpdate(current: string, platform: keyof typeo
   if (!asset) {
     return `发现版本 ${version}，当前平台的安装包尚未发布。`
   }
-  return { version, size: asset.size }
+  return { version, size: asset.size, notes: typeof release.body === 'string' ? release.body : undefined }
 }

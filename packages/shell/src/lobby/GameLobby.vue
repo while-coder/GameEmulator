@@ -20,8 +20,9 @@ import { systems } from '../../../console/src/systems'
 import { onlinePlatforms, platforms, useLobbyLibrary, type LobbyGame } from './useLobbyLibrary'
 import { densityOptions, loadPreferences, readLobbyReturn, saveLobbyReturn, savePreferences, type LobbyState, type LobbyTab, type PlatformFilter } from './lobbyPreferences'
 import LobbyGameCard from './LobbyGameCard.vue'
+import UpdateDialog from '../updater/UpdateDialog.vue'
+import type { UpdateService } from '../updater/update'
 import CurrentReleaseDialog from '../CurrentReleaseDialog.vue'
-import type { UpdateNotice } from './updateNotice'
 import { appName } from '../branding'
 import { version as buildVersion } from '../../../../package.json'
 import lobbyIcon from '../../../../apps/app/public/favicon.png?url'
@@ -35,9 +36,9 @@ const props = withDefaults(defineProps<{
   launch: (system: GameSystem, entry?: PlayerEntry) => Promise<void> | void
   version?: string
   showReleaseNotesOnStart?: boolean
-  checkForUpdate?: (version: string) => Promise<string | UpdateNotice | void>
+  updateService?: UpdateService
 }>(), { active: true, version: buildVersion })
-const emit = defineEmits<{ unhandledBack: [] }>()
+const emit = defineEmits<{ unhandledBack: []; updateModal: [visible: boolean] }>()
 const root = ref<HTMLElement | null>(null)
 const scrollArea = ref<HTMLElement | null>(null)
 const settingsArea = ref<HTMLElement | null>(null)
@@ -91,10 +92,12 @@ const searchPage = ref(saved?.searchPage ?? 1)
 const settingsOpen = ref(saved?.settingsOpen ?? false)
 const releaseDialog = ref<InstanceType<typeof CurrentReleaseDialog> | null>(null)
 const releaseModal = ref(false)
+const updater = ref<InstanceType<typeof UpdateDialog> | null>(null)
+const updateModal = ref(false)
+const autoCheckFinished = ref(false)
+watch(updateModal, visible => emit('updateModal', visible))
 const checkingUpdate = ref(false)
 const updateStatus = ref('')
-const updateAction = shallowRef<UpdateNotice['action']>()
-const installingUpdate = ref(false)
 let browseScroll = saved?.browseScroll ?? 0
 let browseBeforeSettings = saved?.browseBeforeSettings ?? 0
 const pendingReturn = ref(saved)
@@ -344,35 +347,15 @@ function closeSettings() {
 }
 
 async function checkUpdate() {
-  if (!props.checkForUpdate || checkingUpdate.value || installingUpdate.value) return
+  if (!updater.value || checkingUpdate.value) return
   checkingUpdate.value = true
   updateStatus.value = ''
-  updateAction.value = undefined
   try {
-    const result = await props.checkForUpdate(props.version)
-    if (typeof result === 'object') {
-      updateStatus.value = result.message
-      updateAction.value = result.action
-    } else updateStatus.value = result ?? ''
+    updateStatus.value = await updater.value.checkForUpdate() ?? ''
   } catch (error) {
     updateStatus.value = `检查更新失败：${error instanceof Error ? error.message : String(error)}`
   } finally {
     checkingUpdate.value = false
-  }
-}
-
-async function runUpdateAction() {
-  const action = updateAction.value
-  if (!action || installingUpdate.value || checkingUpdate.value) return
-  installingUpdate.value = true
-  try {
-    const result = await action.run()
-    updateStatus.value = result.message
-    updateAction.value = result.action
-  } catch (error) {
-    updateStatus.value = `更新失败：${error instanceof Error ? error.message : String(error)}`
-  } finally {
-    installingUpdate.value = false
   }
 }
 
@@ -544,6 +527,7 @@ async function resume() {
 }
 
 function handleBack(): boolean {
+  if (updater.value?.handleBack()) return true
   if (foreground.value) { dismissDownload(true); return true }
   if (releaseDialog.value?.handleBack()) return true
   if (managing.value) { closeManager(); return true }
@@ -581,7 +565,7 @@ async function refreshCatalogs() {
 
 useRemoteNav({
   container: root,
-  active: computed(() => props.active && !busy.value && !saveGame.value && !releaseModal.value),
+  active: computed(() => props.active && !busy.value && !saveGame.value && !releaseModal.value && !updateModal.value),
   autoFocus: true,
   onBack: () => { if (!handleBack()) emit('unhandledBack') },
 })
@@ -678,15 +662,12 @@ onBeforeUnmount(() => {
             </div>
           </div>
           <div class="about-actions" data-nav-row>
-            <button v-if="checkForUpdate" type="button" class="about-check" :aria-disabled="checkingUpdate || installingUpdate" @click="checkUpdate">
+            <button v-if="updateService" type="button" class="about-check" :aria-disabled="checkingUpdate" @click="checkUpdate">
               {{ checkingUpdate ? '正在检查更新…' : '检查更新' }}
-            </button>
-            <button v-if="updateAction" type="button" :aria-disabled="installingUpdate" @click="runUpdateAction">
-              {{ installingUpdate ? updateAction.pendingLabel : updateAction.label }}
             </button>
             <button type="button" @click="releaseDialog?.open()">查看本次更新</button>
           </div>
-          <p v-if="!checkForUpdate" class="about-status">请通过安装来源更新应用。</p>
+          <p v-if="!updateService" class="about-status">请通过安装来源更新应用。</p>
           <p v-else-if="updateStatus" class="about-status" role="status">{{ updateStatus }}</p>
         </section>
       </div>
@@ -765,7 +746,10 @@ onBeforeUnmount(() => {
     <LibraryLoading v-if="foreground" :name="foreground.game.name" action="download" :cancelling="false" backgroundable
       :message="foreground.task.status === '等待中' ? '正在排队，等待下载…' : undefined"
       :progress="foreground.task.progress" @background="dismissDownload(false)" @cancel="dismissDownload(true)" />
-    <CurrentReleaseDialog ref="releaseDialog" :version="version" :enabled="!!showReleaseNotesOnStart"
+    <UpdateDialog v-if="updateService" ref="updater" :service="updateService"
+      @modal-change="updateModal = $event" @auto-check-finished="autoCheckFinished = true" />
+    <CurrentReleaseDialog ref="releaseDialog" :version="version"
+      :enabled="!!showReleaseNotesOnStart && (!updateService || autoCheckFinished) && !updateModal"
       @modal-change="releaseModal = $event" />
     <slot name="footer" />
   </main>
