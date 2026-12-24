@@ -10,7 +10,8 @@
     },
     "icon": [
       "native/macos/icons/32x32.png",
-      "native/macos/icons/icon.icns"
+      "native/macos/icons/icon.icns",
+      "native/macos/icons/AppIcon.icon"
     ]
   }
 }

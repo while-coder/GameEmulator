@@ -12,6 +12,24 @@ function syncIcons() {
     inputs: [__filename],
     generate({ generated, output, root }) {
       fs.copyFileSync(path.join(generated, "32x32.png"), path.join(output, "32x32.png"));
+      // macOS 26+ applies its own mask. Keep the padded ICNS for older systems.
+      const composer = path.join(output, "AppIcon.icon");
+      fs.mkdirSync(path.join(composer, "Assets"), { recursive: true });
+      fs.copyFileSync(path.join(root, "apps/icon/icon-fullbleed.png"),
+        path.join(composer, "Assets/GameEmulator.png"));
+      fs.writeFileSync(path.join(composer, "icon.json"), JSON.stringify({
+        fill: { solid: "srgb:0.10000,0.09000,0.70000,1.00000" },
+        groups: [{
+          layers: [{
+            name: "GameEmulator",
+            "image-name": "GameEmulator.png",
+            // Extend the blue tile past the system mask to hide its baked-in corners.
+            position: { scale: 1.1, "translation-in-points": [0, 0] },
+          }],
+          specular: false,
+        }],
+        "supported-platforms": { squares: "shared" },
+      }, null, 2) + "\n");
       execFileSync("swift", ["-module-cache-path", path.join(root, ".tmp/swift-module-cache"),
         "-", path.join(root, "apps/icon/icon.png"), output],
         { cwd: root, input: swiftSource, stdio: ["pipe", "inherit", "inherit"] });
