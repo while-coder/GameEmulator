@@ -11,7 +11,7 @@ interface Option {
   label: string
 }
 
-const props = defineProps<{ options: Option[]; searchable?: boolean; popupClass?: string }>()
+const props = defineProps<{ options: readonly Option[]; searchable?: boolean; popupClass?: string }>()
 defineOptions({ inheritAttrs: false })
 const attrs = useAttrs()
 const model = defineModel<T>()
@@ -39,21 +39,13 @@ function openPopup(): void {
   const r = trigger.getBoundingClientRect()
   // 优先向下展开;下方空间不足则向上。宽度不小于触发按钮。
   const belowSpace = window.innerHeight - r.bottom
+  const width = Math.min(Math.max(r.width, props.searchable ? 260 : 144), window.innerWidth - 16)
+  const down = belowSpace >= 260 || belowSpace >= r.top
   const style: Record<string, string> = {
-    position: 'fixed',
-    left: `${r.left}px`,
-    minWidth: `${r.width}px`,
-    maxHeight: `${Math.max(belowSpace, r.top) - 16}px`,
-  }
-  if (props.searchable) {
-    const width = Math.min(Math.max(r.width, 260), window.innerWidth - 16)
-    style.width = `${width}px`
-    style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - width - 8))}px`
-  }
-  if (belowSpace >= 220 || belowSpace >= r.top) {
-    style.top = `${r.bottom + 4}px`
-  } else {
-    style.bottom = `${window.innerHeight - r.top + 4}px`
+    left: `${Math.max(8, Math.min(r.left, window.innerWidth - width - 8))}px`,
+    width: `${width}px`,
+    maxHeight: `${(down ? belowSpace : r.top) - 12}px`,
+    [down ? 'top' : 'bottom']: `${(down ? r.bottom : window.innerHeight - r.top) + 4}px`,
   }
   popupStyle.value = style
   query.value = ''
@@ -159,10 +151,11 @@ useRemoteNav({
 
 <style scoped>
 .remote-select {
-  height: 34px;
+  box-sizing: border-box;
+  height: 40px;
   border: 1px solid var(--retro-border);
   border-radius: 6px;
-  background: var(--retro-paper);
+  background: var(--retro-key);
   color: var(--retro-ink);
   padding: 0 10px;
   font-size: 14px;
@@ -192,12 +185,13 @@ useRemoteNav({
 .rs-backdrop {
   position: fixed;
   inset: 0;
-  z-index: var(--sui-z-dropdown);
+  z-index: var(--sui-z-dropdown, 3000);
   background: transparent;
 }
 .rs-popup {
   position: fixed;
-  z-index: calc(var(--sui-z-dropdown) + 1);
+  z-index: calc(var(--sui-z-dropdown, 3000) + 1);
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   padding: 4px;
@@ -206,17 +200,20 @@ useRemoteNav({
   color: var(--retro-ink);
   border: 1px solid var(--retro-border);
   border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  box-shadow: inset 0 2px 1px white, 0 6px 18px #46251142;
   overflow: hidden;
 }
 .rs-options { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; min-height: 0; }
 .rs-search { flex-shrink: 0; min-width: 0; min-height: 40px; margin-bottom: 4px; padding: 8px 10px; border: 1px solid var(--retro-border); border-radius: 5px; background: var(--retro-paper); color: var(--retro-ink); font: inherit; }
 .rs-empty { margin: 0; padding: 12px; color: var(--retro-muted); font-size: 13px; }
 .rs-option {
+  flex: none;
+  position: relative;
+  min-height: 40px;
   border: none;
   background: transparent;
   color: var(--retro-ink);
-  padding: 8px 12px;
+  padding: 8px 10px 8px 29px;
   border-radius: 5px;
   font-size: 14px;
   text-align: left;
@@ -231,9 +228,14 @@ useRemoteNav({
   outline: none;
 }
 .rs-option[data-selected='true'] {
-  color: var(--retro-red);
+  background: var(--retro-primary);
+  color: white;
+  font-weight: 700;
 }
+.rs-option[data-selected='true']:not(:focus) { box-shadow: var(--retro-bevel) !important; }
 .rs-option[data-selected='true']::before {
-  content: '✓ ';
+  content: '✓';
+  position: absolute;
+  left: 9px;
 }
 </style>

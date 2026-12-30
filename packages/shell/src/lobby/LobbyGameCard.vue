@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { CollectionTab } from './lobbyPreferences'
 import { duration } from '../../../shared/playerStats'
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { Task } from './useDownloads'
 import { getGameCover } from '../../../shared/gameCovers'
 import GameCardActions from '../../../player-ui/GameCardActions.vue'
@@ -10,6 +10,29 @@ import type { LobbyGame } from './useLobbyLibrary'
 
 const props = defineProps<{ game: LobbyGame; shelf?: CollectionTab; task?: Task; canContinue: boolean; focusId: string; disabled: boolean; canDeleteRecord: boolean }>()
 defineEmits<{ stats: []; start: []; play: []; saves: []; download: []; favorite: []; remove: []; deleteRecord: [] }>()
+// Measure the unsized copy independently so shrinking the heading never feeds back into layout.
+const titleBox = ref<HTMLElement>()
+const titleMeasure = ref<HTMLElement>()
+const titleScale = ref(1)
+let titleObserver: ResizeObserver | undefined
+onMounted(() => {
+  if (!titleBox.value || !titleMeasure.value || typeof ResizeObserver === 'undefined') return
+  const box = titleBox.value
+  const measure = titleMeasure.value
+  let available = 0
+  let natural = 0
+  titleObserver = new ResizeObserver(entries => {
+    for (const { target, contentRect } of entries) {
+      if (target === box) available = contentRect.width
+      else natural = contentRect.width
+    }
+    titleScale.value = natural > available ? (available / natural) * 0.97 : 1
+  })
+  titleObserver.observe(box)
+  titleObserver.observe(measure)
+})
+onBeforeUnmount(() => titleObserver?.disconnect())
+
 const percent = computed(() => {
   const progress = props.task?.progress
   if (!progress?.total || progress.total <= 0) return null
@@ -45,10 +68,12 @@ function loadLocalScreenshot() {
     </div>
     <div class="card-caption">
       <div class="card-title">
-        <h3 :title="game.name">{{ game.name }}</h3>
+        <div ref="titleBox" class="title-box">
+          <span ref="titleMeasure" class="title-measure" aria-hidden="true">{{ game.name }}</span>
+          <h3 :title="game.name" :style="{ '--title-scale': titleScale }">{{ game.name }}</h3>
+        </div>
         <span v-if="game.favorite" class="favorite-mark" role="img" aria-label="已收藏">★</span>
       </div>
-      <div v-if="game.fileName" class="card-filename" :title="game.fileName">{{ game.fileName }}</div>
       <div class="card-meta">
         <span class="platform-mark">{{ game.badge }}</span>
         <span v-if="game.system === 'psp'" class="local-mark" :class="{ 'missing-file': !game.local && !game.localStatusUnknown }"
@@ -56,6 +81,7 @@ function loadLocalScreenshot() {
         <span v-else-if="game.local" class="local-mark">本地</span>
         <span v-if="game.totalPlayTimeMs" class="play-time">{{ duration(game.totalPlayTimeMs) }}</span>
       </div>
+      <div v-if="game.fileName" class="card-filename" :title="game.fileName">{{ game.fileName }}</div>
     </div>
   </article>
 </template>
@@ -212,16 +238,24 @@ function loadLocalScreenshot() {
   border-bottom: 1px solid var(--ink);
 }
 .card-title { display: flex; gap: 3px; align-items: center; min-width: 0; }
-.card-caption h3 {
-  margin: 0;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: var(--lobby-card-title-lines, 1);
+.title-box {
+  position: relative;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
   font-size: var(--lobby-card-title, clamp(13px, 1.25vw, 17px));
   font-weight: 850;
-  line-height: 1.35;
+  font-optical-sizing: none;
+  line-height: 1.35em;
+}
+.title-measure { position: absolute; visibility: hidden; width: max-content; }
+.title-box h3 {
+  margin: 0;
+  font: inherit;
+  font-size: max(12px, calc(1em * var(--title-scale)));
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .card-meta { position: relative; padding-top: 9px; flex-wrap: wrap; display: flex; align-items: center; gap: 2px 6px; min-height: 17px; margin-top: 4px; font-size: .78em; }
 .card-filename { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--lobby-muted); font-size: .78em; }

@@ -20,6 +20,7 @@ import {
 } from '../../../shared/playerStats'
 import { gameId } from './useDownloads'
 import type { LobbyGame } from './useLobbyLibrary'
+import RemoteSelect from '../../../player-ui/RemoteSelect.vue'
 import AchievementIcon from '../../../player-ui/achievements/AchievementIcon.vue'
 import PlayStatistics from './PlayStatistics.vue'
 import YearReview from './YearReview.vue'
@@ -112,6 +113,11 @@ const gameRows = computed(() =>
   data.value.rows.filter((r) => selected.value && identity(r) === identity(selected.value)),
 )
 const gameAwards = computed(() => awards.value.filter((a) => selected.value && a.game === identity(selected.value)))
+const statusOptions = ['未标记', '正在玩', '已通关', '暂时搁置'].map(value => ({ value, label: value }))
+const ratingOptions = Array.from({ length: 6 }, (_, value) => ({
+  value,
+  label: value ? '★'.repeat(value) : '未评分',
+}))
 const rating = ref(0),
   status = ref('未标记'),
   note = ref('')
@@ -223,13 +229,8 @@ const visible = computed(() =>
         <section>
           <h3>我的记录</h3>
           <div class="tools" data-nav-row>
-            <select v-model="status" aria-label="游玩状态">
-              <option v-for="s in ['未标记', '正在玩', '已通关', '暂时搁置']" :key="s">{{ s }}</option>
-            </select>
-            <select v-model="rating" aria-label="我的评分">
-              <option :value="0">未评分</option>
-              <option v-for="n in 5" :key="n" :value="n">{{ '★'.repeat(n) }}</option>
-            </select>
+            <RemoteSelect v-model="status" :options="statusOptions" aria-label="游玩状态" />
+            <RemoteSelect v-model="rating" :options="ratingOptions" aria-label="我的评分" />
           </div>
           <input v-model="note" maxlength="300" aria-label="游戏备注" placeholder="写下游玩心得…" class="note" />
           <button :disabled="saving" @click="change({ edit: { ...selected, status, rating, note } })">保存记录</button>
@@ -426,7 +427,8 @@ const visible = computed(() =>
   overflow: auto;
   padding: 3px;
 }
-.player-center :is(button, a, select, input:not([type='checkbox'])) {
+.player-center .tools .remote-select { min-width: min(8.5em, 100%); height: 42px; padding-block: 0; }
+.player-center :is(button, a, input:not([type='checkbox'])) {
   border: 1px solid var(--retro-border);
   border-radius: 10px;
   padding: 10px 14px;

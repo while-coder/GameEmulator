@@ -571,12 +571,12 @@ function handleBack(): boolean {
   if (updater.value?.handleBack()) return true
   if (foreground.value) { dismissDownload(true); return true }
   if (releaseDialog.value?.handleBack()) return true
+  const filter = document.querySelector<HTMLElement>('.rs-backdrop')
+  if (filter) { filter.click(); return true }
   if (managing.value) { closeManager(); return true }
   if (saveGame.value) { savePanel.value?.back(); return true }
   const menu = document.querySelector<HTMLDialogElement>('dialog.game-card-menu[open]')
   if (menu) { menu.close(); return true }
-  const filter = document.querySelector<HTMLElement>('.rs-backdrop')
-  if (filter) { filter.click(); return true }
   if (settingsOpen.value) closeSettings()
   else if (searchOpen.value) closeSearch()
   else return false
@@ -840,14 +840,12 @@ onBeforeUnmount(() => {
   --lobby-search-card-min: clamp(126px, 14.6vw, 230px);
   --lobby-card-gap: 10px;
   --lobby-card-title: clamp(13px, 1.45vw, 20px);
-  --lobby-card-title-lines: 2;
 }
 .game-lobby[data-density="extra-large"] {
   --lobby-card-min: clamp(178px, 20vw, 330px);
   --lobby-search-card-min: clamp(145px, 16.4vw, 270px);
   --lobby-card-gap: 12px;
   --lobby-card-title: clamp(14px, 1.55vw, 22px);
-  --lobby-card-title-lines: 2;
 }
 .lobby-header, .lobby-header-actions, .lobby-platforms, .lobby-footer, .lobby-pagination, .lobby-status {
   display: flex;
@@ -1142,16 +1140,6 @@ onBeforeUnmount(() => {
 .about-check:focus { --player-focus-shadow: inset 0 0 0 2px #50371d; }
 .about-actions button[aria-disabled="true"] { opacity: .65; cursor: wait; }
 .about-status { flex-basis: 100%; margin: 0; font-size: .88em; color: var(--lobby-muted); overflow-wrap: anywhere; }
-:global(.lobby-settings-options.rs-popup) {
-  --player-focus-shadow: inset 0 0 0 2px #ad1621;
-  border-color: #b39c81;
-  border-radius: 10px;
-  background: #fff6e6;
-}
-:global(.lobby-settings-options .rs-option) { min-height: 36px; color: #30241b; }
-:global(.lobby-settings-options .rs-option[data-selected="true"]) { color: #a11120; }
-:global(.lobby-settings-options .rs-option[data-selected="true"]:not(:focus)) { box-shadow: none !important; }
-:global(.lobby-settings-options .rs-option:is(:hover, :focus)) { background: #ffdfb6; }
 @media (max-width: 550px) {
   .lobby-logo { display:none; }
   .game-lobby .lobby-header h1 { font-size:16px; }
@@ -1210,7 +1198,7 @@ onBeforeUnmount(() => {
 }
 @media (max-width: 550px) {
   .search-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
-  .game-lobby:not([data-density="compact"]) .search-layout { --lobby-card-min: min(43vw, 190px); --lobby-card-title-lines: 2; }
+  .game-lobby:not([data-density="compact"]) .search-layout { --lobby-card-min: min(43vw, 190px); }
   .game-lobby[data-density="large"] .lobby-grid,
   .game-lobby[data-density="extra-large"] .lobby-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .game-lobby[data-density="large"] { --lobby-card-preview-ratio: 3 / 2; }

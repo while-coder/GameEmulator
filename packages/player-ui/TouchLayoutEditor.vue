@@ -5,6 +5,7 @@ import RemoteSelect from './RemoteSelect.vue'
 const props = defineProps<{ presets: { save(slot: number): void; load(slot: number): boolean }; controls: { id: string; label: string }[]; selected: string; scale: number; hidden: boolean }>()
 const controlOptions = computed(() => props.controls.map(control => ({ value: control.id, label: control.label })))
 const emit = defineEmits<{ select: [id: string]; resize: [scale: number]; toggle: [] }>()
+const slotOptions = [1, 2, 3].map(value => ({ value, label: '预设 ' + value }))
 const slot = ref(1)
 const result = ref('')
 function preset(save: boolean) {
@@ -31,9 +32,7 @@ function preset(save: boolean) {
         <summary>布局预设 · 红框表示重叠</summary>
         <p>仅写入当前屏幕方向，覆盖所选预设。载入后点保存生效。</p>
         <div>
-          <select v-model.number="slot" aria-label="布局预设" @change="result = ''">
-            <option v-for="n in 3" :key="n" :value="n">预设 {{ n }}</option>
-          </select>
+          <RemoteSelect v-model="slot" class="layout-select" :options="slotOptions" aria-label="布局预设" @update:model-value="result = ''" />
           <button class="layout-button" type="button" @click="preset(false)">载入</button>
           <button class="layout-button" type="button" @click="preset(true)">写入预设</button>
           <span role="status">{{ result }}</span>
@@ -47,7 +46,6 @@ function preset(save: boolean) {
 .presets { grid-column: 1 / -1; }
 summary { cursor: pointer; }
 .presets div { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding-top: 8px; }
-select { height: 44px; background: var(--retro-key); color: inherit; border-radius: 6px; }
 .touch-layout-editor { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-width: 0; padding-top: 12px; border-top: 1px solid var(--retro-rule); color: var(--retro-ink); font: inherit; pointer-events: auto; }
 label { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 label:nth-child(2) { flex: 1; min-width: 0; }

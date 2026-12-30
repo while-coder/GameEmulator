@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RemoteSelect from '../../../player-ui/RemoteSelect.vue'
 import { computed, ref } from 'vue'
 import {
   dayKey,
@@ -20,7 +21,13 @@ const props = defineProps<{
 }>()
 defineEmits<{ detail: [game: Identity] }>()
 const range = ref('全部')
-const sort = ref<'ms' | 'launches' | 'days' | 'last'>('ms')
+const sortOptions = [
+  { value: 'ms', label: '游玩时长' },
+  { value: 'launches', label: '启动次数' },
+  { value: 'days', label: '活跃天数' },
+  { value: 'last', label: '最近游玩' },
+] as const
+const sort = ref<(typeof sortOptions)[number]['value']>('ms')
 const from = ref(shift(props.today, -29)),
   to = ref(props.today)
 const selected = ref('')
@@ -177,12 +184,7 @@ const daily = computed(() => rows.value.filter((r) => r.day === selected.value))
     <section>
       <div class="tools" data-nav-row>
         <h3>游戏排行</h3>
-        <select v-model="sort" aria-label="排行排序">
-          <option value="ms">游玩时长</option>
-          <option value="launches">启动次数</option>
-          <option value="days">活跃天数</option>
-          <option value="last">最近游玩</option>
-        </select>
+        <RemoteSelect v-model="sort" :options="sortOptions" aria-label="排行排序" />
       </div>
       <div v-for="(g, i) in ranking" :key="identity(g)" data-nav-row>
         <button class="row" @click="$emit('detail', g)">
