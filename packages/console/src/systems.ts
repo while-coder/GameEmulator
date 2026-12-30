@@ -67,5 +67,6 @@ export type ConsoleSettings = {
   aspect: 'auto' | '4:3' | '3:2' | '10:9' | '1:1' | '16:9'
   touch: 'auto' | 'always' | 'never'
   keymaps: Keymap[]
+  touchOptions: import('../../player-ui/touchStick').TouchOptions
   touchLayout: Record<'portrait' | 'landscape', Partial<Record<string, import('../../player-ui/touchLayout').TouchControlLayout>>>
 }

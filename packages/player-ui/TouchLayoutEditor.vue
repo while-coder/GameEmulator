@@ -1,10 +1,20 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import RemoteSelect from './RemoteSelect.vue'
 
-const props = defineProps<{ controls: { id: string; label: string }[]; selected: string; scale: number; hidden: boolean }>()
+const props = defineProps<{ presets: { save(slot: number): void; load(slot: number): boolean }; controls: { id: string; label: string }[]; selected: string; scale: number; hidden: boolean }>()
 const controlOptions = computed(() => props.controls.map(control => ({ value: control.id, label: control.label })))
 const emit = defineEmits<{ select: [id: string]; resize: [scale: number]; toggle: [] }>()
+const slot = ref(1)
+const result = ref('')
+function preset(save: boolean) {
+  try {
+    if (save) {
+      props.presets.save(slot.value)
+      result.value = '已存入本机'
+    } else result.value = props.presets.load(slot.value) ? '已载入草稿' : '预设为空'
+  } catch { result.value = '预设读写失败' }
+}
 </script>
 
 <template>
@@ -17,11 +27,27 @@ const emit = defineEmits<{ select: [id: string]; resize: [scale: number]; toggle
         <input type="range" min="0.75" max="1.75" step="0.05" :value="scale" @input="emit('resize', Number(($event.target as HTMLInputElement).value))" />
       </label>
       <button v-if="selected !== 'dpad'" class="layout-button" type="button" :aria-pressed="hidden" @click="emit('toggle')">{{ hidden ? '显示按钮' : '隐藏按钮' }}</button>
+      <details class="presets">
+        <summary>布局预设 · 红框表示重叠</summary>
+        <p>仅写入当前屏幕方向，覆盖所选预设。载入后点保存生效。</p>
+        <div>
+          <select v-model.number="slot" aria-label="布局预设" @change="result = ''">
+            <option v-for="n in 3" :key="n" :value="n">预设 {{ n }}</option>
+          </select>
+          <button class="layout-button" type="button" @click="preset(false)">载入</button>
+          <button class="layout-button" type="button" @click="preset(true)">写入预设</button>
+          <span role="status">{{ result }}</span>
+        </div>
+      </details>
     </div>
   </Teleport>
 </template>
 
 <style scoped>
+.presets { grid-column: 1 / -1; }
+summary { cursor: pointer; }
+.presets div { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding-top: 8px; }
+select { height: 44px; background: #343434; color: inherit; border-radius: 6px; }
 .touch-layout-editor { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-width: 0; padding-top: 12px; border-top: 1px solid #414141; color: #ddd; font: inherit; pointer-events: auto; }
 label { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 label:nth-child(2) { flex: 1; min-width: 0; }

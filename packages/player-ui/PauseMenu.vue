@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { sessionMs, sessionAwards } from './playerAwards'
+import { duration } from '../shared/playerStats'
 import { nextTick, ref, watch } from 'vue'
 const props = defineProps<{ open: boolean; busy?: boolean; message?: string; cheats?: boolean; cover?: boolean }>()
 const emit = defineEmits<{ resume: []; save: []; load: []; cover: []; cheats: []; settings: []; restart: []; exit: [] }>()
@@ -49,6 +51,7 @@ defineExpose({ panel, cancelRestart })
       </template>
     </fieldset>
     <p v-if="message" role="status" class="pause-message">{{ message }}</p>
+    <p v-if="!confirmingRestart" class="pause-hint">本次游玩 {{ duration(sessionMs) }}<template v-if="sessionAwards.length"> · ✦ {{ sessionAwards.join('、') }}</template></p>
     <p v-if="!confirmingRestart" class="pause-hint">按 Esc、手柄 Home 或返回键继续游戏</p>
   </div>
 </template>

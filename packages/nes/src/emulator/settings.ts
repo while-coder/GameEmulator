@@ -1,3 +1,4 @@
+import { readTouchOptions, type TouchOptions } from '../../../player-ui/touchStick'
 import { GAMEPAD_AXIS_THRESHOLD } from '../../../player-ui/gamepad'
 import { DEFAULT_KEYMAPS } from '../../../player-ui/keyboard'
 import { readTouchControl, type TouchControlLayout } from '../../../player-ui/touchLayout'
@@ -54,6 +55,7 @@ export interface PlayerConfig {
 export type Padmap = Record<number, string>
 
 export interface Settings {
+  touchOptions: TouchOptions
   touchLayout: TouchLayout
   /** 玩家输入配置,索引 0=玩家1、1=玩家2。 */
   players: PlayerConfig[]
@@ -156,6 +158,7 @@ export function defaultPadmap(): Padmap {
 
 function defaultSettings(): Settings {
   return {
+    touchOptions: readTouchOptions(),
     touchLayout: { portrait: {}, landscape: {} },
     players: DEFAULT_KEYMAPS.map(keys => ({
       keymap: {
@@ -222,6 +225,7 @@ function merge(base: Settings, saved: unknown): Settings {
     }
   }
   return {
+    touchOptions: readTouchOptions(s.touchOptions),
     touchLayout,
     players: base.players.map((p, i) => {
       const old = savedPlayers[i]

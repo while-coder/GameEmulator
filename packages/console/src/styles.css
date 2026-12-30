@@ -11,29 +11,80 @@ body { overflow: hidden; }
 .console-frame { position: relative; width: min(100vw, calc((100dvh - var(--stage-inset, 0px)) * var(--console-aspect))); max-height: 100%; max-width: 100%; display: flex; justify-content: center; }
 .console-frame canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
 .console-notice { position: fixed; bottom: max(12px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 100; max-width: calc(100vw - 24px); background: #283240f5; border: 1px solid #586b82; border-radius: 8px; padding: 10px 16px; display: flex; align-items: center; gap: 12px; }
-.console-touch { --pad-size: 144px; --action-size: 52px; position: absolute; z-index: 2; inset: 0; pointer-events: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.console-touch button { pointer-events: auto; touch-action: none; min-height: 0; padding: 0; background: #344357a6; border: 1px solid #b9cce470; color: #edf4ff; }
-.console-touch .pressed { background: #819ebac9; }
-.console-dpad { position: absolute; left: max(18px, env(safe-area-inset-left)); bottom: max(24px, env(safe-area-inset-bottom)); width: 144px; height: 144px; pointer-events: auto; }
-.console-dpad button { position: absolute; width: 48px; height: 48px; }
-.console-dpad .up { left: 48px; top: 0; }.console-dpad .down { left: 48px; bottom: 0; }.console-dpad .left { left: 0; top: 48px; }.console-dpad .right { right: 0; top: 48px; }
-.console-touch-button { position: absolute; width: 52px; height: 52px; border-radius: 50% !important; bottom: max(40px, env(safe-area-inset-bottom)); right: 26px; }
-.console-touch-button.b { right: 88px; bottom: max(18px, env(safe-area-inset-bottom)); }.console-touch-button.x { right: 26px; bottom: 102px; }.console-touch-button.y { right: 88px; bottom: 80px; }
-.console-touch-button.l { left: 20px; right: auto; top: 60%; width: 64px; height: 36px; border-radius: 12px !important; }.console-touch-button.r { top: 60%; right: 26px; width: 64px; height: 36px; border-radius: 12px !important; }
-.console-touch-button.start, .console-touch-button.select { bottom: 18px; width: 62px; height: 30px; border-radius: 10px !important; font-size: 11px; }.console-touch-button.start { right: calc(50% - 70px); }.console-touch-button.select { right: calc(50% + 8px); }
-.console-touch.editing { background: #18233188; }.console-touch.editing button { pointer-events: auto; }.console-touch.editing .console-dpad { outline: 2px dashed #9fc4f4; }.console-touch.editing .console-dpad button { pointer-events: none; }
-@media (orientation: portrait) { .console-stage { --stage-inset: 55px; align-items: flex-start; padding-top: max(55px, env(safe-area-inset-top)); }.console-frame { width: 100%; }.console-dpad { bottom: 85px; }.console-touch-button.a { bottom: 115px; }.console-touch-button.b { bottom: 85px; }.console-touch-button.x { bottom: 177px; }.console-touch-button.y { bottom: 147px; }.console-touch-button.l, .console-touch-button.r { top: auto; bottom: 255px; } }
-.console-dpad button { width: 33.333%; height: 33.333%; }
-.console-dpad .up { left: 33.333%; }.console-dpad .down { left: 33.333%; }.console-dpad .left { top: 33.333%; }.console-dpad .right { top: 33.333%; }
-
-@media (max-height: 440px) { .console-touch-button.l, .console-touch-button.r { top: 24%; } }
+.console-touch {
+  --pad-size: clamp(132px, 20vw, 168px);
+  --analog-size: clamp(96px, 13vw, 120px);
+  --action-size: clamp(48px, 7vw, 62px);
+  --left: max(12px, env(safe-area-inset-left));
+  --right: max(12px, env(safe-area-inset-right));
+  --bottom: max(16px, env(safe-area-inset-bottom));
+  --pad-bottom: var(--bottom);
+  --shoulder-bottom: calc(var(--pad-bottom) + var(--pad-size) + 14px);
+  --center: 50%;
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.console-touch.psp { --center: calc(50% + 58px); }
+.console-dpad { position: absolute; left: var(--left); bottom: var(--pad-bottom); }
+.console-analog {
+  position: absolute;
+  left: calc(var(--left) + var(--pad-size) + 14px);
+  bottom: var(--bottom);
+}
+.console-touch .console-touch-button {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+  padding: 0;
+  min-height: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #c0392b;
+  color: white;
+  font: bold clamp(18px, 3vw, 22px) system-ui, sans-serif;
+  bottom: calc(var(--pad-bottom) + 18px);
+  right: var(--right);
+}
+.console-touch-button:is(.b, .y) { right: calc(var(--right) + var(--action-size) + 10px); }
+.console-touch-button.b { bottom: var(--pad-bottom); }
+.console-touch-button.x { bottom: calc(var(--pad-bottom) + var(--action-size) + 28px); }
+.console-touch-button.y { bottom: calc(var(--pad-bottom) + var(--action-size) + 10px); }
+.console-touch-button:is(.l, .l2, .r, .r2, .select, .start) {
+  --control-width: clamp(56px, 8vw, 72px);
+  --control-height: 44px;
+  background: #3a3a3ad9;
+  border-radius: 15px;
+  font-size: 14px;
+  bottom: var(--shoulder-bottom);
+}
+.console-touch-button.l { left: var(--left); right: auto; }
+.console-touch-button.l2 { left: calc(var(--left) + var(--control-width) + 8px); right: auto; }
+.console-touch-button.r2 { right: calc(var(--right) + var(--control-width) + 8px); }
+.console-touch-button:is(.start, .select) { bottom: var(--bottom); font-size: 12px; }
+.console-touch-button.start { left: calc(var(--center) + 4px); right: auto; }
+.console-touch-button.select { right: calc(100% - var(--center) + 4px); }
+.console-touch-button.pressed { filter: brightness(1.35); }
+.console-touch.editing { background: #18233188; }
+.console-touch.editing [data-layout-group] { outline: 2px dashed #80b8ff; outline-offset: 3px; cursor: grab; }
+@media (orientation: landscape) and (max-width: 580px) {
+  .console-touch.psp :is(.start, .select) { bottom: var(--shoulder-bottom); }
+}
+@media (orientation: portrait) {
+  .console-stage { --stage-inset: 55px; align-items: flex-start; padding-top: max(55px, env(safe-area-inset-top)); }
+  .console-frame { width: 100%; }
+  .console-touch {
+    --pad-size: clamp(126px, 38vw, 180px);
+    --action-size: clamp(46px, 14vw, 62px);
+    --pad-bottom: calc(var(--bottom) + 62px);
+  }
+  .console-touch.psp { --pad-bottom: calc(var(--bottom) + var(--analog-size) + 14px); --center: 68%; }
+  .console-analog { left: var(--left); }
+}
 
 .console-psp-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
-.console-touch .console-analog { position: absolute; left: max(170px, calc(env(safe-area-inset-left) + 150px)); bottom: max(26px, env(safe-area-inset-bottom)); border-radius: 50%; display: grid; place-items: center; }
-.console-analog span { width: 44%; height: 44%; border-radius: 50%; background: #a6bad5; pointer-events: none; }
-@media (orientation: portrait) { .console-touch .console-analog { left: 56px; bottom: max(24px, env(safe-area-inset-bottom)); } }
-
-.console-touch-button.l2, .console-touch-button.r2 { top: calc(60% - 42px); bottom: auto; width: 64px; height: 36px; border-radius: 12px !important; }
-.console-touch-button.l2 { left: 20px; right: auto; }
-@media (orientation: portrait) { .console-touch-button.l2, .console-touch-button.r2 { top: auto; bottom: 298px; } }
-@media (orientation: landscape) and (max-height: 440px) { .console-touch-button.l2, .console-touch-button.r2 { top: calc(24% - 42px); } }

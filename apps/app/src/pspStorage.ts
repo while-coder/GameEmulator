@@ -10,7 +10,9 @@ type Request =
   | { kind: 'fullscreen'; value?: boolean }
 type Reply = { result?: unknown; error?: string }
 
-const preferenceKeys = ['game:autoSaveMinutes', 'console:psp:settings', 'psp:settingsTab']
+const preferenceKeys = ['player:popups', 'player:sound', 'game:autoSaveMinutes', 'console:psp:settings', 'psp:settingsTab',
+  ...['portrait', 'landscape'].flatMap(orientation => [1, 2, 3].map(slot => `touch-layout:psp:${orientation}:${slot}`)),
+]
 
 function readPreferences(): Preferences {
   const values: Preferences = {}

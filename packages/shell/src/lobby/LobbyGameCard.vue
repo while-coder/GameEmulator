@@ -7,7 +7,7 @@ import GamePreview from '../../../player-ui/GamePreview.vue'
 import type { LobbyGame } from './useLobbyLibrary'
 
 const props = defineProps<{ game: LobbyGame; task?: Task; canContinue: boolean; focusId: string; disabled: boolean; canDeleteRecord: boolean }>()
-defineEmits<{ start: []; play: []; saves: []; download: []; favorite: []; remove: []; deleteRecord: [] }>()
+defineEmits<{ stats: []; start: []; play: []; saves: []; download: []; favorite: []; remove: []; deleteRecord: [] }>()
 const percent = computed(() => {
   const progress = props.task?.progress
   if (!progress?.total || progress.total <= 0) return null
@@ -22,7 +22,7 @@ function loadLocalScreenshot() {
 <template>
   <article class="game-card" data-nav-cell :data-lobby-focus="focusId">
     <GameCardActions :name="game.name" :detail="game.badge" :disabled="disabled" :busy="false"
-      :can-continue="canContinue" @start="$emit('start')" :can-play="game.system !== 'psp' || game.local" :remove-label="game.cache ? undefined : '移除本地文件'"
+      can-stats @stats="$emit('stats')" :can-continue="canContinue" @start="$emit('start')" :can-play="game.system !== 'psp' || game.local" :remove-label="game.cache ? undefined : '移除本地文件'"
       :can-remove="!!game.removeCache" :can-delete-record="canDeleteRecord" :can-download="!!game.download" :favorite="game.favorite"
       @play="$emit('play')" @saves="$emit('saves')" @favorite="$emit('favorite')"
       @download="$emit('download')" @remove="$emit('remove')" @delete-record="$emit('deleteRecord')" />

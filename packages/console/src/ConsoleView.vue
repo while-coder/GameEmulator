@@ -21,6 +21,7 @@ import { useAutoSave } from '../../player-ui/useAutoSave'
 import { nextSaveLabel, type SaveKind } from '../../shared/saveSlots'
 import { enabledCheatCodes, readCheats, type CheatSystem } from '../../shared/cheats'
 import type { TouchControlLayout } from '../../player-ui/touchLayout'
+import { readTouchOptions } from '../../player-ui/touchStick'
 import { readTouchControl } from '../../player-ui/touchLayout'
 import { KEYMAP_VERSION, loadKeymap } from '../../player-ui/keyboard'
 import { acquireGame, getGame, getState, hasGameFile, importGame, importPs1Games, listGames, listStates, loadCatalog, readCachedConsoleCatalog, canSaveGamePreview, putGamePreview, putState, removeState, renameState, type Game, type SavedGame, type Snapshot } from './store'
@@ -62,10 +63,11 @@ const progress = ref<{ received: number; total: number } | null>(null)
 const collection = useGameCollection<Game>(system)
 const settingsKey = `console:${system}:settings`
 type Layout = Record<'portrait' | 'landscape', Partial<Record<string, TouchControlLayout>>>
-const settings = reactive<Settings>({ muted: false, smoothing: false, aspect: 'auto', touch: 'auto', keymaps: [defaultKeymap(0, system), defaultKeymap(1, system)], touchLayout: { portrait: {}, landscape: {} } })
+const settings = reactive<Settings>({ touchOptions: readTouchOptions(), muted: false, smoothing: false, aspect: 'auto', touch: 'auto', keymaps: [defaultKeymap(0, system), defaultKeymap(1, system)], touchLayout: { portrait: {}, landscape: {} } })
 try {
   const saved = JSON.parse(localStorage.getItem(settingsKey) ?? 'null')
   if (saved) {
+    settings.touchOptions = readTouchOptions(saved.touchOptions)
     settings.muted = saved.muted === true; settings.smoothing = saved.smoothing === true
     if (['auto', '4:3', '3:2', '10:9', '1:1', '16:9'].includes(saved.aspect)) settings.aspect = saved.aspect
     if (['auto', 'always', 'never'].includes(saved.touch)) settings.touch = saved.touch
@@ -76,11 +78,13 @@ try {
     }
     for (const orientation of ['portrait', 'landscape'] as const) for (const [key, value] of Object.entries(saved.touchLayout?.[orientation] ?? {})) {
       const layout = readTouchControl(value)
+      // Old custom layouts stored centers relative to fixed 144/52px controls.
+      if (layout && !saved.touchLayoutVersion) layout.legacySize = true
       if (layout && (key === 'dpad' || system === 'psp' && key === 'analog' || config.actions.includes(key as Action))) settings.touchLayout[orientation][key] = layout
     }
   }
 } catch { /* Use defaults if storage is unavailable or damaged. */ }
-watch(settings, value => { try { localStorage.setItem(settingsKey, JSON.stringify({ ...value, keymapVersion })) } catch { error.value = '设置无法保存，请检查设备存储空间' } }, { deep: true })
+watch(settings, value => { try { localStorage.setItem(settingsKey, JSON.stringify({ ...value, keymapVersion, touchLayoutVersion: 2 })) } catch { error.value = '设置无法保存，请检查设备存储空间' } }, { deep: true })
 const busy = computed(() => !!operation.value || busyAction.value || leaving.value)
 const playing = computed(() => !!current.value && !paused.value && !settingsOpen.value && !savesOpen.value && !cheatsOpen.value && !editingLayout.value && !busy.value && visible.value)
 const flushPlayHistory = usePlaySession(system, computed(() => current.value?.hash ?? null), playing)
@@ -409,7 +413,7 @@ onBeforeUnmount(() => {
       <div v-if="editingLayout" class="layout-edit-tools" data-layout-toolbar><div class="layout-edit-header"><span>拖动调整位置 · 保存后生效</span><SButton @click="resetLayout">重置当前方向</SButton><SButton @click="finishLayout(false)">返回</SButton><SButton class="layout-done" @click="finishLayout(true)">保存</SButton></div></div>
       <div class="console-frame" :style="{ aspectRatio: aspect, '--console-aspect': aspect }"><canvas ref="canvas" :style="{ imageRendering: settings.smoothing ? 'auto' : 'pixelated' }" /></div>
       <button v-if="current && !editingLayout" class="play-menu-button console-pause" @click="paused = true">暂停 · Esc / 返回</button>
-      <TouchControls v-if="(current || editingLayout) && (touchVisible || editingLayout) && (playing || editingLayout)" :actions="config.actions" :psp="system === 'psp'" :ps1="system === 'ps1'" :editing="editingLayout" :layout="layoutDraft ?? settings.touchLayout" @input="(action, down) => input('touch', 0, action, down)" @analog="touchAnalog" />
+      <TouchControls v-if="(current || editingLayout) && (touchVisible || editingLayout) && (playing || editingLayout)" :options="settings.touchOptions" :system="system" :actions="config.actions" :psp="system === 'psp'" :ps1="system === 'ps1'" :editing="editingLayout" :layout="layoutDraft ?? settings.touchLayout" @input="(action, down) => input('touch', 0, action, down)" @analog="touchAnalog" />
     </section>
     <PlayerSaveList v-if="savesOpen" ref="savePanel" :game-name="current?.name" :load="loadSaves" :create="current ? createFromList : undefined" @close="savesOpen = false" />
     <PlayerCheats v-if="cheatsOpen && current && currentCheatSystem" ref="cheatPanel" :game-name="current.name" :rom="current.hash" :system="currentCheatSystem" :apply="applyCheats" @close="cheatsOpen = false" />

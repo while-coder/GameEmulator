@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TouchOptions from '../../player-ui/TouchOptions.vue'
 import { finishTextEditing } from '../../player-ui/remoteNavigation'
 import { useSettingsTab, settingsTabs as tabs } from '../../player-ui/useSettingsTab'
 import PlayerSaveList from '../../player-ui/PlayerSaveList.vue'
@@ -395,6 +396,7 @@ const PAD_LABELS:Record<number,string>={0:'A / ×',1:'B / ○',2:'X / □',3:'Y 
               <label class="row">触屏手柄<RemoteSelect v-model="settings.touch" popup-class="player-settings-options" :options="[{value:'auto',label:'自动'},{value:'always',label:'显示'},{value:'never',label:'隐藏'}]" /></label>
               <div class="touch-layout-setting"><span>触屏按键布局</span><SButton @click="editTouchLayout">编辑布局</SButton></div>
               <SHint>可移动、缩放或隐藏按钮。横竖屏布局分别保存。</SHint>
+              <TouchOptions :options="settings.touchOptions" />
             </div>
             <KeyboardHelp />
             <div class="settings-card key-bindings">

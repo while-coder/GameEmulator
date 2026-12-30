@@ -203,6 +203,97 @@ async function lobbyPlatformSettings(system) {
   assert.equal(await evaluate("!!document.querySelector('.console-settings-modal [role=dialog]')"), false, 'standalone platform settings do not open as a dialog')
   assert.equal(await evaluate("!!document.querySelector('.library-browser, .console-game, .player-toolbar')"), false, 'no legacy library beneath settings')
 }
+async function checkPlayerCenter() {
+  const base = 'http://127.0.0.1:18124/'
+  await send('Page.navigate',{url:base+'psp-isolation-worker.js'})
+  await until("location.pathname==='/psp-isolation-worker.js' && document.readyState==='complete'",'test origin')
+  await evaluate(`new Promise((resolve,reject)=>{
+    const req=indexedDB.open('game-emulator-profile',1)
+    req.onupgradeneeded=()=>{
+      for(const name of ['playHistory','favorites']){
+        const store=req.result.createObjectStore(name,{keyPath:['system','gameId']})
+        store.createIndex('system','system')
+        if(name==='playHistory')store.put({system:'nes',gameId:'old',lastPlayedAt:100,totalPlayTimeMs:123456})
+      }
+    }
+    req.onerror=()=>reject(req.error)
+    req.onsuccess=()=>{req.result.close();resolve(true)}
+  })`)
+  await send('Page.navigate',{url:base+'index.html'})
+  await selectLobbyTab('gba')
+  const test=await evaluate(`(async()=>{
+    localStorage.setItem('player:popups','off')
+    const {readStats,updateStats,changeProfile}=window.centerStore=await import('/@fs/'+${JSON.stringify(root)}+'/packages/shared/profileStorage.ts')
+    const gameId=${JSON.stringify(fixtures.gba[0].sha256)}
+    const midnight=new Date().setHours(0,0,0,0)
+    const write=(at,elapsed)=>changeProfile('gba',{operation:'play',gameId,sessionId:'session',at,elapsed})
+    await write(midnight-60000,0)
+    await write(midnight+60000,120000)
+    await write(midnight+660000,600000)
+    const {history,rows,sessions,state}=await readStats()
+    const old=history.find(r=>r.gameId==='old')
+    return [old.totalPlayTimeMs,!!old.first,rows.map(r=>[r.ms,r.launches]),sessions.length,sessions[0].ms,!!state.awards.start1,
+      Object.values(state.awards).some(a=>a.period==='每日'),(await updateStats()).awards.length]
+  })()`)
+  assert.deepEqual(test,[123456,false,[[60000,1],[660000,0]],1,720000,true,true,0])
+  await openLobbyGameMenu('gba')
+  await click('游玩详情')
+  await until("document.querySelector('.detail')?.innerText.includes('12分')",'detail')
+  await evaluate("const input=document.querySelector('.note');input.value='fixture';input.dispatchEvent(new Event('input'))")
+  await click('保存记录')
+  await until("document.querySelector('.player-center [role=status]')?.innerText.includes('已保存')",'saved')
+  await click('‹ 返回')
+  await click('玩家中心')
+  await until("document.querySelector('.player-center .hero')",'overview')
+  for(const width of [390,1280]){
+    await send('Emulation.setDeviceMetricsOverride',{width,height:800,deviceScaleFactor:1,mobile:width<500})
+    await delay(150)
+    assert.equal(await evaluate("const el=document.querySelector('.player-center .body');el.scrollWidth<=el.clientWidth+1"),true)
+    const shot=await send('Page.captureScreenshot',{format:'png'})
+    fs.mkdirSync(path.join(root,'.tmp'),{recursive:true})
+    fs.writeFileSync(path.join(root,'.tmp/center-'+width+'.png'),Buffer.from(shot.data,'base64'))
+  }
+  await click('游玩统计')
+  await click('今天')
+  assert.equal(await evaluate("document.querySelector('.metrics').innerText.includes('11分')"),true)
+  await evaluate("document.querySelector('.calendar button:enabled').click()")
+  await evaluate("document.querySelector('.player-center .row').click()")
+  await until("document.querySelector('.note')?.value==='fixture'",'saved note')
+  await click('‹ 返回')
+  assert.equal(await evaluate("document.querySelector('.metrics').innerText.includes('11分')"),true)
+  await click('成就殿堂')
+  await click('已解锁')
+  assert.ok(await evaluate("document.querySelectorAll('.player-center .won').length>=2"))
+  await click('挑战任务')
+  const choices = await evaluate('centerStore.readStats().then(s=>JSON.stringify(s.state.choices))')
+  await click('免费更换')
+  await until("document.querySelector('.player-center [role=status]')",'swapped')
+  assert.notEqual(await evaluate('centerStore.readStats().then(s=>JSON.stringify(s.state.choices))'),choices)
+  await click('年度回顾')
+  await click('生成分享长图')
+  await until("document.querySelector('.player-center img')?.naturalWidth===1080",'poster')
+  await click('我的概览')
+  await click('清除玩家数据')
+  await click('确认清除全部玩家数据')
+  await until("document.querySelector('.metrics')?.innerText.includes('0 款')",'clear')
+  assert.deepEqual(await evaluate("centerStore.readStats().then(s=>[s.sessions.length,s.rows.length,Object.keys(s.state.awards).length])"),[0,0,0])
+  assert.deepEqual(errors,[])
+  const rollover = await evaluate(`(async()=>{
+    const {readStats,changeProfile}=centerStore
+    const {badges,weekStart,streak}=await import('/@fs/'+${JSON.stringify(root)}+'/packages/shared/playerStats.ts')
+    const at = new Date(2025,0,1).getTime()
+    const play = (sessionId,at,elapsed)=>changeProfile('sfc',{operation:'play',gameId:'fixture',sessionId,at,elapsed})
+    await play('year',at-60000,0)
+    await play('year',at+60000,120000)
+    const {rows}=await readStats()
+    for(let i=1;i<=6;i++) await play('jan'+i,new Date(2025,0,i,12).getTime(),60*60000)
+    const {state}=await readStats()
+    return [rows.map(r=>r.day),weekStart('2025-01-01'),streak(state.days,'2025-01-06').best,badges(Object.values(state.awards)).map(a=>a.month)]
+  })()`)
+  assert.deepEqual(rollover,[['2024-12-31','2025-01-01'],'2024-12-30',7,['2025-01']])
+  console.log('PASS player center migration, midnight, rewards, journal, navigation, challenge swap, PNG, reset, year rollover and monthly badge')
+}
+
 async function main(){
  const vite=spawn(process.execPath,[path.join(root,'node_modules/vite/bin/vite.js'),'--host','127.0.0.1','--port','18124','--strictPort'],{cwd:path.join(root,'apps/pwa'),stdio:['ignore','pipe','pipe']});children.push(vite)
  for(let i=0;i<100;i++){try{if((await fetch('http://127.0.0.1:18124/')).ok)break}catch{}await delay(100)}
@@ -210,6 +301,7 @@ async function main(){
  const browserUrl=await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('Chrome startup timed out')),15000);chrome.stderr.on('data',data=>{const match=data.toString().match(/DevTools listening on (ws:\/\/\S+)/);if(match){clearTimeout(timeout);resolve(match[1])}})})
  socket=new WebSocket(browserUrl);await new Promise(resolve=>socket.addEventListener('open',resolve,{once:true}));socket.addEventListener('message',event=>{const message=JSON.parse(event.data);if(message.id&&pending.has(message.id)){const p=pending.get(message.id);pending.delete(message.id);message.error?p.reject(new Error(JSON.stringify(message.error))):p.resolve(message.result)}if(message.method==='Runtime.exceptionThrown')errors.push(message.params.exceptionDetails)})
  const {targetId}=await send('Target.createTarget',{url:'about:blank'},null);({sessionId}=await send('Target.attachToTarget',{targetId,flatten:true},null));await send('Page.enable');await send('Runtime.enable');await send('Page.addScriptToEvaluateOnNewDocument',{source:`(${inject})(${JSON.stringify(fixtures)}, ${JSON.stringify(require('../package.json').version)})`})
+ if(process.argv[2]==='center') return checkPlayerCenter()
  for(const system of (process.argv[2] || 'gba,sfc').split(',')){
   await send('Page.navigate',{url:'http://127.0.0.1:18124/index.html'})
   await selectLobbyTab(system)
@@ -528,6 +620,7 @@ async function main(){
    const gameId = fixtures.sfc[0].sha256
    const card = `[data-lobby-focus="game:sfc:${gameId}"]`
    const history = await profileRecord('playHistory', 'sfc', gameId)
+   assert.ok(history?.first > 0 && history.launches >= 1, 'successful launches populate player statistics')
    assert.ok(history?.lastPlayedAt > 0 && history.totalPlayTimeMs > 0, 'play time is persisted in the global profile')
    await openLobbyGameMenu('sfc')
    await click('收藏游戏')
@@ -535,9 +628,10 @@ async function main(){
    assert.equal((await profileRecord('favorites', 'sfc', gameId)).game.name, 'SFC Test')
 
    await openLobbyGameMenu('sfc')
-   await click('删除记录')
+   await click('从我的游戏移除')
    await until(`!document.querySelector(${JSON.stringify(card)})`, 'hidden from My Games')
    assert.equal((await profileRecord('playHistory', 'sfc', gameId)).hidden, true)
+   assert.ok((await profileRecord('playHistory', 'sfc', gameId)).totalPlayTimeMs > 0)
    await selectLobbyTab('favorites')
    await openLobbyGameMenu('sfc')
    await click('取消收藏')

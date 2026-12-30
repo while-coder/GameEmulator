@@ -1,3 +1,4 @@
+import { sessionMs, sessionAwards, usePlayerAwards } from './playerAwards'
 import { computed, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
 import { createPlaySession, type GameSystem, type PlayHistory } from '../shared/playHistory'
 import { changeProfile } from '../shared/profileStorage'
@@ -17,8 +18,17 @@ export function usePlayHistory(system: GameSystem) {
 
 export function usePlaySession(system: GameSystem, gameKey: Ref<string | null>, playing: Ref<boolean>) {
   let pending: Promise<void> = Promise.resolve()
+  usePlayerAwards(true)
+  let id = ''
   const session = createPlaySession((gameId, at, elapsed) => {
-    pending = pending.then(() => changeProfile(system, { operation: 'play', gameId, at, elapsed }))
+    if (!elapsed) {
+      id = at + '-' + Math.random().toString(36).slice(2)
+      sessionMs.value = 0
+      sessionAwards.value = []
+    }
+    sessionMs.value += elapsed
+    const sessionId = id
+    pending = pending.then(() => changeProfile(system, { operation: 'play', gameId, at, elapsed, sessionId }))
       .catch(error => { console.warn('无法保存游玩记录', error) })
   })
   const visible = ref(typeof document !== 'undefined' && !document.hidden)
@@ -36,7 +46,7 @@ export function usePlaySession(system: GameSystem, gameKey: Ref<string | null>, 
   watch([gameKey, playing, visible], sync, { immediate: true, flush: 'sync' })
   const visibilityChange = () => { visible.value = !document.hidden }
   const pageHide = () => { closed = true; session.stop() }
-  const pageShow = () => { closed = false; trackedKey = null; sync() }
+  const pageShow = () => { if (!closed) return; closed = false; trackedKey = null; sync() }
   let interval: ReturnType<typeof setInterval> | undefined
   onMounted(() => {
     document.addEventListener('visibilitychange', visibilityChange)

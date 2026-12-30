@@ -3,6 +3,7 @@ export interface TouchControlLayout {
   y: number
   scale?: number
   hidden?: boolean
+  legacySize?: boolean
 }
 
 export function readTouchControl(value: unknown): TouchControlLayout | undefined {
@@ -13,5 +14,6 @@ export function readTouchControl(value: unknown): TouchControlLayout | undefined
     y: Math.max(0, Math.min(1, saved.y)),
     scale: typeof saved.scale === 'number' && Number.isFinite(saved.scale) ? Math.max(0.75, Math.min(1.75, saved.scale)) : 1,
     hidden: saved.hidden === true,
+    ...(saved.legacySize === true ? { legacySize: true } : {}),
   }
 }

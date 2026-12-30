@@ -1,3 +1,4 @@
+import { readTouchOptions, type TouchOptions } from '../../../player-ui/touchStick'
 import { readTouchControl, type TouchControlLayout } from '../../../player-ui/touchLayout'
 import { DEFAULT_KEYMAPS, KEYMAP_VERSION, loadKeymap } from '../../../player-ui/keyboard'
 import { reactive, watch } from 'vue'
@@ -29,10 +30,11 @@ interface Settings {
   aspect: 'auto' | '4:3' | '3:4'
   touch: 'auto' | 'always' | 'never'
   muted: boolean
+  touchOptions: TouchOptions
   touchLayout: TouchLayout
 }
 function load(): Settings {
-  const defaults: Settings = { players:[defaultKeymap(0),defaultKeymap(1)], smoothing:false, aspect:'auto', touch:'auto', muted:false, touchLayout:{portrait:{},landscape:{}} }
+  const defaults: Settings = { touchOptions:readTouchOptions(undefined,12.5), players:[defaultKeymap(0),defaultKeymap(1)], smoothing:false, aspect:'auto', touch:'auto', muted:false, touchLayout:{portrait:{},landscape:{}} }
   try {
     const value = JSON.parse(localStorage.getItem('arcade.settings') ?? 'null')
     if (!value || typeof value !== 'object') return defaults
@@ -44,6 +46,7 @@ function load(): Settings {
       }
     }
     return {
+      touchOptions: readTouchOptions(value.touchOptions,12.5),
       touchLayout,
       players: defaults.players.map((base, player) => loadKeymap(
         actionIds, base, value.players?.[player],

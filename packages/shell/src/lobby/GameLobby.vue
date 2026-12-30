@@ -6,6 +6,8 @@ import RemoteSelect from '../../../player-ui/RemoteSelect.vue'
 import PlayerSaveList from '../../../player-ui/PlayerSaveList.vue'
 import { loadLobbySaves } from './lobbySaveList'
 import { size } from '../fileSize'
+import { usePlayerAwards } from '../../../player-ui/playerAwards'
+import PlayerCenter from './PlayerCenter.vue'
 import LibraryManager from './LibraryManager.vue'
 import LibraryLoading from '../../../player-ui/LibraryLoading.vue'
 import { useDownloads, gameId, type Task } from './useDownloads'
@@ -29,6 +31,7 @@ import lobbyIcon from '../../../../apps/app/public/favicon.png?url'
 import '../../../player-ui/library.css'
 import '../../../player-ui/settingsPage.css'
 
+usePlayerAwards()
 const TARGET_PAGE_SIZE = 36
 const props = withDefaults(defineProps<{
   active?: boolean
@@ -52,7 +55,20 @@ const importingPsp = ref(false)
 const importStatus = ref('')
 const pspAccept = systems.psp.extensions.map(extension => '.' + extension).join(',')
 const manager = ref<InstanceType<typeof LibraryManager> | null>(null)
-const managerTitles = { downloads: '下载管理中心', storage: '存储空间管理' }
+const center = ref<InstanceType<typeof PlayerCenter>>()
+const initialGame = shallowRef<LobbyGame>()
+function openCenter(game?:LobbyGame) {
+  initialGame.value = game
+  openManager('player')
+  managerOrigin = game ? focusId(game) : 'player'
+}
+function playFromCenter(game:LobbyGame) {
+  managing.value = undefined
+  settingsOpen.value = false
+  void nextTick(() => continueGame(game))
+}
+const managerTitles = { player:'玩家中心', downloads: '下载管理中心', storage: '存储空间管理' }
+const managementLinks = { downloads:managerTitles.downloads, storage:managerTitles.storage }
 const managing = ref<keyof typeof managerTitles>()
 let managerScroll = 0
 let managerOrigin = ''
@@ -69,7 +85,7 @@ function openManager(view: keyof typeof managerTitles = 'downloads') {
   void nextTick(focusDefault)
 }
 function closeManager() {
-  if (manager.value?.back()) return
+  if (center.value?.back() || manager.value?.back()) return
   managing.value = undefined
   void nextTick(() => {
     if (scrollArea.value) scrollArea.value.scrollTop = managerScroll
@@ -495,7 +511,7 @@ async function deleteRecord(game: LobbyGame) {
   try {
     await game.removeRecord()
   } catch (reason) {
-    launchError.value = `无法删除记录：${reason instanceof Error ? reason.message : String(reason)}`
+    launchError.value = `无法从我的游戏移除：${reason instanceof Error ? reason.message : String(reason)}`
     return
   }
   await nextTick()
@@ -620,6 +636,10 @@ onBeforeUnmount(() => {
             <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
           </svg>{{ count }}
         </button>
+        <button type="button" data-lobby-focus="player" aria-label="玩家中心" title="玩家中心" @click="openCenter()">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2q0 7 5 7m11-7h4q0 7-5 7m-5 3v6m-5 0h10"/></svg>
+          <span class="player-label">玩家中心</span>
+        </button>
         <button type="button" data-lobby-focus="settings" @click="openSettings">设置</button>
       </div>
     </header>
@@ -650,7 +670,7 @@ onBeforeUnmount(() => {
               <span>自动存档</span>
               <RemoteSelect v-model="interval" :options="autoSaveOptions" aria-label="自动存档" popup-class="lobby-settings-options" />
             </div>
-            <button v-for="(title, view) in managerTitles" :key="view" type="button" class="settings-row settings-link"
+            <button v-for="(title, view) in managementLinks" :key="view" type="button" class="settings-row settings-link"
               :data-lobby-focus="`settings:${view}`" @click="openManager(view)">
               <span class="settings-link-label">{{ title }}</span>
               <span v-if="view === 'downloads'" class="settings-detail">{{ count ? count + ' 个任务' : '队列为空' }}</span>
@@ -693,7 +713,8 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <LibraryManager v-if="managing" ref="manager" :view="managing" :games="games"
+    <PlayerCenter v-if="managing === 'player'" ref="center" :games="games" :initial="initialGame" @play="playFromCenter" />
+    <LibraryManager v-else-if="managing" ref="manager" :view="managing" :games="games"
       :downloads="downloads" :support="supportBytes" :incomplete="incomplete" />
     <template v-else-if="!settingsOpen">
       <nav v-if="!searchOpen" class="lobby-platforms" role="tablist" aria-label="游戏库" data-nav-row>
@@ -731,7 +752,7 @@ onBeforeUnmount(() => {
               <LobbyGameCard v-for="game in visibleGames" :key="gameId(game)" :game="game" :focus-id="focusId(game)" :disabled="busy"
                 :task="pending.get(gameId(game))" :can-continue="available.has(gameId(game))" @start="goToPlayer(game.system, focusId(game), game)"
                 :can-delete-record="!searchOpen && selectedTab === 'mine'" @delete-record="deleteRecord(game)"
-                @play="continueGame(game)" @saves="saveGame = game"
+                @stats="openCenter(game)" @play="continueGame(game)" @saves="saveGame = game"
                 @favorite="toggleFavorite(game)" @download="changeCache(game, 'download')" @remove="changeCache(game, 'remove')" />
             </div>
             <div v-if="!visibleGames.length" class="lobby-empty">
@@ -867,6 +888,9 @@ onBeforeUnmount(() => {
 .game-lobby button:disabled { opacity: .45; cursor: default; }
 .lobby-header-actions button[aria-disabled="true"] { opacity: .55; cursor: default; }
 .lobby-header-actions button { white-space: nowrap; }
+@media (max-width: 650px) { .player-label { display:none } }
+@media (max-width: 440px) { .lobby-header .lobby-logo { display:none } .lobby-header h1 { white-space:nowrap } }
+@media (max-width: 365px) { .lobby-header:has(.download-shortcut) h1 { display:none } }
 .lobby-refresh-status { margin: 0 5px 4px; color: var(--lobby-muted); font-size: .9em; }
 .psp-import { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; }
 .psp-import span { color: var(--lobby-muted); font-size: .9em; }

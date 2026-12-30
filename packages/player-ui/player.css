@@ -127,3 +127,4 @@
     padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
 }
+.editing [data-touch-overlap] { outline: 3px solid #ff615c !important; outline-offset: 2px; }

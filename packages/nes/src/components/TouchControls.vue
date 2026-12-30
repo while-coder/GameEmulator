@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import SButton from '@qingfeng346/ui-kit/components/button/SButton.vue'
-/** 固定底座八方向摇杆，保留 NES 数字方向、斜向与多点触控。 */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { PadButton, settings, type TouchLayout, type TouchLayoutGroup } from '../emulator/settings'
 
+import TouchStick from '../../../player-ui/TouchStick.vue'
 import TouchLayoutEditor from '../../../player-ui/TouchLayoutEditor.vue'
 import { useTouchLayout } from '../../../player-ui/useTouchLayout'
 
@@ -11,62 +11,13 @@ const props = defineProps<{ disabled?: boolean; menuDisabled?: boolean; canSave?
 const emit = defineEmits<{ press: [PadButton]; release: [PadButton]; menu: []; quickSave: [] }>()
 
 const editableControls: { id: TouchLayoutGroup; label: string }[] = [{ id: 'dpad', label: '摇杆' }, { id: 'a', label: 'A' }, { id: 'b', label: 'B' }, { id: 'turboA', label: '连A' }, { id: 'turboB', label: '连B' }]
-const { controlsRef, detached, selected, selectedLayout, positionStyle, startLayoutDrag, moveLayoutDrag,
-  endLayoutDrag, suppressEditClick, resizeSelected, toggleSelected } = useTouchLayout(settings, props, editableControls, releaseAll)
+const { controlsRef, surfaceStyle, presets, detached, selected, selectedLayout, positionStyle, startLayoutDrag, moveLayoutDrag,
+  endLayoutDrag, suppressEditClick, resizeSelected, toggleSelected } = useTouchLayout(settings, props, editableControls, releaseAll, () => settings.touchOptions, 'nes')
 
-// 触点角度(0=右,逆时针)round 到最近 45° -> 该扇区激活的方向集合。
-const SECTORS: PadButton[][] = [
-  [PadButton.Right], // E
-  [PadButton.Right, PadButton.Up], // NE
-  [PadButton.Up], // N
-  [PadButton.Up, PadButton.Left], // NW
-  [PadButton.Left], // W
-  [PadButton.Left, PadButton.Down], // SW
-  [PadButton.Down], // S
-  [PadButton.Down, PadButton.Right], // SE
-]
-
-const dpadRef = ref<HTMLElement | null>(null)
-const activeDirs = ref<PadButton[]>([])
-const stickOffset = ref({ x: 0, y: 0 })
+const directionButtons = { up: PadButton.Up, down: PadButton.Down, left: PadButton.Left, right: PadButton.Right }
 const buttonPointers = new Map<number, { pad: PadButton; element: HTMLElement }>()
-let dirPointerId: number | null = null
-
-/** 由屏幕坐标算出方向区当前应激活的方向集(死区内为空)。 */
-function dirsAt(clientX: number, clientY: number): PadButton[] {
-  const el = dpadRef.value
-  if (!el) return []
-  const r = el.getBoundingClientRect()
-  const dx = clientX - (r.left + r.width / 2)
-  const dy = clientY - (r.top + r.height / 2)
-  const distance = Math.hypot(dx, dy)
-  const travel = r.width * 0.28
-  const scale = distance > travel ? travel / distance : 1
-  stickOffset.value = { x: dx * scale, y: dy * scale }
-  if (distance < r.width * 0.14) return [] // 回到中心死区时立即松开方向
-  let angle = (Math.atan2(-dy, dx) * 180) / Math.PI // 上为正
-  if (angle < 0) angle += 360
-  return SECTORS[Math.round(angle / 45) % 8]
-}
-
-/** 把方向集切到 next:对消失的方向 release、新增的 press。 */
-function setDirs(next: PadButton[]) {
-  const prev = activeDirs.value
-  for (const p of prev) if (!next.includes(p)) emit('release', p)
-  for (const n of next) if (!prev.includes(n)) emit('press', n)
-  activeDirs.value = next
-}
-
 function releaseCapture(element: HTMLElement | null, pointerId: number) {
   if (element?.hasPointerCapture(pointerId)) element.releasePointerCapture(pointerId)
-}
-
-function finishDirection() {
-  const pointerId = dirPointerId
-  dirPointerId = null
-  setDirs([])
-  stickOffset.value = { x: 0, y: 0 }
-  if (pointerId !== null) releaseCapture(dpadRef.value, pointerId)
 }
 
 /** 按键热区外扩:补偿圆形按键命中的圆角缺口与手指落点偏差。 */
@@ -81,29 +32,6 @@ function overButton(clientX: number, clientY: number): boolean {
       && clientY >= r.top - BUTTON_HOTZONE && clientY <= r.bottom + BUTTON_HOTZONE) return true
   }
   return false
-}
-
-function onDpadDown(e: PointerEvent) {
-  if (props.editing || props.disabled || settings.misc.touchPad === 'never' || dirPointerId !== null || e.button !== 0) return
-  // 布局重叠时按键优先:落点在按键热区内(含穿透到摇杆的)不驱动方向。
-  if (overButton(e.clientX, e.clientY)) return
-  e.preventDefault()
-  // 先捕获再记录状态；捕获失败时不留下按住标记。
-  dpadRef.value?.setPointerCapture(e.pointerId)
-  dirPointerId = e.pointerId
-  setDirs(dirsAt(e.clientX, e.clientY))
-}
-function onDpadMove(e: PointerEvent) {
-  if (e.pointerId !== dirPointerId) return
-  if (props.disabled || e.buttons === 0) {
-    finishDirection()
-    return
-  }
-  e.preventDefault()
-  setDirs(dirsAt(e.clientX, e.clientY))
-}
-function onDpadUp(e: PointerEvent) {
-  if (e.pointerId === dirPointerId) finishDirection()
 }
 
 function onBtnDown(e: PointerEvent, pad: PadButton) {
@@ -124,12 +52,10 @@ function onBtnUp(e: PointerEvent) {
 }
 function onPointerEnd(e: PointerEvent) {
   endLayoutDrag(e)
-  onDpadUp(e)
   onBtnUp(e)
 }
 function releaseAll() {
   endLayoutDrag()
-  finishDirection()
   const pointers = Array.from(buttonPointers.entries())
   buttonPointers.clear()
   for (const pad of new Set(pointers.map(([, value]) => value.pad))) emit('release', pad)
@@ -157,32 +83,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="controlsRef" class="touch-controls" :class="editing ? 'always editing' : settings.misc.touchPad"
+  <div ref="controlsRef" :style="surfaceStyle" class="touch-controls" :class="editing ? 'always editing' : settings.misc.touchPad"
     @pointerdown.capture="startLayoutDrag" @pointermove.capture="moveLayoutDrag"
     @lostpointercapture="endLayoutDrag" @click.capture="suppressEditClick">
-    <TouchLayoutEditor v-if="editing" :controls="editableControls" :selected="selected" :scale="selectedLayout?.scale ?? 1" :hidden="selectedLayout?.hidden ?? false"
+    <TouchLayoutEditor v-if="editing" :presets="presets" :controls="editableControls" :selected="selected" :scale="selectedLayout?.scale ?? 1" :hidden="selectedLayout?.hidden ?? false"
       @select="selected = $event" @resize="resizeSelected" @toggle="toggleSelected" />
-    <!-- 左：固定底座与可回中的摇杆 -->
-    <div
-      ref="dpadRef"
-      class="dpad"
-      data-game-control
-      data-layout-group="dpad"
-      :style="positionStyle('dpad')"
-      :class="{ active: activeDirs.length > 0 }"
-      :aria-disabled="disabled"
-      role="group"
-      aria-label="八方向摇杆"
-      @pointerdown="onDpadDown"
-      @pointermove="onDpadMove"
-      @pointerup="onDpadUp"
-      @pointercancel="onDpadUp"
-      @lostpointercapture="onDpadUp"
-      @contextmenu.prevent
-    >
-      <span class="stick-guide" aria-hidden="true" />
-      <span class="stick-knob" aria-hidden="true" :style="{ transform: `translate(${stickOffset.x}px, ${stickOffset.y}px)` }" />
-    </div>
+    <TouchStick class="dpad" data-game-control data-layout-group="dpad" :style="positionStyle('dpad')" :options="settings.touchOptions"
+      :editing="editing" :disabled="disabled || settings.misc.touchPad === 'never'" :blocked="event => overButton(event.clientX, event.clientY)"
+      @input="(direction, down) => down ? emit('press', directionButtons[direction]) : emit('release', directionButtons[direction])" />
 
     <!-- 横屏分列于摇杆和 A/B 上方，竖屏保持一行。 -->
     <div class="fn">
@@ -414,41 +322,6 @@ onBeforeUnmount(() => {
 }
 @media (pointer: coarse) and (orientation: portrait) {
   .touch-controls:not(.never) { display: grid; }
-}
-
-/* 摇杆：底座不动，帽沿手指移动，松手立即回中。 */
-.dpad {
-  width: var(--pad-size);
-  height: var(--pad-size);
-  border-radius: 50%;
-  border: 2px solid #555;
-  background: radial-gradient(circle, #343434 0 48%, #252525 49% 100%);
-  box-shadow: inset 0 2px 10px #0008;
-  pointer-events: auto;
-  touch-action: none;
-}
-.stick-guide {
-  position: absolute;
-  inset: 12%;
-  border: 1px dashed #737373;
-  border-radius: 50%;
-  pointer-events: none;
-}
-.stick-knob {
-  position: absolute;
-  width: 44%;
-  height: 44%;
-  left: 28%;
-  top: 28%;
-  border: 1px solid #999;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #858585, #454545);
-  box-shadow: 0 4px 10px #0009;
-  pointer-events: none;
-}
-.dpad.active .stick-knob {
-  border-color: #aad0ff;
-  background: radial-gradient(circle at 35% 30%, #8aa6c9, #455b78);
 }
 
 /* ===== SELECT / START ===== */

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TouchOptions from '../../../player-ui/TouchOptions.vue'
 import SSlider from '@qingfeng346/ui-kit/components/SSlider.vue'
 import SHint from '@qingfeng346/ui-kit/components/SHint.vue'
 import SModal from '@qingfeng346/ui-kit/components/SModal.vue'
@@ -265,6 +266,7 @@ onBeforeUnmount(() => {
               <SButton @click="emit('editTouchLayout')">编辑布局</SButton>
             </div>
             <SHint class="tip">可移动、缩放或隐藏按钮。横竖屏布局分别保存。</SHint>
+            <TouchOptions :options="settings.touchOptions" />
           </div>
           <KeyboardHelp />
           <div class="settings-card key-bindings">

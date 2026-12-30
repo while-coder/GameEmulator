@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TouchOptions from '../../player-ui/TouchOptions.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import SModal from '@qingfeng346/ui-kit/components/SModal.vue'
 import KeyboardHelp from '../../player-ui/KeyboardHelp.vue'
@@ -91,6 +92,7 @@ defineExpose({ cancelEdit, captureKey })
             <label class="row">触屏手柄<RemoteSelect v-model="settings.touch" popup-class="player-settings-options" :options="[{ value: 'auto', label: '自动' }, { value: 'always', label: '显示' }, { value: 'never', label: '隐藏' }]" /></label>
             <div class="touch-layout-setting"><span>触屏按键布局</span><SButton @click="emit('editLayout')">编辑布局</SButton></div>
             <SHint>可移动、缩放或隐藏按钮。横竖屏布局分别保存。</SHint>
+            <TouchOptions :options="settings.touchOptions" />
           </div>
           <KeyboardHelp />
           <div class="settings-card key-bindings">
