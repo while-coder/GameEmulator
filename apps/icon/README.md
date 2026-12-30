@@ -10,7 +10,7 @@ Generated with the built-in image_gen tool. The universal controller represents 
 
 Run `pnpm sync:icons` to refresh Web, Windows, Linux, Android, and iOS resources. macOS icon generation runs on macOS.
 
-For macOS releases, use Xcode 26 or later. The macOS generator uses `icon-fullbleed.png` for the Icon Composer document and `icon.png` for the legacy `icon.icns`. Tauri compiles the document into `Contents/Resources/Assets.car`. Check that the packaged app has both files and that `CFBundleIconName` in `Contents/Info.plist` matches the icon in the catalog.
+For macOS releases, use Xcode 26 or later. The macOS generator uses `icon-fullbleed.png` for the Icon Composer document and `icon.png` for the legacy `icon.icns`. The generator uses `xcrun actool` to build `Contents/Resources/Assets.car`. If the exporter fails, the build logs a warning and ships only the legacy ICNS. On a successful export, check that the packaged app has both files and that `CFBundleIconName` in `Contents/Info.plist` matches the icon in the catalog.
 
 The release workflow also passes `apps/icon/icon.png` directly to the shared `update-sidestore` action, matching ClipRoam. After the iOS release succeeds, the action publishes the PNG as `sidestore/com.whilecode.gameemulator.png` in `while-coder/store` and updates the app's `iconURL` in `sidestore.json` in the same commit. No generated native icons are needed for this step.
 

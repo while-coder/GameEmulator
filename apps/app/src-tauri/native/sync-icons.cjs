@@ -21,7 +21,7 @@ function syncNativeIcons(platform) {
   return require(`./${platform}/sync-icons.cjs`).syncIcons();
 }
 
-function generateNativeIcons(platform, { inputs = [], input = "icons.json", generate }) {
+function generateNativeIcons(platform, { inputs = [], input = "icons.json", cacheFiles = [], generate }) {
   const cli = require.resolve("@tauri-apps/cli/tauri.js", { paths: [app] });
   const source = path.join(root, "apps/icon");
   const hash = createHash("sha256").update(platform);
@@ -36,7 +36,7 @@ function generateNativeIcons(platform, { inputs = [], input = "icons.json", gene
   try {
     const saved = JSON.parse(fs.readFileSync(stamp, "utf8"));
     if (saved.fingerprint === fingerprint && saved.files.length &&
-        saved.files.every((file) => fs.existsSync(path.join(output, file)))) return output;
+        [...saved.files, ...cacheFiles].every((file) => fs.existsSync(path.join(output, file)))) return output;
   } catch { /* Generate on a fresh checkout or after the cache was removed. */ }
 
   fs.mkdirSync(temporary, { recursive: true });

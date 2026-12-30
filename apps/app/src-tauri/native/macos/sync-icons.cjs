@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-const { execFileSync } = require("node:child_process");
+const { execFileSync, spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const { generateNativeIcons } = require("../sync-icons.cjs");
@@ -9,7 +9,9 @@ function syncIcons() {
     throw new Error("macOS Dock 图标需要在 macOS 上生成");
   }
   return generateNativeIcons("macos", {
-    inputs: [__filename],
+    inputs: [__filename, path.join(__dirname, "Info.plist")],
+    // Retry a failed export when Xcode becomes available again.
+    cacheFiles: ["catalog/Assets.car"],
     generate({ generated, output, root }) {
       fs.copyFileSync(path.join(generated, "32x32.png"), path.join(output, "32x32.png"));
       // macOS 26+ applies its own mask. Keep the padded ICNS for older systems.
@@ -30,6 +32,27 @@ function syncIcons() {
         }],
         "supported-platforms": { squares: "shared" },
       }, null, 2) + "\n");
+      // Compile separately so a runner without a working Icon Composer exporter
+      // can still ship the legacy ICNS. Only include the catalog on success.
+      const catalog = path.join(output, "catalog");
+      const plist = path.join(output, "Info.plist");
+      fs.mkdirSync(catalog);
+      fs.copyFileSync(path.join(__dirname, "Info.plist"), plist);
+      const temp = fs.mkdtempSync(path.join(root, ".tmp", "actool-"));
+      try {
+        const result = spawnSync("xcrun", ["actool", "--compile", temp, "--platform", "macosx",
+          "--minimum-deployment-target", "10.13", "--app-icon", "AppIcon",
+          "--output-partial-info-plist", path.join(temp, "partial.plist"),
+          "--output-format", "human-readable-text", composer], { stdio: "inherit" });
+        if (result.status === 0 && fs.existsSync(path.join(temp, "Assets.car"))) {
+          fs.copyFileSync(path.join(temp, "Assets.car"), path.join(catalog, "Assets.car"));
+          execFileSync("plutil", ["-insert", "CFBundleIconName", "-string", "AppIcon", plist]);
+        } else {
+          console.warn("Icon Composer 编译失败，使用 icon.icns", result.error || result.status);
+        }
+      } finally {
+        fs.rmSync(temp, { recursive: true, force: true });
+      }
       execFileSync("swift", ["-module-cache-path", path.join(root, ".tmp/swift-module-cache"),
         "-", path.join(root, "apps/icon/icon.png"), output],
         { cwd: root, input: swiftSource, stdio: ["pipe", "inherit", "inherit"] });

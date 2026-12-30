@@ -40,6 +40,9 @@ jobs:
 
       - uses: while-coder/workflows/.github/actions/install-pnpm-dependencies@main
 
+      - name: Test Android updater manifest
+        run: node --test apps/app/src-tauri/native/android/manifest-update.test.cjs
+
       - name: Check Android frontends
         run: |
           TAURI_ENV_PLATFORM=android pnpm --filter @game-emulator/app run build:frontend
@@ -290,7 +293,8 @@ jobs:
   publish-android-manifest:
     name: Update updater manifest (android)
     needs: [check, publish-manifest, release-android]
-    if: ${{ !cancelled() && needs.publish-manifest.result == 'success' && needs.release-android.result == 'success' }}
+    # 等待桌面清单生成结束。桌面构建失败时，在已有清单上单独更新 Android。
+    if: ${{ !cancelled() && needs.release-android.result == 'success' && (needs.publish-manifest.result == 'success' || needs.publish-manifest.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
