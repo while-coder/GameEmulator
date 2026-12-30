@@ -20,6 +20,7 @@ import {
 } from '../../../shared/playerStats'
 import { gameId } from './useDownloads'
 import type { LobbyGame } from './useLobbyLibrary'
+import AchievementIcon from '../../../player-ui/achievements/AchievementIcon.vue'
 import PlayStatistics from './PlayStatistics.vue'
 import YearReview from './YearReview.vue'
 
@@ -213,7 +214,11 @@ const visible = computed(() =>
             </div>
           </div>
           <small>{{ shift(today, -29) }}　至　{{ today }}</small>
-          <p>游玩期间获得的平台成就　{{ gameAwards.map((a) => a.name).join(' · ') || '暂无' }}</p>
+          <h3>游玩期间获得的平台成就</h3>
+          <div class="tools">
+            <span v-for="a in gameAwards" :key="a.id"><AchievementIcon :id="a.id" /> {{ a.name }}</span>
+            <small v-if="!gameAwards.length">暂无</small>
+          </div>
         </section>
         <section>
           <h3>我的记录</h3>
@@ -278,7 +283,9 @@ const visible = computed(() =>
             <section tabindex="0">
               <h3>最近获得</h3>
               <p v-for="a in awards.slice(0, 4)" :key="a.id">
-                <b>✦ {{ a.name }}</b
+                <AchievementIcon v-if="!a.period" :id="a.id" />
+                <span v-else aria-hidden="true">✦</span>
+                <b> {{ a.name }}</b
                 >　+{{ a.xp }} EXP　{{ dayKey(a.at) }}
               </p>
               <p v-if="!awards.length">首次启动游戏，即可解锁「初次见面」。</p>
@@ -300,7 +307,7 @@ const visible = computed(() =>
           </section>
         </template>
         <template v-if="tab === 2">
-          <div class="tools" data-nav-row>
+          <div class="tools award-filters" data-nav-row>
             <h3>平台成就　{{ earned.length }} / {{ trophies.length }}</h3>
             <button v-for="f in ['全部', '已解锁', '未解锁']" :key="f" :aria-pressed="filter === f" @click="filter = f">
               {{ f }}
@@ -308,14 +315,7 @@ const visible = computed(() =>
           </div>
           <div class="grid">
             <section v-for="t in visible" :key="t.id" tabindex="0" :class="{ won: state.awards[t.id] }">
-              <span
-                class="medal"
-                :style="{
-                  color: state.awards[t.id] ? ['#efa571', '#d4dbea', '#ffce71', '#85e4e0'][t.tier] : '#736b7e',
-                }"
-                aria-hidden="true"
-                >{{ state.awards[t.id] ? '★' : '◇' }}</span
-              >
+              <AchievementIcon :id="t.id" class="medal" :locked="!state.awards[t.id]" :data-tier="t.tier" />
               <small>{{ ['铜杯', '银杯', '金杯', '白金'][t.tier] }} · {{ t.xp }} EXP</small>
               <h3>{{ t.id === 'return1' && !state.awards[t.id] ? '隐藏成就' : t.name }}</h3>
               <p>{{ t.id === 'return1' && !state.awards[t.id] ? '再次遇见一位老朋友。' : t.text }}</p>
@@ -399,7 +399,7 @@ const visible = computed(() =>
   min-height: 0;
   flex-direction: column;
   gap: 12px;
-  color: #f6f1fa;
+  color: var(--retro-ink);
 }
 .player-center .body {
   flex: 1;
@@ -408,7 +408,7 @@ const visible = computed(() =>
   padding: 4px;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: #62566c transparent;
+  scrollbar-color: var(--retro-border) transparent;
 }
 .player-center .statistics > *,
 .player-center .body > * {
@@ -427,42 +427,44 @@ const visible = computed(() =>
   padding: 3px;
 }
 .player-center :is(button, a, select, input:not([type='checkbox'])) {
-  border: 1px solid #52495c;
+  border: 1px solid var(--retro-border);
   border-radius: 10px;
   padding: 10px 14px;
-  background: #2c2735;
+  background: var(--retro-key);
+  box-shadow: var(--retro-bevel);
   color: inherit;
   font: inherit;
   cursor: pointer;
   white-space: nowrap;
-  color-scheme: dark;
+  color-scheme: light;
   box-sizing: border-box;
 }
 .player-center button:hover:not(:disabled),
 .player-center a:hover {
-  border-color: #efbb81;
+  border-color: var(--retro-red);
 }
 .player-center button[aria-pressed='true'] {
-  background: #ffd296;
-  color: #342133;
+  background: var(--retro-primary);
+  color: white;
   font-weight: 700;
 }
 .player-center :focus-visible {
-  outline: 2px solid #ffdcac;
+  outline: 2px solid var(--retro-red);
   outline-offset: 1px;
 }
 .player-center section,
 .player-center article {
-  background: #221f2a;
-  border: 1px solid #40384c;
+  background: var(--retro-panel);
+  box-shadow: var(--retro-bevel);
+  border: 1px solid var(--retro-border);
   padding: clamp(13px, 2vw, 24px);
   border-radius: 16px;
   min-width: 0;
 }
 .player-center .hero {
   padding: clamp(20px, 3vw, 42px);
-  background: radial-gradient(ellipse at 88% 5%, #6b466548, transparent 60%), linear-gradient(120deg, #432e4e, #262333);
-  border-color: #685072;
+  background: linear-gradient(120deg, #fff9ef, #f4dfbb);
+  border-color: var(--retro-border);
   overflow-wrap: anywhere;
 }
 .player-center .cup {
@@ -473,18 +475,26 @@ const visible = computed(() =>
 }
 .player-center .medal {
   float: right;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  border: 3px double currentColor;
-  font-size: 24px;
-  background: #191720;
+  font-size: clamp(48px, 5vw, 66px);
+  padding: 6px;
+  margin: 0 0 8px 8px;
+  border-radius: 14px;
+  border: 2px solid var(--retro-border);
+  background: var(--retro-well);
+  box-shadow: inset 0 2px 4px #56331125;
 }
+.player-center .won .medal {
+  border-color: var(--rim, #b26b37);
+  background: radial-gradient(white, #fff3d3);
+  box-shadow: var(--retro-bevel);
+}
+.player-center .medal[data-tier="1"] { --rim: #8a9299; }
+.player-center .medal[data-tier="2"] { --rim: #cd900b; }
+.player-center .medal[data-tier="3"] { --rim: #34958e; }
+.player-center .grid progress { clear: both; }
 .player-center .hero progress {
   max-width: min(55%, 400px);
-  accent-color: #ffd196;
+  accent-color: var(--retro-red);
 }
 .player-center h2 {
   font-size: clamp(24px, 3vw, 38px);
@@ -497,24 +507,24 @@ const visible = computed(() =>
 .player-center small,
 .player-center p {
   font-size: 14px;
-  color: #c7bed2;
+  color: var(--retro-muted);
   line-height: 1.6;
   margin: 8px 0;
 }
 .player-center b,
 .player-center strong,
 .player-center .won h3 {
-  color: #ffd196;
+  color: var(--retro-red);
 }
 .player-center .won {
-  background: linear-gradient(120deg, #433040, #2a2430);
+  background: linear-gradient(120deg, #ffefc4, #fffaf0);
   border-color: #8e674f;
 }
 .player-center progress {
   display: block;
   width: 100%;
   height: 12px;
-  accent-color: #84dbc3;
+  accent-color: var(--retro-red);
   margin: 6px 0;
 }
 .player-center .grid,
@@ -557,7 +567,7 @@ const visible = computed(() =>
   width: 100%;
   min-height: 3px;
   border-radius: 5px;
-  background: linear-gradient(#99e8d0, #449683);
+  background: var(--retro-primary);
 }
 .player-center .row {
   display: flex;
@@ -577,6 +587,10 @@ const visible = computed(() =>
 .player-center .note {
   width: 100%;
   margin: 12px 0;
+}
+@media (max-width: 500px) {
+  .player-center .award-filters h3 { flex-basis: 100%; margin: 0; }
+  .player-center .award-filters button { flex: 1; padding-inline: 6px; }
 }
 @media (max-width: 760px) {
   .player-center .grid,

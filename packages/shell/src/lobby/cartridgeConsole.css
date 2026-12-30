@@ -1,0 +1,101 @@
+.game-lobby.console {
+  --lobby-accent: var(--retro-red);
+  --lobby-muted: var(--retro-muted);
+  --lobby-border: var(--retro-border);
+  --lobby-border-hover: #8a6550;
+  --lobby-surface: var(--retro-panel);
+  --lobby-surface-hover: var(--retro-hover);
+  --key: var(--retro-key);
+  --red-key: var(--retro-primary);
+  --bevel: var(--retro-bevel);
+  color-scheme: light;
+  color: var(--retro-ink);
+  background: var(--retro-page);
+}
+.console .lobby-header, .console .settings-page-header {
+  border-bottom: 3px solid #b31925;
+  padding-bottom: 9px;
+}
+.console .lobby-logo { width: clamp(47px, 5vw, 73px); }
+.console h1 { display: flex; align-items: center; font-weight: 900; letter-spacing: -.04em; }
+.console h1::after, .console .lobby-help::before {
+  content: "";
+  display: inline-block;
+  width: 1.1em;
+  height: .75em;
+  margin-inline: .65em;
+  transform: skew(-33deg);
+  background: repeating-linear-gradient(90deg,#c41422 0 26%, transparent 26% 37%);
+}
+.console .lobby-platforms {
+  background: #d9c8ae66;
+  box-shadow: inset 0 2px 4px #5c3a1e29;
+  gap: 6px;
+}
+.console .lobby-platforms button { flex: 1; }
+.console :is(.lobby-header, .lobby-platforms, .lobby-pagination, .psp-import, .lobby-status, .about-actions) button,
+.console .settings-page-header .settings-back, .console .settings-group :deep(.remote-select) {
+  color: #2c241e;
+  border: 1px solid #b39c81;
+  background: var(--key);
+  box-shadow: var(--bevel);
+  font-weight: 700;
+}
+.console .lobby-platform-filter button { font-weight: 700; }
+.console .lobby-platform-filter button:hover, .console .lobby-platforms button:hover { color: #851020; }
+.console .lobby-platforms button[aria-selected="true"],
+.console .lobby-platform-filter button[aria-pressed="true"],
+.console .browse-games, .game-lobby.console .about-actions .about-check {
+  color: white;
+  background: var(--red-key);
+  border: 1px solid #8f0c18;
+  box-shadow: var(--bevel);
+}
+.console button:focus-visible { outline: 2px solid #301915; outline-offset: 1px; }
+.console button:active:not(:disabled) { filter: brightness(.92); }
+.console .lobby-footer { border-color: #c7ab86; }
+.console .lobby-scroll { scrollbar-color: #b59472 transparent; padding: 6px; }
+.console .lobby-empty {
+  background: #f2e5cf;
+  border: 1px dashed #b29472;
+  box-shadow: inset 0 3px 8px #66451b17;
+}
+.console .lobby-empty h2 { color: #302620; }
+.console .lobby-settings .settings-surface {
+  background: var(--key);
+  border-color: #baa285;
+  box-shadow: var(--bevel);
+}
+.console .settings-group h2::before {
+  width: 9px;
+  height: 9px;
+  background: radial-gradient(circle at 35% 25%, #ffc2ab, #ed1623 40%, #800616);
+  box-shadow: 0 0 0 2px #c9ad89;
+}
+.console .settings-row + .settings-row { border-color: #d9c9b3; }
+.console .settings-chevron { border-color: #895946; }
+.console .settings-link:is(:hover,:focus-visible),
+.console .settings-group :deep(.remote-select:is(:hover,[aria-expanded="true"])) { background: #ffdfb6; }
+.console .search-keyboard :deep(button) { background: var(--key); box-shadow: var(--bevel); }
+.console .search-keyboard :deep(button:hover) { background: #ffdfb6; }
+.console .search-keyboard :deep(.library-search-control) {
+  background: #fffaf0;
+  color: #382817;
+  box-shadow: inset 0 2px 4px #58330624;
+}
+.console .lobby-empty p { text-wrap: balance; }
+.empty-cartridge { width: clamp(60px, 10vh, 94px); margin-bottom: 10px; color: #a58b6b; }
+
+@media (max-width: 760px) {
+  .console .lobby-platforms { gap: 4px; }
+  .console .lobby-platforms button { flex: 1 1 21%; padding-inline: 4px; }
+  .console h1::after { display: none; }
+}
+@media (max-width: 380px) {
+  .console .lobby-header { padding-inline: 0; }
+  .console .lobby-header .lobby-header-actions button { padding-inline: 4px; }
+}
+@media (max-height: 550px) {
+  .console .lobby-header { padding-bottom: 3px; }
+  .console .lobby-platforms button { padding-inline: 4px; flex-basis: auto; }
+}

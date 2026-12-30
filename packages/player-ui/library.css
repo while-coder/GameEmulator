@@ -1,13 +1,13 @@
 /* Game card controls and player stage shared by the lobby and players. */
 .player-library .game-card { position: relative; isolation: isolate; }
-.player-library .game-card:hover { border-color: #657d9b; }
+.player-library .game-card:hover { border-color: var(--retro-border); }
 .player-library .game-launch { position: absolute; inset: 0; z-index: 1; display: block; width: 100%; height: 100%; padding: 0; border: 0; border-radius: inherit; background: transparent; color: inherit; cursor: pointer; }
-.player-library .game-launch:focus-visible { outline: 3px solid #8aafe0; outline-offset: 3px; }
+.player-library .game-launch:focus-visible { outline: 3px solid var(--retro-red); outline-offset: 3px; }
 .player-library .game-launch:disabled { cursor: wait; }
 .game-playing .player-stage { padding: 0; background: #111317; }
 .game-playing .frame, .game-playing .arcade-frame { border-radius: 0; }
-.play-menu-button { position: absolute; z-index: 15; top: max(14px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); border: 1px solid #657080; border-radius: 8px; padding: 8px 12px; background: #222831de; color: #e8eaed; font: inherit; font-size: 13px; cursor: pointer; opacity: .45; }
+.play-menu-button { position: absolute; z-index: 15; top: max(14px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); border: 1px solid var(--retro-border); border-radius: 8px; padding: 8px 12px; background: var(--retro-key); color: var(--retro-ink); font: inherit; font-size: 13px; cursor: pointer; opacity: .45; }
 .play-menu-button:hover, .play-menu-button:focus-visible { opacity: 1; }
 .app, .arcade-app { position: relative; }
 .app .player-stage.player-preparing, .arcade-app .player-stage.player-preparing { position: absolute; inset: 0; visibility: hidden; pointer-events: none; }
-.library-action-error { margin: 4px; padding: 8px; color: #ffb4b4; font-size: 13px; overflow-wrap: anywhere; }
+.library-action-error { margin: 4px; padding: 8px; color: var(--retro-danger); background: var(--retro-panel); font-size: 13px; overflow-wrap: anywhere; }

@@ -52,11 +52,11 @@ function choose(action: 'stats' | 'start' | 'play' | 'remove' | 'deleteRecord' |
 </template>
 
 <style scoped>
-.game-card-menu { width: min(300px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 8px; border: 1px solid #566273; border-radius: 10px; background: #252a32; color: #e8eaed; box-shadow: 0 12px 36px #0008; }
+.game-card-menu { width: min(300px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 8px; border: 1px solid var(--retro-border); border-radius: 10px; background: var(--retro-panel); color: var(--retro-ink); box-shadow: 0 12px 36px #0008; }
 .game-card-menu::backdrop { background: #0005; }
 h2 { margin: 0; padding: 8px; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
 .game-card-menu button { display: block; width: 100%; min-height: 44px; padding: 10px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
-.game-card-menu button:hover { background: #35445a; }
-.game-card-menu .danger-action { color: #ffb4b4; }
-.game-card-menu .cancel-menu { border-top: 1px solid #414751; border-radius: 0 0 6px 6px; color: #b6bfcc; }
+.game-card-menu button:hover { background: var(--retro-hover); }
+.game-card-menu .danger-action { color: var(--retro-danger); }
+.game-card-menu .cancel-menu { border-top: 1px solid var(--retro-rule); border-radius: 0 0 6px 6px; color: var(--retro-muted); }
 </style>

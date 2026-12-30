@@ -38,11 +38,11 @@ useRemoteNav({ container: panel, active: computed(() => show.value), autoFocus: 
 
 <style scoped>
 p { margin: 0 0 24px; }
-.leave-dialog { width: min(400px, calc(100vw - 32px)); padding: 24px; border: 1px solid #606060; border-radius: 16px; background: #242424; color: #e8e8e8; }
+.leave-dialog { width: min(400px, calc(100vw - 32px)); padding: 24px; border: 1px solid var(--retro-border); border-radius: 16px; background: var(--retro-panel); color: var(--retro-ink); }
 .leave-dialog::backdrop { background: rgb(0 0 0 / .65); }
 h2 { margin: 0 0 16px; font-size: 20px; }
 .leave-actions { display: flex; justify-content: flex-end; gap: 12px; }
-button { min-height: 44px; padding: 10px 20px; border: 1px solid #606060; border-radius: 8px; background: #333; color: #fff; font: inherit; cursor: pointer; }
-button.confirm { border-color: #d45359; background: #a6353d; }
-button:focus-visible { outline: 3px solid #82b1ff; outline-offset: 3px; }
+button { min-height: 44px; padding: 10px 20px; border: 1px solid var(--retro-border); border-radius: 8px; background: var(--retro-key); color: var(--retro-ink); font: inherit; cursor: pointer; }
+button.confirm { border-color: var(--retro-danger); background: var(--retro-primary); color: white; }
+button:focus-visible { outline: 3px solid var(--retro-red); outline-offset: 3px; }
 </style>

@@ -1,8 +1,9 @@
 import { onBeforeUnmount, ref } from 'vue'
+import { iconStyle } from './achievements/icons'
 import type { Award } from '../shared/playerStats'
 
 export const sessionMs = ref(0)
-export const sessionAwards = ref<string[]>([])
+export const sessionAwards = ref<Award[]>([])
 
 function ping() {
   try {
@@ -26,8 +27,7 @@ export function usePlayerAwards(inGame = false) {
   let timer: number | undefined
   const toast = document.createElement('div')
   toast.setAttribute('role', 'status')
-  toast.style.cssText =
-    'position:fixed;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));z-index:2147483647;pointer-events:none;white-space:pre-line;border:1px solid #e1ae76;border-radius:12px;padding:12px 20px;background:#261e30f5;color:#ffd69d;font:bold 15px/1.65 system-ui;box-shadow:0 6px 28px #0006'
+  toast.className = 'achievement-toast'
   function next() {
     toast.remove()
     const award = queue.shift()
@@ -37,14 +37,22 @@ export function usePlayerAwards(inGame = false) {
     }
     if (localStorage.getItem('player:sound') === 'on') ping()
     if (localStorage.getItem('player:popups') !== 'off') {
-      toast.textContent = '✦ ' + (award.period ? '挑战完成' : '成就解锁') + '　+' + award.xp + ' EXP\n' + award.name
+      const icon = document.createElement('span')
+      icon.className = 'achievement-icon'
+      icon.setAttribute('aria-hidden', 'true')
+      if (award.period) icon.textContent = '✦'
+      else {
+        for (const [key, value] of Object.entries(iconStyle(award.id))) icon.style.setProperty(key, value)
+      }
+      const title = award.period ? '挑战完成' : '成就解锁'
+      toast.replaceChildren(icon, title + '　+' + award.xp + ' EXP\n' + award.name)
       ;(document.fullscreenElement ?? document.body).append(toast)
     }
     timer = window.setTimeout(next, 3000)
   }
   function receive(event: Event) {
     const awards = (event as CustomEvent<Award[]>).detail
-    if (inGame) sessionAwards.value.push(...awards.map((a) => a.name))
+    if (inGame) sessionAwards.value.push(...awards)
     queue.push(...awards)
     if (!timer) next()
   }

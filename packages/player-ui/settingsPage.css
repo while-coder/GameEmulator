@@ -35,14 +35,14 @@
   justify-content: center;
   min-height: 36px;
   padding: 5px 13px;
-  border: 1px solid #35313e;
+  border: 1px solid var(--retro-border);
   border-radius: 8px;
-  background: #201e27;
-  color: #f4eff8;
+  background: var(--retro-key);
+  color: var(--retro-ink);
   font: 400 15px/1.35 system-ui, sans-serif;
   cursor: pointer;
 }
-.settings-page-header .settings-back:hover:not(:disabled) { border-color: #6e6178; background: #2b2531; }
+.settings-page-header .settings-back:hover:not(:disabled) { border-color: var(--retro-red); background: var(--retro-hover); }
 .settings-page-header .settings-back:disabled { opacity: .5; cursor: default; }
 
 @media (max-width: 600px) {

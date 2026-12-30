@@ -151,7 +151,7 @@ defineExpose({ back: backFromInput })
 </template>
 
 <style scoped>
-.player-cheats { position: fixed; inset: 0; width: min(550px, calc(100% - 28px)); max-height: calc(100dvh - 28px); box-sizing: border-box; margin: auto; padding: clamp(14px, 3vw, 24px); border: 1px solid #554861; border-radius: 15px; background: #211c28; color: #f4eff8; color-scheme: dark; overflow: auto; }
+.player-cheats { position: fixed; inset: 0; width: min(550px, calc(100% - 28px)); max-height: calc(100dvh - 28px); box-sizing: border-box; margin: auto; padding: clamp(14px, 3vw, 24px); border: 1px solid var(--retro-border); border-radius: 15px; background: var(--retro-panel); color: var(--retro-ink); color-scheme: light; overflow: auto; }
 .player-cheats::backdrop { background: #090713b8; }
 header, .cheat-actions { display: flex; align-items: center; gap: 8px; }
 header { justify-content: space-between; margin-bottom: 14px; }
@@ -159,24 +159,24 @@ header { justify-content: space-between; margin-bottom: 14px; }
 h1, h2, p { margin: 0; }
 h1 { font-size: 22px; }
 h2 { font-size: 16px; }
-p { color: #c5bbcf; font-size: 13px; overflow-wrap: anywhere; }
-.cheat-error { margin-bottom: 10px; color: #ffb7b7; }
+p { color: var(--retro-muted); font-size: 13px; overflow-wrap: anywhere; }
+.cheat-error { margin-bottom: 10px; color: var(--retro-danger); }
 .cheat-presets, .cheat-preset { display: grid; gap: 8px; }
 .cheat-presets { margin-bottom: 14px; }
-.cheat-preset { padding: 10px; border: 1px solid #41364b; border-radius: 8px; }
+.cheat-preset { padding: 10px; border: 1px solid var(--retro-rule); border-radius: 8px; }
 .cheat-preset .cheat-actions { flex-wrap: wrap; }
 .cheat-credit { margin-top: 12px; }
 .cheat-credit a { color: inherit; text-underline-offset: 2px; }
 form, label { display: grid; gap: 6px; }
 form { gap: 10px; }
-input, textarea, button { min-height: 40px; padding: 6px 10px; border: 1px solid #574965; border-radius: 8px; background: #302838; color: inherit; font: inherit; }
+input, textarea, button { min-height: 40px; padding: 6px 10px; border: 1px solid var(--retro-border); border-radius: 8px; background: var(--retro-paper); color: inherit; font: inherit; }
 textarea, code { font-family: ui-monospace, monospace; }
 button { cursor: pointer; white-space: nowrap; }
 button:disabled { opacity: .55; cursor: default; }
-button[aria-pressed="true"] { border-color: #dfb572; background: #594124; }
-button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid #f5c77f; outline-offset: 2px; }
+button[aria-pressed="true"] { border-color: var(--retro-red); background: var(--retro-hover); }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--retro-red); outline-offset: 2px; }
 ul { display: grid; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
-li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 8px; border: 1px solid #41364b; border-radius: 8px; }
+li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--retro-rule); border-radius: 8px; }
 .cheat-label { min-width: 0; overflow-wrap: anywhere; }
 code { display: block; font-size: 12px; white-space: pre-wrap; }
 .player-cheats > p:last-of-type { margin-bottom: 12px; }

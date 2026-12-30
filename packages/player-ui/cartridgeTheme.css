@@ -1,0 +1,73 @@
+/* Shared by the shell, standalone players and dialogs teleported to body. */
+:root[data-theme='light'] {
+  --retro-page: radial-gradient(ellipse at 45% 0, #fffbf2, #f4e9d7 75%, #ecddc5);
+  --retro-panel: #fff6e6;
+  --retro-well: #efe1cd;
+  --retro-paper: #fffaf0;
+  --retro-ink: #241f1b;
+  --retro-muted: #624f3d;
+  --retro-border: #bba78c;
+  --retro-rule: #deceb7;
+  --retro-hover: #ffe0b2;
+  --retro-red: #bd1121;
+  --retro-danger: #961527;
+  --retro-key: linear-gradient(#fffdf5, #eee0cb);
+  --retro-primary: linear-gradient(#dc2030, #a90918);
+  --retro-bevel: inset 0 2px 1px #fffa, inset 0 -2px 1px #47290730, 0 2px 2px #56331138;
+  --retro-focus: inset 0 0 0 2px white, inset 0 0 0 4px var(--retro-red);
+  --player-focus-shadow: var(--retro-focus);
+  --sui-bg: var(--retro-panel);
+  --sui-bg-page: #f4e9d7;
+  --sui-bg-soft: var(--retro-well);
+  --sui-bg-hover: var(--retro-hover);
+  --sui-bg-active: #eed1a8;
+  --sui-fg: var(--retro-ink);
+  --sui-fg-secondary: var(--retro-muted);
+  --sui-fg-muted: var(--retro-muted);
+  --sui-border: var(--retro-rule);
+  --sui-border-strong: var(--retro-border);
+  --sui-primary: var(--retro-red);
+  --sui-primary-hover: var(--retro-danger);
+  --sui-on-primary: white;
+  --sui-mask: rgb(25 16 10 / 60%);
+}
+:root :is(.player-modal, .player-pause-modal, .rs-popup, .layout-edit-tools, .player-entry-error) {
+  color-scheme: light;
+  accent-color: var(--retro-red);
+}
+:root :is(.player-modal, .player-pause-modal) .s-modal-box,
+:root dialog:is(.update-dialog, .game-card-menu, .save-card-menu, .player-save-list, .player-cheats, .leave-dialog),
+:root .loading-content {
+  border-top: 5px solid var(--retro-red);
+  box-shadow: inset 0 1px white, 0 14px 42px #28150859;
+}
+:root :is(.player-modal, .player-pause-modal) .s-modal-header {
+  border-bottom: 1px solid var(--retro-border);
+  background: var(--retro-key);
+}
+:root :is(.player-modal, .player-pause-modal) .s-modal-header h2 { color: var(--retro-ink); }
+:root :where(.player-modal .s-button, .pause-menu-actions button, .save-list-header button,
+  .loading-actions button, .leave-actions button, .update-dialog-actions button, .player-cheats button,
+  .player-entry-error button, .layout-edit-tools button, .remote-select, .settings-back) {
+  box-shadow: var(--retro-bevel);
+}
+:root :is(.game-card-menu, .save-card-menu) button:is(:hover, :focus):not(:disabled) {
+  color: white;
+  background: var(--retro-primary);
+}
+:root :is(.game-card-menu, .save-card-menu) button:focus,
+:root button:is(.primary, .pause-resume, .confirm, [aria-pressed="true"], [aria-selected="true"]) {
+  --player-focus-shadow: inset 0 0 0 2px white, inset 0 0 0 4px #582019;
+}
+:root :is(.loading-progress, .update-dialog, .game-lobby) progress[value] {
+  appearance: none;
+  overflow: hidden;
+  border: 1px solid var(--retro-border);
+  border-radius: 4px;
+  background: var(--retro-well);
+}
+:root progress[value]::-webkit-progress-bar { background: var(--retro-well); }
+:root progress[value]::-webkit-progress-value {
+  background: repeating-linear-gradient(90deg, var(--retro-red) 0 10px, #fff4da 10px 12px);
+}
+:root progress[value]::-moz-progress-bar { background: var(--retro-red); }

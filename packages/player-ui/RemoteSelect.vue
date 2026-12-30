@@ -160,10 +160,10 @@ useRemoteNav({
 <style scoped>
 .remote-select {
   height: 34px;
-  border: 1px solid #434a54;
+  border: 1px solid var(--retro-border);
   border-radius: 6px;
-  background: #171a1f;
-  color: #eee;
+  background: var(--retro-paper);
+  color: var(--retro-ink);
   padding: 0 10px;
   font-size: 14px;
 }
@@ -185,7 +185,7 @@ useRemoteNav({
   white-space: nowrap;
 }
 .rs-arrow {
-  color: #9aa2ad;
+  color: var(--retro-muted);
   font-size: 12px;
   flex: none;
 }
@@ -202,19 +202,20 @@ useRemoteNav({
   flex-direction: column;
   padding: 4px;
   gap: 2px;
-  background: #23272e;
-  border: 1px solid #434a54;
+  background: var(--retro-panel);
+  color: var(--retro-ink);
+  border: 1px solid var(--retro-border);
   border-radius: 8px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   overflow: hidden;
 }
 .rs-options { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; min-height: 0; }
-.rs-search { flex-shrink: 0; min-width: 0; min-height: 40px; margin-bottom: 4px; padding: 8px 10px; border: 1px solid #434a54; border-radius: 5px; background: #171a1f; color: #eee; font: inherit; }
-.rs-empty { margin: 0; padding: 12px; color: #aaa; font-size: 13px; }
+.rs-search { flex-shrink: 0; min-width: 0; min-height: 40px; margin-bottom: 4px; padding: 8px 10px; border: 1px solid var(--retro-border); border-radius: 5px; background: var(--retro-paper); color: var(--retro-ink); font: inherit; }
+.rs-empty { margin: 0; padding: 12px; color: var(--retro-muted); font-size: 13px; }
 .rs-option {
   border: none;
   background: transparent;
-  color: #ddd;
+  color: var(--retro-ink);
   padding: 8px 12px;
   border-radius: 5px;
   font-size: 14px;
@@ -225,12 +226,12 @@ useRemoteNav({
 }
 .rs-option:hover,
 .rs-option:focus {
-  background: #2f6f9f;
-  color: #fff;
+  background: var(--retro-hover);
+  color: var(--retro-ink);
   outline: none;
 }
 .rs-option[data-selected='true'] {
-  color: #6db3e6;
+  color: var(--retro-red);
 }
 .rs-option[data-selected='true']::before {
   content: '✓ ';

@@ -96,16 +96,16 @@ defineExpose({ back })
 </template>
 
 <style scoped>
-.player-save-list { position: fixed; inset: 0; width: min(960px, calc(100% - 32px)); height: fit-content; min-height: min(320px, calc(100dvh - 32px)); max-height: calc(100dvh - 32px); box-sizing: border-box; margin: auto; border: 1px solid #555a65; border-radius: 16px; padding: clamp(16px, 3vw, 32px); background: #191a1c; color: #f0f0f1; color-scheme: dark; overflow: auto; }
+.player-save-list { position: fixed; inset: 0; width: min(960px, calc(100% - 32px)); height: fit-content; min-height: min(320px, calc(100dvh - 32px)); max-height: calc(100dvh - 32px); box-sizing: border-box; margin: auto; border: 1px solid var(--retro-border); border-radius: 16px; padding: clamp(16px, 3vw, 32px); background: var(--retro-panel); color: var(--retro-ink); color-scheme: light; overflow: auto; }
 .player-save-list::backdrop { background: #090c14aa; }
 .save-list-header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .save-list-heading { display: flex; align-items: baseline; gap: 10px; flex: 1; min-width: 0; }
-.save-list-header button { flex-shrink: 0; min-height: 44px; padding: 6px 12px; border: 1px solid #575b63; border-radius: 8px; background: #30343b; color: inherit; font: inherit; cursor: pointer; }
+.save-list-header button { flex-shrink: 0; min-height: 44px; padding: 6px 12px; border: 1px solid var(--retro-border); border-radius: 8px; background: var(--retro-key); color: inherit; font: inherit; cursor: pointer; }
 .save-list-header button:disabled { opacity: .5; cursor: default; }
-.save-list-header button:focus-visible, :global(.tv-nav) .save-list-header button:focus { outline: 2px solid #a9d2ff; outline-offset: 2px; }
+.save-list-header button:focus-visible, :global(.tv-nav) .save-list-header button:focus { outline: 2px solid var(--retro-red); outline-offset: 2px; }
 .save-list-heading h1 { flex-shrink: 0; margin: 0; font-size: clamp(18px, 2.2vw, 22px); }
-.save-list-heading p { min-width: 0; margin: 0; color: #bdc0c7; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.save-list-heading p { min-width: 0; margin: 0; color: var(--retro-muted); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .save-list-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; }
-.save-list-error { color: #ffb7b7; }
-.save-list-empty { color: #bdc0c7; margin: 48px 0; text-align: center; }
+.save-list-error { color: var(--retro-danger); }
+.save-list-empty { color: var(--retro-muted); margin: 48px 0; text-align: center; }
 </style>

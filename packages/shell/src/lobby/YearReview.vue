@@ -56,24 +56,24 @@ function poster() {
   canvas.height = 1500
   const ctx = canvas.getContext('2d')!
   const bg = ctx.createLinearGradient(0, 0, 1080, 1500)
-  bg.addColorStop(0, '#422952')
-  bg.addColorStop(1, '#151622')
+  bg.addColorStop(0, '#fff8e9')
+  bg.addColorStop(1, '#ecd6b6')
   ctx.fillStyle = bg
   ctx.fillRect(0, 0, 1080, 1500)
-  function line(text: string, size: number, y: number, color = '#fff7ee') {
+  function line(text: string, size: number, y: number, color = '#241f1b') {
     ctx.fillStyle = color
     ctx.font = 'bold ' + size + 'px system-ui,sans-serif'
     ctx.fillText(text, 84, y, 912)
   }
-  const amber = '#ffcb83'
-  line('GAME EMULATOR    /    ' + year.value, 34, 110, amber)
+  const accent = '#bd1121'
+  line('GAME EMULATOR    /    ' + year.value, 34, 110, accent)
   line('我的游戏时光', 72, 240)
-  line(duration(data.value.stats.ms), 110, 398, amber)
+  line(duration(data.value.stats.ms), 110, 398, accent)
   data.value.lines.forEach(([key, value], i) => {
-    line(key, 33, 530 + i * 150, '#cfbfde')
+    line(key, 33, 530 + i * 150, '#624f3d')
     line(value, 48, 596 + i * 150)
   })
-  line('年度称号    ★    ' + data.value.title, 48, 1380, amber)
+  line('年度称号    ★    ' + data.value.title, 48, 1380, accent)
   png.value = canvas.toDataURL('image/png')
 }
 </script>
@@ -109,9 +109,9 @@ function poster() {
 }
 .review strong {
   font-size: clamp(34px, 6vw, 72px);
-  color: #ffcb83;
+  color: var(--retro-red);
 }
 .review b {
-  color: #fff;
+  color: var(--retro-ink);
 }
 </style>

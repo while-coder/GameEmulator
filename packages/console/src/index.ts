@@ -8,6 +8,6 @@ export type { SavedGame } from './store'
 export { accessPspStorage, registerPspStorage, type PspStorageRequest } from './store'
 export function mountConsoleApp(component: Component) {
   configureWebInteractions()
-  document.documentElement.dataset.theme = 'dark'
+  document.documentElement.dataset.theme = 'light'
   return createApp(component).mount('#app')
 }

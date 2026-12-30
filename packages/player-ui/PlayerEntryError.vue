@@ -18,8 +18,8 @@ onMounted(() => back.value?.focus({ preventScroll: true }))
 </template>
 
 <style scoped>
-.player-entry-error { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; background: #171c24; color: #edf1f7; text-align: center; }
+.player-entry-error { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; background: var(--retro-page); color: var(--retro-ink); text-align: center; }
 p { max-width: 38rem; margin: 0; overflow-wrap: anywhere; }
-button { min-height: 40px; padding: 8px 16px; border: 1px solid #607189; border-radius: 8px; background: #252d39; color: inherit; font: inherit; cursor: pointer; }
-button:focus-visible { outline: 3px solid #8aafe0; outline-offset: 3px; }
+button { min-height: 40px; padding: 8px 16px; border: 1px solid var(--retro-border); border-radius: 8px; background: var(--retro-key); color: inherit; font: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--retro-red); outline-offset: 3px; }
 </style>

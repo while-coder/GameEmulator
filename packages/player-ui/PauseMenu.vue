@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AchievementIcon from './achievements/AchievementIcon.vue'
 import { sessionMs, sessionAwards } from './playerAwards'
 import { duration } from '../shared/playerStats'
 import { nextTick, ref, watch } from 'vue'
@@ -51,12 +52,20 @@ defineExpose({ panel, cancelRestart })
       </template>
     </fieldset>
     <p v-if="message" role="status" class="pause-message">{{ message }}</p>
-    <p v-if="!confirmingRestart" class="pause-hint">本次游玩 {{ duration(sessionMs) }}<template v-if="sessionAwards.length"> · ✦ {{ sessionAwards.join('、') }}</template></p>
+    <p v-if="!confirmingRestart" class="pause-hint">本次游玩 {{ duration(sessionMs) }}
+      <span v-for="award in sessionAwards" :key="award.id" class="session-award">
+        <AchievementIcon v-if="!award.period" :id="award.id" />
+        <span v-else aria-hidden="true">✦</span>
+        {{ award.name }}
+      </span>
+    </p>
     <p v-if="!confirmingRestart" class="pause-hint">按 Esc、手柄 Home 或返回键继续游戏</p>
   </div>
 </template>
 
 <style scoped>
+.session-award { display: inline-flex; gap: 4px; align-items: center; vertical-align: middle; margin-left: 6px; }
+.session-award .achievement-icon { font-size: 21px; }
 .pause-menu { display: flex; flex-direction: column; gap: 12px; }
 .pause-menu-actions {
   display: grid;
@@ -75,10 +84,10 @@ defineExpose({ panel, cancelRestart })
   width: 100%;
   min-height: 46px;
   padding: 6px 8px;
-  border: 1px solid #4c4158;
+  border: 1px solid var(--retro-border);
   border-radius: 9px;
-  background: #26212e;
-  color: #f4eff8;
+  background: var(--retro-key);
+  color: var(--retro-ink);
   font: inherit;
   font-size: 14px;
   font-weight: 600;
@@ -86,17 +95,16 @@ defineExpose({ panel, cancelRestart })
   cursor: pointer;
 }
 .pause-menu-actions .s-button:not(.pause-resume):is(:hover, :focus):not(:disabled) {
-  --player-focus-shadow: inset 0 0 0 2px #ffe5b7;
-  border-color: #8f795d;
-  background: #362c3c;
+  border-color: var(--retro-border);
+  background: var(--retro-hover);
 }
 .pause-menu-actions .pause-resume {
   grid-column: 1 / -1;
   gap: 9px;
   min-height: 50px;
-  border-color: #e3b56c;
-  background: #f5c77f;
-  color: #2e2012;
+  border-color: var(--retro-red);
+  background: var(--retro-primary);
+  color: white;
   font-size: 15px;
   font-weight: 700;
 }
@@ -105,12 +113,11 @@ defineExpose({ panel, cancelRestart })
   border-block: 6px solid transparent;
   border-left: 9px solid currentColor;
 }
-.pause-menu-actions .pause-resume:is(:hover, :focus):not(:disabled) { background: #ffd79a; }
-.pause-menu-actions .pause-resume:focus { --player-focus-shadow: inset 0 0 0 2px #50371d; }
+.pause-menu-actions .pause-resume:is(:hover, :focus):not(:disabled) { background: var(--retro-danger); }
 .pause-menu-actions .s-button:disabled { opacity: .58; cursor: default; }
-.restart-prompt { grid-column: 1 / -1; margin: 0 0 4px; color: #e7dceb; }
-.pause-message, .pause-hint { margin: 0; text-align: center; font-size: 12px; color: #b8afc3; overflow-wrap: anywhere; }
-.pause-message { padding: 7px 10px; border: 1px solid #504257; border-radius: 8px; background: #282131; color: #e7dceb; }
+.restart-prompt { grid-column: 1 / -1; margin: 0 0 4px; color: var(--retro-ink); }
+.pause-message, .pause-hint { margin: 0; text-align: center; font-size: 12px; color: var(--retro-muted); overflow-wrap: anywhere; }
+.pause-message { padding: 7px 10px; border: 1px solid var(--retro-border); border-radius: 8px; background: var(--retro-well); color: var(--retro-ink); }
 @media (max-height: 500px) and (orientation: landscape) {
   .pause-menu { gap: 8px; }
   .pause-menu-actions .s-button { min-height: 40px; }

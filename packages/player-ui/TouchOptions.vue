@@ -26,10 +26,10 @@ const canVibrate = typeof navigator.vibrate === 'function'
 </template>
 
 <style scoped>
-.touch-options { width: 100%; font-size: 14px; }
+.touch-options { box-sizing: border-box; width: 100%; padding: 0 clamp(12px, 2vw, 18px); font-size: 14px; }
 summary { cursor: pointer; padding: 12px 0; }
 label { display: flex; align-items: center; gap: 10px; min-height: 44px; }
-input { accent-color: #75aaff; }
+input { accent-color: var(--retro-red); }
 input[type=range] { min-width: 50px; flex: 1; height: 40px; touch-action: pan-y; }
 output { width: 4em; text-align: right; }
 .switches { display: grid; grid-template-columns: repeat(auto-fit,minmax(126px,1fr)); }

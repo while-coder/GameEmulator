@@ -221,19 +221,19 @@ const daily = computed(() => rows.value.filter((r) => r.day === selected.value))
   padding: 0;
   border: none;
   border-radius: 4px;
-  background: #393442;
+  background: #e3d8c8;
 }
 .calendar button[data-shade='1'] {
-  background: #d7f7e8;
+  background: #ffd7bd;
 }
 .calendar button[data-shade='2'] {
-  background: #8aeaca;
+  background: #fbab7b;
 }
 .calendar button[data-shade='3'] {
-  background: #48be9a;
+  background: #e95e43;
 }
 .calendar button[data-shade='4'] {
-  background: #228368;
+  background: #a70f20;
 }
 .calendar button[aria-pressed='true'] {
   outline: 2px solid orange;

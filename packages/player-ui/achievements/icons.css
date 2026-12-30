@@ -1,0 +1,38 @@
+.achievement-icon {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  width: 1em;
+  height: 1em;
+  flex: none;
+  font-size: 28px;
+  line-height: 1;
+}
+.achievement-icon::before {
+  content: "";
+  width: var(--icon-width);
+  height: var(--icon-height);
+  background: var(--icon-image) var(--icon-position) / var(--icon-size) no-repeat;
+}
+.achievement-toast {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top));
+  right: calc(12px + env(safe-area-inset-right));
+  z-index: 2147483647;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: pre-line;
+  box-sizing: border-box;
+  max-width: calc(100vw - 24px);
+  background: var(--retro-panel);
+  color: var(--retro-ink);
+  border: 1px solid var(--retro-border);
+  border-left: 5px solid var(--retro-red);
+  border-radius: 12px;
+  padding: 10px 18px;
+  box-shadow: 0 6px 28px #0005;
+  font: bold 15px/1.6 system-ui;
+}
+.achievement-toast .achievement-icon { font-size: 46px; }

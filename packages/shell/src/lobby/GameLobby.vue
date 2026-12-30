@@ -215,6 +215,12 @@ const visibleGames = computed(() => {
   return filtered.value.slice(start, start + pageSize.value)
 })
 
+function cardShelf(game: LobbyGame) {
+  if (!searchOpen.value) return collectionTab.value
+  if (game.favorite) return 'favorites'
+  return game.inMyGames ? 'mine' : undefined
+}
+
 // Read the actual auto-fill tracks, including the narrower search layout and mobile overrides.
 function measurePage() {
   const grid = cardGrid.value
@@ -619,12 +625,16 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main ref="root" class="game-lobby settings-page-layout" :data-density="preferences.density">
+  <main ref="root" class="game-lobby settings-page-layout console" :data-density="preferences.density">
     <header :class="settingsOpen || managing ? 'settings-page-header' : 'lobby-header'" data-nav-row>
       <button v-if="managing" type="button" class="settings-back" data-lobby-focus="close-manager" @click="closeManager">‹ 返回</button>
       <button v-else-if="settingsOpen" type="button" class="settings-back" data-lobby-focus="close-settings" @click="closeSettings">‹ 返回</button>
       <button v-else-if="searchOpen" type="button" @click="closeSearch">‹ 返回</button>
-      <img v-else class="lobby-logo" :src="lobbyIcon" alt="" width="44" height="44" />
+      <svg v-else class="lobby-logo" viewBox="0 0 70 38" aria-hidden="true">
+        <rect x="1.5" y="2" width="67" height="34" rx="7" stroke="#9a1821" stroke-width="3" fill="#fff3de"/>
+        <path d="M14 8h8v7h7v8h-7v7h-8v-7H7v-8h7z" fill="#201c19"/>
+        <g fill="#d71927" stroke="#7c1019"><circle cx="43" cy="21" r="5"/><circle cx="57" cy="17" r="5"/></g>
+      </svg>
       <h1>{{ managing ? managerTitles[managing] : settingsOpen ? '设置' : searchOpen ? '搜索游戏' : '游戏大厅' }}</h1>
       <div v-if="!settingsOpen && !searchOpen && !managing" class="lobby-header-actions">
         <button type="button" data-lobby-focus="search" @click="openSearch"><span class="search-icon" aria-hidden="true"></span>搜索</button>
@@ -749,7 +759,8 @@ onBeforeUnmount(() => {
           <div ref="scrollArea" class="lobby-scroll player-library">
             <div ref="cardGrid" :id="searchOpen ? 'lobby-search-results' : undefined" class="lobby-grid" data-nav-grid
               :data-nav-exit-left="searchOpen ? '#lobby-search-keyboard [data-search-key]' : undefined">
-              <LobbyGameCard v-for="game in visibleGames" :key="gameId(game)" :game="game" :focus-id="focusId(game)" :disabled="busy"
+              <LobbyGameCard v-for="game in visibleGames" :shelf="cardShelf(game)"
+                :key="gameId(game)" :game="game" :focus-id="focusId(game)" :disabled="busy"
                 :task="pending.get(gameId(game))" :can-continue="available.has(gameId(game))" @start="goToPlayer(game.system, focusId(game), game)"
                 :can-delete-record="!searchOpen && selectedTab === 'mine'" @delete-record="deleteRecord(game)"
                 @stats="openCenter(game)" @play="continueGame(game)" @saves="saveGame = game"
@@ -757,6 +768,13 @@ onBeforeUnmount(() => {
             </div>
             <div v-if="!visibleGames.length" class="lobby-empty">
               <div class="lobby-empty-content">
+                <svg v-if="showBrowseAction" class="empty-cartridge" aria-hidden="true" viewBox="0 0 96 76" fill="none" stroke="currentColor" stroke-width="3">
+                  <path d="M10 3h76l7 7v57l-6 6H9l-6-6V10Z" fill="#e3d3bb"/>
+                  <rect x="14" y="10" width="68" height="47" rx="4" fill="#fff5df"/>
+                  <path d="M32 73v-8h32v8M3 22h9m-9 7h9m-9 7h9m72-14h9m-9 7h9m-9 7h9"/>
+                  <path v-if="collectionTab === 'favorites'" fill="#efbc53" d="m48 18 5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2Z"/>
+                  <path v-else stroke="#bc1b2b" stroke-width="6" d="M26 43 40 23m1 20 14-20m1 20 14-20"/>
+                </svg>
                 <h2 v-if="showBrowseAction">{{ emptyTitle }}</h2>
                 <p role="status">{{ emptyMessage }}</p>
                 <button v-if="showBrowseAction" type="button" class="browse-games" @click="browseGames">浏览游戏 <span aria-hidden="true">›</span></button>
@@ -791,16 +809,9 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-:global(html.game-lobby-page) { color-scheme: dark; background: #141319; }
+:global(html.game-lobby-page) { color-scheme: light; background: #f4e9d7; }
 :global(.game-lobby-page body) { margin: 0; }
 .game-lobby {
-  --lobby-accent: #f5c77f;
-  --lobby-muted: #b8afc3;
-  --lobby-border: #35313e;
-  --lobby-border-hover: #6e6178;
-  --lobby-surface: #201e27;
-  --lobby-surface-hover: #2b2531;
-  --player-focus-shadow: inset 0 0 0 2px #fff0d7, inset 0 0 10px #ffd18a46;
   --lobby-card-min: clamp(130px, 14.5vw, 243px);
   --lobby-search-card-min: clamp(110px, 13vw, 200px);
   --lobby-card-gap: clamp(9px, 1.15vw, 18px);
@@ -811,8 +822,6 @@ onBeforeUnmount(() => {
   gap: clamp(10px, 1.6vh, 17px);
   margin: 0;
   overflow: hidden;
-  background: radial-gradient(ellipse 70% 52% at 13% 0%, #292231 0%, #141319 100%);
-  color: #f4eff8;
   font: 15px/1.35 system-ui, sans-serif;
 }
 .game-lobby > :is(.lobby-header, .lobby-platforms, .lobby-content, .lobby-footer, .lobby-settings) {
@@ -900,7 +909,7 @@ onBeforeUnmount(() => {
   padding: 6px;
   border: 1px solid var(--lobby-border);
   border-radius: 12px;
-  background: #19171edd;
+  background: var(--retro-well);
 }
 .lobby-platforms button {
   min-height: 36px;
@@ -914,11 +923,11 @@ onBeforeUnmount(() => {
   white-space: nowrap;
   cursor: pointer;
 }
-.lobby-platforms button:hover { background: var(--lobby-surface-hover); color: #f4eff8; }
+.lobby-platforms button:hover { background: var(--lobby-surface-hover); color: var(--retro-ink); }
 .lobby-platforms button[aria-selected="true"] {
   border-color: #f7d397;
   background: var(--lobby-accent);
-  color: #2e2012;
+  color: white;
 }
 .lobby-platforms button[aria-selected="true"]:not(:focus) { box-shadow: none !important; }
 .lobby-platforms button[aria-selected="true"]:focus {
@@ -942,19 +951,19 @@ onBeforeUnmount(() => {
   white-space: nowrap;
   cursor: pointer;
 }
-.lobby-platform-filter button:hover { background: var(--lobby-surface-hover); color: #f4eff8; }
+.lobby-platform-filter button:hover { background: var(--lobby-surface-hover); color: var(--retro-ink); }
 .lobby-platform-filter button[aria-pressed="true"] {
   border-color: #745a3d;
-  background: #36291f;
+  background: var(--retro-well);
   color: var(--lobby-accent);
 }
 .lobby-status {
   justify-content: space-between;
   padding: 6px 8px 6px 12px;
-  border: 1px solid #624b36;
+  border: 1px solid var(--retro-border);
   border-radius: 8px;
-  background: #32271f;
-  color: #f5d394;
+  background: var(--retro-panel);
+  color: var(--retro-danger);
   font-size: .9em;
 }
 .lobby-scroll, .lobby-settings { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
@@ -966,7 +975,7 @@ onBeforeUnmount(() => {
   --lobby-card-min: var(--lobby-search-card-min);
 }
 .search-layout > .search-keyboard { max-height: 100%; overflow-y: auto; }
-.lobby-scroll { padding: 5px; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: #665a70 transparent; }
+.lobby-scroll { padding: 5px; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: var(--retro-border) transparent; }
 .lobby-tab-content h2, .lobby-settings h2 { margin: 0 0 7px; font-size: clamp(14px, 1.6vw, 21px); }
 .lobby-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--lobby-card-min)), 1fr)); gap: var(--lobby-card-gap); }
 .lobby-footer {
@@ -986,20 +995,20 @@ onBeforeUnmount(() => {
   place-items: center;
   min-height: min(41dvh, 320px);
   padding: 24px 16px;
-  border: 1px dashed #4a4154;
+  border: 1px dashed var(--retro-border);
   border-radius: 12px;
-  background: #201c28a6;
+  background: var(--retro-well);
   color: var(--lobby-muted);
   text-align: center;
 }
 .lobby-empty-content p { margin: 0; }
 .lobby-empty-content h2 {
   margin: 0 0 8px;
-  color: #f4eff8;
+  color: var(--retro-ink);
   font-size: clamp(19px, 2.5vw, 27px);
   line-height: 1.25;
 }
-.game-lobby .browse-games { min-height: 40px; margin-top: 16px; background: var(--lobby-accent); color: #2e2012; font-weight: 650; }
+.game-lobby .browse-games { min-height: 40px; margin-top: 16px; background: var(--lobby-accent); color: white; font-weight: 650; }
 .browse-games:hover { filter: brightness(1.08); }
 .game-lobby > .lobby-settings { max-width: var(--settings-page-width); }
 .lobby-settings { padding: 4px 5px 20px; scrollbar-width: thin; }
@@ -1024,7 +1033,7 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 12px;
   padding: clamp(12px, 2vh, 22px) clamp(12px, 1.6vw, 20px);
-  background: linear-gradient(110deg, #302638, #211e29 75%);
+  background: var(--retro-key);
 }
 .settings-group { display: flex; flex-direction: column; min-width: 0; }
 .settings-group .settings-surface { flex: 1; display: flex; flex-direction: column; }
@@ -1048,9 +1057,9 @@ onBeforeUnmount(() => {
   font-weight: 650;
 }
 .settings-surface {
-  border: 1px solid #403849;
+  border: 1px solid var(--retro-border);
   border-radius: 14px;
-  background: #221f29;
+  background: var(--retro-panel);
   box-shadow: 0 8px 22px #0d0b112b;
 }
 .settings-row {
@@ -1062,20 +1071,20 @@ onBeforeUnmount(() => {
   gap: 12px;
   padding: 8px clamp(12px, 1.6vw, 20px);
 }
-.settings-row + .settings-row { border-top: 1px solid #383240; }
+.settings-row + .settings-row { border-top: 1px solid var(--retro-rule); }
 .settings-group :deep(.remote-select) {
   flex: 0 1 clamp(174px, 16vw, 264px);
   min-height: 39px;
-  border-color: #4b4156;
+  border-color: var(--retro-border);
   border-radius: 8px;
-  background: #19171f;
+  background: var(--retro-paper);
   color: inherit;
   font: inherit;
 }
 .settings-group :deep(.remote-select:hover),
 .settings-group :deep(.remote-select[aria-expanded="true"]) {
   border-color: #8f795d;
-  background: #2c2633;
+  background: var(--retro-hover);
 }
 .settings-link {
   justify-content: flex-start;
@@ -1091,15 +1100,15 @@ onBeforeUnmount(() => {
 .settings-link:first-child { border-radius: 13px 13px 0 0; }
 .settings-link:last-child { border-radius: 0 0 13px 13px; }
 .settings-link:only-child { border-radius: 13px; }
-.settings-link:hover, .settings-link:focus-visible { background: #2e2837; }
+.settings-link:hover, .settings-link:focus-visible { background: var(--retro-hover); }
 .settings-link-label { flex: 1; min-width: 0; font-weight: 650; }
 .settings-detail { color: var(--lobby-muted); font-size: .82em; white-space: nowrap; }
 .settings-chevron {
   flex: none;
   width: 7px;
   height: 7px;
-  border-right: 2px solid #b8afc3;
-  border-top: 2px solid #b8afc3;
+  border-right: 2px solid var(--retro-muted);
+  border-top: 2px solid var(--retro-muted);
   transform: translateX(-2px) rotate(45deg);
 }
 .platform-link[data-platform="nes"] { --platform-color: #ef91a0; }
@@ -1123,26 +1132,26 @@ onBeforeUnmount(() => {
 .game-lobby .about-actions .about-check {
   border-color: #e3b56c;
   background: var(--lobby-accent);
-  color: #2e2012;
+  color: white;
   font-weight: 650;
 }
 .game-lobby .about-actions .about-check:hover:not([aria-disabled="true"]) {
   border-color: #f5c77f;
-  background: #ffd79a;
+  background: var(--retro-danger);
 }
 .about-check:focus { --player-focus-shadow: inset 0 0 0 2px #50371d; }
 .about-actions button[aria-disabled="true"] { opacity: .65; cursor: wait; }
 .about-status { flex-basis: 100%; margin: 0; font-size: .88em; color: var(--lobby-muted); overflow-wrap: anywhere; }
 :global(.lobby-settings-options.rs-popup) {
-  --player-focus-shadow: inset 0 0 0 2px #fff0d7;
-  border-color: #5a4d66;
+  --player-focus-shadow: inset 0 0 0 2px #ad1621;
+  border-color: #b39c81;
   border-radius: 10px;
-  background: #27212e;
+  background: #fff6e6;
 }
-:global(.lobby-settings-options .rs-option) { min-height: 36px; }
-:global(.lobby-settings-options .rs-option[data-selected="true"]) { color: #f5c77f; }
+:global(.lobby-settings-options .rs-option) { min-height: 36px; color: #30241b; }
+:global(.lobby-settings-options .rs-option[data-selected="true"]) { color: #a11120; }
 :global(.lobby-settings-options .rs-option[data-selected="true"]:not(:focus)) { box-shadow: none !important; }
-:global(.lobby-settings-options .rs-option:is(:hover, :focus)) { background: #3d3248; }
+:global(.lobby-settings-options .rs-option:is(:hover, :focus)) { background: #ffdfb6; }
 @media (max-width: 550px) {
   .lobby-logo { display:none; }
   .game-lobby .lobby-header h1 { font-size:16px; }
@@ -1178,7 +1187,7 @@ onBeforeUnmount(() => {
   .platform-link .settings-chevron { grid-area: 1 / 3 / 3; }
   .platform-link .settings-detail { grid-column: 2; }
   .settings-platforms .platform-link:nth-child(2) { border-top: 0; }
-  .settings-platforms .platform-link:nth-child(even) { border-left: 1px solid #383240; }
+  .settings-platforms .platform-link:nth-child(even) { border-left: 1px solid var(--retro-rule); }
   .settings-app .about-actions { flex: 1 1 auto; justify-content: flex-end; }
   .settings-app .about-brand { flex: 1 0 auto; }
   .settings-app .about-brand img { width: 34px; }
@@ -1217,3 +1226,5 @@ onBeforeUnmount(() => {
   .lobby-footer { min-height: 34px; padding-top: 3px; }
 }
 </style>
+
+<style scoped src="./cartridgeConsole.css"></style>

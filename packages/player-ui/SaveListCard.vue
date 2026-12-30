@@ -87,25 +87,25 @@ function hideImage(event: Event) {
 </template>
 
 <style scoped>
-.save-list-card { position: relative; overflow: hidden; background: #232427; border: 1px solid #404249; border-radius: 14px; }
-.save-list-card:focus-within { outline: 2px solid #a9d2ff; outline-offset: 2px; }
+.save-list-card { position: relative; overflow: hidden; padding: 8px; box-shadow: var(--retro-bevel); background: var(--retro-key); border: 1px solid var(--retro-border); border-radius: 14px; }
+.save-list-card:focus-within { outline: 2px solid var(--retro-red); outline-offset: 2px; }
 .save-card-trigger { position: absolute; z-index: 2; inset: 0; width: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; touch-action: manipulation; -webkit-touch-callout: none; }
 .save-card-trigger:disabled { cursor: default; }
-@media (hover: hover) { .save-list-card:hover { border-color: #789cc2; } }
-.save-preview { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; background: #101113; color: #a4a7af; }
+@media (hover: hover) { .save-list-card:hover { border-color: var(--retro-red); } }
+.save-preview { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; border-radius: 7px; overflow: hidden; background: #101113; color: #a4a7af; }
 .save-preview img { position: absolute; width: 100%; height: 100%; object-fit: contain; background: #101113; image-rendering: pixelated; }
 .save-preview img:not([hidden]) + span { visibility: hidden; }
-.save-list-info { padding: 14px; }
+.save-list-info { padding: 10px; border-top: 4px double var(--retro-red); }
 .save-list-info h2 { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
-.save-list-info p { margin: 6px 0 0; color: #bdc0c7; overflow-wrap: anywhere; }
-.save-card-menu { width: min(300px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 8px; border: 1px solid #566273; border-radius: 10px; background: #252a32; color: #e8eaed; color-scheme: dark; box-shadow: 0 12px 36px #0008; }
+.save-list-info p { margin: 6px 0 0; color: var(--retro-muted); overflow-wrap: anywhere; }
+.save-card-menu { width: min(300px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 8px; border: 1px solid var(--retro-border); border-radius: 10px; background: var(--retro-panel); color: var(--retro-ink); color-scheme: light; box-shadow: 0 12px 36px #0008; }
 .save-card-menu::backdrop { background: #0005; }
 .save-card-menu button { display: block; width: 100%; min-height: 44px; padding: 10px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.save-card-menu button:hover, .save-card-menu button:focus-visible { background: #35445a; }
+.save-card-menu button:hover, .save-card-menu button:focus-visible { background: var(--retro-hover); }
 .save-card-menu button:disabled { opacity: .5; cursor: default; }
-.save-card-menu .delete-save { color: #ffb4b4; }
+.save-card-menu .delete-save { color: var(--retro-danger); }
 .save-card-operation { display: grid; gap: 12px; padding: 8px; }
-.save-card-operation input { box-sizing: border-box; width: 100%; padding: 8px; border: 1px solid #777a81; border-radius: 6px; background: #191a1c; color: inherit; }
+.save-card-operation input { box-sizing: border-box; width: 100%; padding: 8px; border: 1px solid var(--retro-border); border-radius: 6px; background: var(--retro-panel); color: inherit; }
 .save-card-operation p { margin: 0; overflow-wrap: anywhere; }
 .save-card-operation > div { display: flex; gap: 8px; }
 .save-card-operation button { width: auto; }
